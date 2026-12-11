@@ -1,0 +1,66 @@
+{
+  "name": "@turbotwin/sdk",
+  "version": "0.14.0",
+  "description": "Shared SpacetimeDB client library for TurboTwin",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "dist/index.js",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./service": {
+      "types": "./src/service/index.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./viewer-protocol": {
+      "types": "./src/viewer-protocol.ts",
+      "default": "./src/viewer-protocol.ts"
+    },
+    "./icons": {
+      "types": "./src/icons/index.ts",
+      "default": "./dist/icons/index.js"
+    },
+    "./bug-report": {
+      "types": "./src/bug-report.ts",
+      "default": "./src/bug-report.ts"
+    },
+    "./bug-report-args": {
+      "types": "./src/tool-handlers/bug-report-args.ts",
+      "default": "./dist/tool-handlers/bug-report-args.js"
+    },
+    "./package.json": "./package.json",
+    "./dist/*": "./dist/*",
+    "./src/*": "./src/*"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "build:dts": "npm run build -- --dts",
+    "prepare": "npm run build",
+    "lint": "vp check",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "spacetimedb": "file:../spacetimedb-sdk",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vite-plus": "1.4.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

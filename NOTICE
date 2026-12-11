@@ -1,0 +1,16 @@
+TurboTwin SDK
+Copyright 2024-2026 Arvika Software Services AB
+
+This product includes code of SpacetimeDB by Clockwork Labs, Inc.
+(https://github.com/clockworklabs/SpacetimeDB), licensed under the Apache
+License 2.0, with changes by Arvika Software Services AB:
+  typescript/spacetimedb-sdk/   the TypeScript client SDK
+  unreal-spacetimedb-sdk/       the Unreal client SDK
+  rust/stdb/                    the crates a server module needs to compile
+The changes are licensed under the Apache License 2.0 too. Each of these
+folders holds the licence text (in rust/stdb/, next to each crate) and a
+NOTICE file that lists the changes.
+
+unreal-plugin/ (the TurboTwin Unreal Engine plugin) is licensed under the
+Apache License 2.0. It includes third-party material (Google Material
+Icons, the Roboto font) listed with its licences in unreal-plugin/NOTICE.

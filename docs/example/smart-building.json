@@ -1,0 +1,201 @@
+{
+  "$systemConfig": {
+    "projectName": "Riverside HQ",
+    "projectType": "Smart Building",
+    "country": "Sweden",
+    "city": "Stockholm",
+    "spatialReference": "WGS84",
+    "coordinateSystem": "EPSG:4326",
+    "elevationUnit": "meters",
+    "totalFloors": "2",
+    "totalRooms": "4"
+  },
+  "$projectConfig": {
+    "projectLocationMode": "Static",
+    "latitude": 59.3293,
+    "longitude": 18.0686,
+    "altitude": 0.0,
+    "useFirstTwinFallback": true
+  },
+  "digitalTwinsModels": [
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Building;1",
+      "displayName": "Building",
+      "contents": [
+        { "@type": "Property", "name": "name", "schema": "string" },
+        { "@type": "Property", "name": "address", "schema": "string" },
+        { "@type": "Relationship", "name": "hasFloor", "target": "dtmi:com:turbotwin:example:Floor;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Floor;1",
+      "displayName": "Floor",
+      "contents": [
+        { "@type": "Property", "name": "floorNumber", "schema": "integer" },
+        { "@type": "Relationship", "name": "hasRoom", "target": "dtmi:com:turbotwin:example:Room;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Room;1",
+      "displayName": "Room",
+      "contents": [
+        { "@type": "Property", "name": "name", "schema": "string" },
+        { "@type": "Property", "name": "area", "schema": "double" },
+        { "@type": "Relationship", "name": "hasThermostat", "target": "dtmi:com:turbotwin:example:Thermostat;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Thermostat;1",
+      "displayName": "Thermostat",
+      "contents": [
+        { "@type": "Property", "name": "setpoint", "schema": "double" },
+        { "@type": "Property", "name": "mode", "schema": "string" },
+        { "@type": "Telemetry", "name": "temperature", "schema": "double" },
+        { "@type": "Telemetry", "name": "humidity", "schema": "double" }
+      ]
+    }
+  ],
+  "digitalTwinsGraph": {
+    "digitalTwins": [
+      {
+        "$dtId": "riverside-hq",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Building;1" },
+        "name": "Riverside HQ",
+        "address": "1 Riverside Way, Stockholm",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.3293, "longitude": 18.0686, "elevation": 0.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "floor-1",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Floor;1" },
+        "floorNumber": 1,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.3293, "longitude": 18.0686, "elevation": 0.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "floor-2",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Floor;1" },
+        "floorNumber": 2,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.3293, "longitude": 18.0686, "elevation": 4.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "room-101",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Room;1" },
+        "name": "Lobby",
+        "area": 85.0,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.32930, "longitude": 18.06860, "elevation": 0.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "room-102",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Room;1" },
+        "name": "Cafe",
+        "area": 60.0,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.32925, "longitude": 18.06868, "elevation": 0.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "room-201",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Room;1" },
+        "name": "Open Office",
+        "area": 120.0,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.32930, "longitude": 18.06860, "elevation": 4.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "room-202",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Room;1" },
+        "name": "Meeting Room",
+        "area": 35.0,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.32925, "longitude": 18.06868, "elevation": 4.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "thermostat-101",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Thermostat;1" },
+        "setpoint": 21.0,
+        "mode": "auto",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.329305, "longitude": 18.068605, "elevation": 0.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "thermostat-102",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Thermostat;1" },
+        "setpoint": 20.0,
+        "mode": "auto",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.329255, "longitude": 18.068685, "elevation": 0.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "thermostat-201",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Thermostat;1" },
+        "setpoint": 22.0,
+        "mode": "auto",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.329305, "longitude": 18.068605, "elevation": 4.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "thermostat-202",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Thermostat;1" },
+        "setpoint": 21.5,
+        "mode": "eco",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 59.329255, "longitude": 18.068685, "elevation": 4.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      }
+    ],
+    "relationships": [
+      { "$sourceId": "riverside-hq", "$targetId": "floor-1", "$relationshipName": "hasFloor" },
+      { "$sourceId": "riverside-hq", "$targetId": "floor-2", "$relationshipName": "hasFloor" },
+      { "$sourceId": "floor-1", "$targetId": "room-101", "$relationshipName": "hasRoom" },
+      { "$sourceId": "floor-1", "$targetId": "room-102", "$relationshipName": "hasRoom" },
+      { "$sourceId": "floor-2", "$targetId": "room-201", "$relationshipName": "hasRoom" },
+      { "$sourceId": "floor-2", "$targetId": "room-202", "$relationshipName": "hasRoom" },
+      { "$sourceId": "room-101", "$targetId": "thermostat-101", "$relationshipName": "hasThermostat" },
+      { "$sourceId": "room-102", "$targetId": "thermostat-102", "$relationshipName": "hasThermostat" },
+      { "$sourceId": "room-201", "$targetId": "thermostat-201", "$relationshipName": "hasThermostat" },
+      { "$sourceId": "room-202", "$targetId": "thermostat-202", "$relationshipName": "hasThermostat" }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+[
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Building;1",
+    "displayName": "Building",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "name",
+        "schema": "string"
+      },
+      {
+        "@type": "Property",
+        "name": "address",
+        "schema": "string"
+      },
+      {
+        "@type": "Relationship",
+        "name": "hasFloor",
+        "target": "dtmi:com:example:Floor;1"
+      }
+    ]
+  },
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Floor;1",
+    "displayName": "Floor",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "floorNumber",
+        "schema": "integer"
+      },
+      {
+        "@type": "Relationship",
+        "name": "hasRoom",
+        "target": "dtmi:com:example:Room;1"
+      }
+    ]
+  },
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Room;1",
+    "displayName": "Room",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "name",
+        "schema": "string"
+      },
+      {
+        "@type": "Property",
+        "name": "area",
+        "schema": "double"
+      },
+      {
+        "@type": "Relationship",
+        "name": "hasThermostat",
+        "target": "dtmi:com:example:Thermostat;1"
+      }
+    ]
+  },
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Thermostat;1",
+    "displayName": "Thermostat",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "setpoint",
+        "schema": "double"
+      },
+      {
+        "@type": "Property",
+        "name": "mode",
+        "schema": "string"
+      },
+      {
+        "@type": "Telemetry",
+        "name": "temperature",
+        "schema": "double"
+      },
+      {
+        "@type": "Telemetry",
+        "name": "humidity",
+        "schema": "double"
+      }
+    ]
+  }
+]

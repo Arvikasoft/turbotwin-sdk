@@ -1,0 +1,27 @@
+{
+  "name": "hello-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "vp pack",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@turbotwin/agent-sdk": "file:../../",
+    "@turbotwin/sdk": "file:../../../sdk",
+    "@langchain/core": "^1.2.4",
+    "@langchain/langgraph": "^1.4.8"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.0",
+    "vite-plus": "1.4.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vitest": "5.0.5"
+  }
+}

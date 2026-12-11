@@ -1,0 +1,216 @@
+{
+  "tables": {
+    "connector_instance": {
+      "columns": [
+        {
+          "name": "instance_id",
+          "type": "U64"
+        },
+        {
+          "name": "connector_identity",
+          "type": "{__identity__: U256}"
+        },
+        {
+          "name": "instance_name",
+          "type": "String"
+        },
+        {
+          "name": "status",
+          "type": "[online({}) | offline({}) | error({}) | starting({})]"
+        },
+        {
+          "name": "active_configs",
+          "type": "String"
+        },
+        {
+          "name": "binary_version",
+          "type": "String"
+        },
+        {
+          "name": "hostname",
+          "type": "String"
+        },
+        {
+          "name": "total_readings_sent",
+          "type": "U64"
+        },
+        {
+          "name": "total_errors",
+          "type": "U64"
+        },
+        {
+          "name": "last_error",
+          "type": "String"
+        },
+        {
+          "name": "last_heartbeat_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "started_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        }
+      ],
+      "primaryKey": [
+        "instance_id"
+      ],
+      "columnDefaults": []
+    },
+    "connector_config": {
+      "columns": [
+        {
+          "name": "config_id",
+          "type": "U64"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "protocol",
+          "type": "[modbus({}) | mqtt({}) | opcUa({}) | lightstreamer({})]"
+        },
+        {
+          "name": "config_json",
+          "type": "String"
+        },
+        {
+          "name": "enabled",
+          "type": "Bool"
+        },
+        {
+          "name": "created_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "created_by",
+          "type": "{__identity__: U256}"
+        },
+        {
+          "name": "updated_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        }
+      ],
+      "primaryKey": [
+        "config_id"
+      ],
+      "columnDefaults": []
+    },
+    "module_user": {
+      "columns": [
+        {
+          "name": "identity",
+          "type": "{__identity__: U256}"
+        },
+        {
+          "name": "role",
+          "type": "[reader({}) | writer({})]"
+        }
+      ],
+      "primaryKey": [
+        "identity"
+      ],
+      "columnDefaults": []
+    },
+    "project_tenant_config": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "U32"
+        },
+        {
+          "name": "workos_org_id",
+          "type": "String"
+        },
+        {
+          "name": "is_public",
+          "type": "Bool"
+        },
+        {
+          "name": "configured_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "columnDefaults": []
+    },
+    "module_service_config": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "U32"
+        },
+        {
+          "name": "admin_identity",
+          "type": "{__identity__: U256}"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "columnDefaults": []
+    }
+  },
+  "reducers": {
+    "create_connector_config": [
+      "name: String",
+      "description: String",
+      "protocol: [modbus({}) | mqtt({}) | opcUa({}) | lightstreamer({})]",
+      "config_json: String",
+      "enabled: Bool"
+    ],
+    "delete_connector_config": [
+      "config_id: U64"
+    ],
+    "deregister_connector_instance": [],
+    "get_module_info": [],
+    "heartbeat": [
+      "active_configs: String",
+      "total_readings_sent: U64",
+      "total_errors: U64",
+      "last_error: String"
+    ],
+    "init": [],
+    "on_client_connected": [],
+    "on_client_disconnected": [],
+    "register_admin_service": [],
+    "register_connector_instance": [
+      "instance_name: String",
+      "binary_version: String",
+      "hostname: String"
+    ],
+    "remove_connector_instance": [
+      "instance_id: U64"
+    ],
+    "remove_module_user": [
+      "target_identity: {__identity__: U256}"
+    ],
+    "set_module_user_role": [
+      "target_identity: {__identity__: U256}",
+      "role: [reader({}) | writer({})]"
+    ],
+    "set_project_tenant_config": [
+      "workos_org_id: String",
+      "is_public: Bool"
+    ],
+    "transfer_admin_service": [
+      "new_identity: {__identity__: U256}"
+    ],
+    "update_connector_config": [
+      "config_id: U64",
+      "name: String",
+      "description: String",
+      "protocol: [modbus({}) | mqtt({}) | opcUa({}) | lightstreamer({})]",
+      "config_json: String",
+      "enabled: Bool"
+    ]
+  },
+  "procedures": {},
+  "views": {}
+}

@@ -1,0 +1,4 @@
+# Build artifacts from `python -m build` / `pip install -e .`.
+dist/
+*.egg-info/
+build/

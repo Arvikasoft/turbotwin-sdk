@@ -1,0 +1,20 @@
+SpacetimeDB TypeScript client SDK
+Copyright 2025 Clockwork Labs, Inc
+
+This component is the SpacetimeDB TypeScript client SDK by Clockwork Labs,
+Inc. (https://github.com/clockworklabs/SpacetimeDB, crates/bindings-typescript),
+licensed under the Apache License 2.0. The full text is in LICENSE.txt in
+this directory.
+
+Arvika Software Services AB modified this code for the TurboTwin platform.
+The changes are:
+- a replay controller, with a replay WebSocket subprotocol;
+- one-off and temporal (point-in-time) SQL queries over the connection;
+- row decoding that accepts rows of a schema with added columns;
+- changes to connection and token handling;
+- a React provider for several connections, and a connection status hook;
+- more type exports;
+- tests for these changes.
+
+These modifications are licensed under the Apache License 2.0 too. The
+modified source is in this repository.

@@ -1,0 +1,93 @@
+// Copyright 2026 Arvikasoft.
+
+/**
+ * @file SFloatSubWidget.cpp
+ * @brief Implementation of SFloatSubWidget for Float (32-bit) primitive property editing.
+ */
+
+#include "Slate/DtdlPrimitiveSchemaWidgets/SFloatSubWidget.h"
+#include "SlateOptMacros.h"
+
+BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
+
+/**
+ * Constructs the widget tree with a numeric entry box for Float value editing.
+ * Supports full single-precision floating-point range.
+ */
+void SFloatSubWidget::Construct(const FArguments& InArgs)
+{
+	// Cache initial data and common properties
+	_Data = InArgs._Data;
+	InitPrimitive(InArgs._Name, InArgs._Type, InArgs._ReadOnly);
+
+	// Build widget hierarchy: Name label + Numeric entry box
+	ChildSlot
+	[
+		SNew(SHorizontalBox)
+			// Property name label
+			+ SHorizontalBox::Slot()
+			[
+				ADD_NAME()
+			]
+			// Numeric entry box for float input
+			+ SHorizontalBox::Slot()
+			[
+				SAssignNew(_NumericEntryBox, SNumericEntryBox<float>)
+					.IsEnabled_Lambda([this]() -> bool
+						{
+							return !_bReadOnly;
+						})
+					.Font(CustomSlateStyles::_LabelFont8())
+					.MinValue(TNumericLimits<float>::Lowest())
+					.MaxValue(TNumericLimits<float>::Max())
+					.Value_Lambda([this]() -> TOptional<float>
+						{
+							return _Data.Value;
+						})
+					.OnValueCommitted_Lambda([this](float NewValue, ETextCommit::Type CommitType)
+						{
+							// Update backing data on commit
+							_Data.Value = NewValue;
+							UE_LOG(LogTemp, Log, TEXT("Float property '%s' committed: %f (CommitType=%d)"), *_Name, _Data.Value, static_cast<int32>(CommitType));
+
+							// Broadcast value commit when Enter is pressed
+							if (CommitType == ETextCommit::OnEnter)
+							{
+								BroadcastValueCommitted(FString::Printf(TEXT("%g"), _Data.Value));
+							}
+						})
+					.OnUndeterminedValueCommitted_Lambda(
+						[this](FText InText, ETextCommit::Type CommitType)
+						{
+							// Handle invalid input
+							UE_LOG(LogTemp, Warning, TEXT("Invalid or undetermined value entered: %s"), *InText.ToString());
+						})
+					.OnValueChanged_Lambda([this](float NewValue)
+						{
+							// Optional: handle live value changes
+						})
+			]
+	];
+}
+
+/**
+ * Sets the backing data. The numeric entry box will update via its Value_Lambda.
+ * Invalidates the widget to force a UI refresh.
+ */
+void SFloatSubWidget::SetData(const FTTcPrimitivePropertyFloatType& InData)
+{
+	_Data = InData;
+	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+/**
+ * Sets the widget value from a string representation.
+ */
+void SFloatSubWidget::SetValueFromString(const FString& StringValue)
+{
+	FTTcPrimitivePropertyFloatType NewData;
+	NewData.Value = FCString::Atof(*StringValue);
+	SetData(NewData);
+}
+
+END_SLATE_FUNCTION_BUILD_OPTIMIZATION

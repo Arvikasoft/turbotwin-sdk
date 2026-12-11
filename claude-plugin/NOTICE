@@ -1,0 +1,35 @@
+TurboTwin plugin for Claude Code
+Copyright 2024-2026 Arvika Software Services AB
+
+The plugin's own code (commands, skills, agents, the hooks module in ui/,
+manifests and the TurboTwin MCP server source) is licensed under the Apache
+License 2.0; see LICENSE.
+
+server/ is a bundled build of the TurboTwin MCP server. It contains
+third-party code under its own licenses, listed with their full texts in
+server/THIRD-PARTY-NOTICES.txt. Notably:
+
+1. SpacetimeDB TypeScript client SDK
+
+   This is the SpacetimeDB TypeScript client SDK by Clockwork Labs, Inc.
+   (https://github.com/clockworklabs/SpacetimeDB), licensed under the Apache
+   License 2.0 (see server/LICENSE-spacetimedb-sdk.txt for the full text).
+
+   Arvika Software Services AB modified it for the TurboTwin platform. The
+   changes are:
+   - a replay controller, with a replay WebSocket subprotocol;
+   - one-off and temporal (point-in-time) SQL queries over the connection;
+   - row decoding that accepts rows of a schema with added columns;
+   - changes to connection and token handling;
+   - a React provider for several connections, and a connection status hook;
+   - more type exports.
+   These modifications are licensed under the Apache License 2.0 too. The
+   modified source is in typescript/spacetimedb-sdk/ of the TurboTwin SDK
+   repository.
+
+2. web-ifc
+
+   web-ifc is licensed under the Mozilla Public License 2.0 and is included
+   unmodified. Its source code is available at
+   https://github.com/ThatOpen/engine_web-ifc, at the version listed in
+   server/THIRD-PARTY-NOTICES.txt.

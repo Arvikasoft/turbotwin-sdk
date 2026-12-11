@@ -1,0 +1,164 @@
+# Doxyfile for TurboTwin Unreal Plugin
+#
+# Pipeline: Doxygen → XML → Python script → .api.md → MkDocs → GitHub Pages
+#
+# Usage:
+#   doxygen Doxyfile                           # Generate XML
+#   python scripts/doxygen-to-markdown.py     # Convert to Markdown
+#
+# The Pipeline line above names every step.
+
+#---------------------------------------------------------------------------
+# Project Info
+#---------------------------------------------------------------------------
+
+PROJECT_NAME           = "TurboTwin"
+PROJECT_BRIEF          = "Digital Twin Plugin for Unreal Engine"
+PROJECT_NUMBER         = 1.0
+OUTPUT_DIRECTORY       = ./Documentation
+
+#---------------------------------------------------------------------------
+# Input Settings
+#---------------------------------------------------------------------------
+
+INPUT                  = ./Source
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.h
+RECURSIVE              = YES
+
+# Exclude generated bindings and third-party code
+EXCLUDE_PATTERNS       = */Binaries/* \
+                         */Intermediate/* \
+                         */.gen.h \
+                         */.gen.cpp \
+                         *.g.h \
+                         *.g.cpp \
+                         */STDBCoreModuleBindings/* \
+                         */STDBTelemetryModuleBindings/*
+
+#---------------------------------------------------------------------------
+# Build Settings
+#---------------------------------------------------------------------------
+
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+
+# Only extract documented items for cleaner API docs
+HIDE_UNDOC_MEMBERS     = YES
+HIDE_UNDOC_CLASSES     = YES
+
+# Warn about missing docs (helps improve coverage)
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = YES
+
+#---------------------------------------------------------------------------
+# Unreal Engine Compatibility
+#---------------------------------------------------------------------------
+
+# Enable macro expansion to handle UE macros
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+
+# Predefined macros for Unreal Engine
+# These tell Doxygen what UE macros mean so it doesn't skip them
+PREDEFINED             = UCLASS()= \
+                         USTRUCT()= \
+                         UENUM()= \
+                         UPROPERTY(...)= \
+                         UFUNCTION(...)= \
+                         GENERATED_BODY()= \
+                         GENERATED_UCLASS_BODY()= \
+                         GENERATED_USTRUCT_BODY()= \
+                         DECLARE_DYNAMIC_MULTICAST_DELEGATE(...)= \
+                         DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(...)= \
+                         DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(...)= \
+                         DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(...)= \
+                         DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(...)= \
+                         DECLARE_DYNAMIC_DELEGATE(...)= \
+                         DECLARE_DYNAMIC_DELEGATE_RetVal(...)= \
+                         DECLARE_DELEGATE(...)= \
+                         DECLARE_MULTICAST_DELEGATE(...)= \
+                         DECLARE_EVENT(...)= \
+                         DECLARE_LOG_CATEGORY_EXTERN(...)= \
+                         DEFINE_LOG_CATEGORY(...)= \
+                         DEFINE_LOG_CATEGORY_STATIC(...)= \
+                         TEXT(x)=x \
+                         LOCTEXT(x,y)=y \
+                         NSLOCTEXT(x,y,z)=z \
+                         UE_LOG(...)= \
+                         check(...)= \
+                         ensure(...)= \
+                         ensureMsgf(...)= \
+                         checkf(...)= \
+                         TURBOTWIN_API= \
+                         STDBINTEGRATION_API= \
+                         TURBOTWINEDIT_API= \
+                         TURBOTWINEDITORED_API= \
+                         TOOLSFRAMEWORK_API= \
+                         TOOLSFRAMEWORKEDITOR_API= \
+                         TURBOTWINCOMMON_API= \
+                         TURBOTWINWEBAPI_API= \
+                         GEOREFERENCINGHELPER_API= \
+                         ADTINTEGRATION_API= \
+                         GITHUBLINK_API= \
+                         CESIUMHELPER_API=
+
+#---------------------------------------------------------------------------
+# Output Settings
+#---------------------------------------------------------------------------
+
+# XML output (for doxybook2 conversion to Markdown)
+GENERATE_XML           = YES
+XML_OUTPUT             = xml
+XML_PROGRAMLISTING     = NO
+
+# HTML output (optional, for local preview)
+GENERATE_HTML          = NO
+HTML_OUTPUT            = html
+
+# Disable other outputs
+GENERATE_LATEX         = NO
+GENERATE_RTF           = NO
+GENERATE_MAN           = NO
+
+#---------------------------------------------------------------------------
+# Diagrams
+#---------------------------------------------------------------------------
+
+# Class diagrams (requires Graphviz installed)
+HAVE_DOT               = NO
+CLASS_DIAGRAMS         = YES
+
+# If you install Graphviz, set HAVE_DOT = YES for:
+# - Inheritance diagrams
+# - Collaboration diagrams
+# - Call graphs
+# - Caller graphs
+
+#---------------------------------------------------------------------------
+# Source Browsing
+#---------------------------------------------------------------------------
+
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+#---------------------------------------------------------------------------
+# Index Settings
+#---------------------------------------------------------------------------
+
+ALPHABETICAL_INDEX     = YES
+GENERATE_TODOLIST      = YES
+GENERATE_BUGLIST       = YES
+
+#---------------------------------------------------------------------------
+# Markdown Support
+#---------------------------------------------------------------------------
+
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES

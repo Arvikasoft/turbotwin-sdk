@@ -1,0 +1,109 @@
+[
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Factory;1",
+    "displayName": "Factory",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "name",
+        "schema": "string"
+      },
+      {
+        "@type": "Property",
+        "name": "location",
+        "schema": "string"
+      },
+      {
+        "@type": "Relationship",
+        "name": "hasLine",
+        "target": "dtmi:com:example:ProductionLine;1"
+      }
+    ]
+  },
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:ProductionLine;1",
+    "displayName": "Production Line",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "lineId",
+        "schema": "string"
+      },
+      {
+        "@type": "Property",
+        "name": "status",
+        "schema": "string"
+      },
+      {
+        "@type": "Relationship",
+        "name": "hasMachine",
+        "target": "dtmi:com:example:Machine;1"
+      }
+    ]
+  },
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Machine;1",
+    "displayName": "Machine",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "serialNumber",
+        "schema": "string"
+      },
+      {
+        "@type": "Property",
+        "name": "manufacturer",
+        "schema": "string"
+      },
+      {
+        "@type": "Telemetry",
+        "name": "powerConsumption",
+        "schema": "double"
+      },
+      {
+        "@type": "Relationship",
+        "name": "hasSensor",
+        "target": "dtmi:com:example:Sensor;1"
+      }
+    ]
+  },
+  {
+    "@context": "dtmi:dtdl:context;3",
+    "@type": "Interface",
+    "@id": "dtmi:com:example:Sensor;1",
+    "displayName": "Sensor",
+    "contents": [
+      {
+        "@type": "Property",
+        "name": "sensorType",
+        "schema": "string"
+      },
+      {
+        "@type": "Property",
+        "name": "unit",
+        "schema": "string"
+      },
+      {
+        "@type": "Telemetry",
+        "name": "vibration",
+        "schema": "double"
+      },
+      {
+        "@type": "Telemetry",
+        "name": "temperature",
+        "schema": "double"
+      },
+      {
+        "@type": "Telemetry",
+        "name": "rpm",
+        "schema": "integer"
+      }
+    ]
+  }
+]

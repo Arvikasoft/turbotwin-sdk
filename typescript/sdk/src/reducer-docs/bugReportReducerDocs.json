@@ -1,0 +1,495 @@
+{
+  "_module": "BugReport",
+  "_count": 34,
+  "reducers": {
+    "AddBugReportRepo": {
+      "summary": "Add a GitHub repository to the org's list of repositories that reports can be filed into. Org admins only.",
+      "params": {
+        "repo_owner": {
+          "type": "String",
+          "description": ""
+        },
+        "repo_name": {
+          "type": "String",
+          "description": ""
+        },
+        "default_labels": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        },
+        "installation_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "BackfillIssueNumbersFromUrls": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {}
+    },
+    "ClearGithubAppInstallUrl": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {}
+    },
+    "ClearOrgGithubConfig": {
+      "summary": "Remove the org's default GitHub repository for reports. Org admins only.",
+      "params": {
+        "target_org_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearWebclientBaseUrl": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {}
+    },
+    "CloseBugReport": {
+      "summary": "Close a report. The reporter may withdraw their own report (`final_status` = `Withdrawn`). Org admins may close it as `Resolved`, `Wontfix`, `Duplicate` or `Withdrawn`. A linked GitHub issue is closed too.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": "the report to close"
+        },
+        "final_status": {
+          "type": "BugReportStatus",
+          "description": "the closing status"
+        },
+        "reason": {
+          "type": "String",
+          "description": "posted as a comment the reporter can read"
+        }
+      }
+    },
+    "LinkBugReportToGithub": {
+      "summary": "Open a GitHub issue for a report in the given repository. The issue number and URL appear on the report once the issue exists. Org admins only.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "repo_owner": {
+          "type": "String",
+          "description": ""
+        },
+        "repo_name": {
+          "type": "String",
+          "description": ""
+        },
+        "labels": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "LinkBugReportToRepo": {
+      "summary": "Open a GitHub issue for a report in one of the org's report repositories. `extra_labels` (comma-separated) are added to the repository's default labels. Org admins only.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "bug_report_repo_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "extra_labels": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "PostComment": {
+      "summary": "Comment on a report. The reporter and the org's admins may comment. On a report linked to a GitHub issue, the comment also appears on the issue.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": "the report to comment on"
+        },
+        "body": {
+          "type": "String",
+          "description": "the comment text (at most 10,000 characters)"
+        }
+      }
+    },
+    "PostRestoreNormalize": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {}
+    },
+    "ReconcileBugReport": {
+      "summary": "Refresh a report's status and comments from its linked GitHub issue. The reporter may refresh their own report. Refreshing other reports is restricted to TurboTwin administrators.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "RegisterAttachment": {
+      "summary": "Record a file uploaded for a report (screenshot, log, system info or crash dump). Only the reporter may attach. Upload the file first with the `request_attachment_upload_url` procedure and pass the `blob_path` it returns.",
+      "params": {
+        "bug_report_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "kind": {
+          "type": "AttachmentKind",
+          "description": ""
+        },
+        "blob_path": {
+          "type": "String",
+          "description": ""
+        },
+        "size": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RegisterImageAttachment": {
+      "summary": "Record an image uploaded for a report. Only the reporter may attach. Upload the image first with the `request_image_upload_url` procedure and pass the `filename` and `blob_path` it returns. Registering the same filename again replaces that image.",
+      "params": {
+        "bug_report_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "filename": {
+          "type": "String",
+          "description": ""
+        },
+        "blob_path": {
+          "type": "String",
+          "description": ""
+        },
+        "size": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RemoveBugReportRepo": {
+      "summary": "Remove a repository from the org's list of report repositories. Org admins only.",
+      "params": {
+        "repo_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "ReopenBugReport": {
+      "summary": "Reopen a closed report. Org admins only.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetBugReportBrokerConfig": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "broker_url": {
+          "type": "String",
+          "description": ""
+        },
+        "service_token": {
+          "type": "String",
+          "description": ""
+        },
+        "stdb_host": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetBugReportRepoShared": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "repo_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "shared": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetDefaultGithubConfig": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "repo_owner": {
+          "type": "String",
+          "description": ""
+        },
+        "repo_name": {
+          "type": "String",
+          "description": ""
+        },
+        "default_labels": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetDefaultInstallation": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "install_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "repo_owner": {
+          "type": "String",
+          "description": ""
+        },
+        "repo_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetGithubAppConfig": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "app_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "private_key_pem": {
+          "type": "String",
+          "description": ""
+        },
+        "webhook_secret": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetGithubAppInstallUrl": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "url": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetInternalNotes": {
+      "summary": "Set a report's internal notes, which the reporter does not see. Org admins only.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "notes": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetModuleConfig": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "turbotwin_org_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetOrgGithubConfig": {
+      "summary": "Set the org's default GitHub repository and labels for reports. Org admins only.",
+      "params": {
+        "target_org_id": {
+          "type": "String",
+          "description": ""
+        },
+        "repo_owner": {
+          "type": "String",
+          "description": ""
+        },
+        "repo_name": {
+          "type": "String",
+          "description": ""
+        },
+        "default_labels": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetOrgInstallation": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "target_org_id": {
+          "type": "String",
+          "description": ""
+        },
+        "install_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetRepoVisibilityAllOrgs": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "repo_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "available": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetServiceToken": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {}
+    },
+    "SetWebclientBaseUrl": {
+      "summary": "Restricted to TurboTwin administrators.",
+      "params": {
+        "url": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SubmitBugReport": {
+      "summary": "File a bug report, feature request, question or feedback as the signed-in user. The report opens as `Open` in the caller's org, and the caller can read it back from `my_bug_reports`. Screenshots and logs are added afterwards with `register_attachment`.",
+      "params": {
+        "kind": {
+          "type": "ReportKind",
+          "description": "`Bug`, `FeatureRequest`, `Question` or `Feedback`"
+        },
+        "summary": {
+          "type": "String",
+          "description": "a one-line title (required, at most 500 characters)"
+        },
+        "description": {
+          "type": "String",
+          "description": "what happened and how to reproduce it (required, at most 10,000 characters)"
+        },
+        "system_info": {
+          "type": "String",
+          "description": "client and environment details (may be empty)"
+        },
+        "include_screenshot": {
+          "type": "bool",
+          "description": "true if a screenshot will be attached"
+        },
+        "include_log": {
+          "type": "bool",
+          "description": "true if a log will be attached"
+        },
+        "reporter_display_name": {
+          "type": "String",
+          "description": "the reporter's name; empty uses the one saved with `update_user_profile`"
+        },
+        "reporter_email": {
+          "type": "String",
+          "description": "accepted and ignored; the report takes the email the caller signs in with"
+        },
+        "reporter_org_name": {
+          "type": "String",
+          "description": "the org's display name (may be empty)"
+        },
+        "reporter_project_name": {
+          "type": "String",
+          "description": "the project the report is about (may be empty)"
+        },
+        "reporter_project_id": {
+          "type": "String",
+          "description": "that project's id (may be empty)"
+        }
+      }
+    },
+    "TriageBugReport": {
+      "summary": "Set a report's kind, priority, category or status. An argument passed as `None` leaves that field unchanged. Use `close_bug_report` to close a report. Org admins only.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "new_kind": {
+          "type": "Option<ReportKind>",
+          "description": ""
+        },
+        "new_priority": {
+          "type": "Option<Priority>",
+          "description": ""
+        },
+        "new_category": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "new_status": {
+          "type": "Option<BugReportStatus>",
+          "description": ""
+        }
+      }
+    },
+    "UnlinkBugReport": {
+      "summary": "Detach a report from its GitHub issue without closing the issue, for example to file it in another repository. Org admins only.",
+      "params": {
+        "report_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "UpdateBugReportRepo": {
+      "summary": "Change a report repository's default labels, display name or GitHub App installation id. Org admins only.",
+      "params": {
+        "repo_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "default_labels": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        },
+        "installation_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "UpdateUserProfile": {
+      "summary": "Save the name shown on the caller's bug reports and comments. An empty name, or an email address given as the name, keeps the stored one.",
+      "params": {
+        "display_name": {
+          "type": "String",
+          "description": "the caller's name"
+        },
+        "email": {
+          "type": "String",
+          "description": "accepted and ignored"
+        }
+      }
+    },
+    "VerifyBugReportRepoInstall": {
+      "summary": "Mark a report repository as verified once the TurboTwin GitHub App is installed on it. Org admins only.",
+      "params": {
+        "repo_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "verified": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    }
+  }
+}

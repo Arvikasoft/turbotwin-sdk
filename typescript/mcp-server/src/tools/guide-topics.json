@@ -1,0 +1,11 @@
+[
+  "build-app",
+  "dtdl-models",
+  "twin-management",
+  "graph-patterns",
+  "telemetry-patterns",
+  "temporal-queries",
+  "data-import-export",
+  "model-from-prompt",
+  "asset-convert"
+]

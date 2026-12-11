@@ -1,0 +1,149 @@
+/* TurboTwin Documentation Theme
+ *
+ * Brand tokens are the single source of truth in the web client:
+ * webclient/src/theme/tokens.ts. Keep the values below in sync with that file
+ * so the docs read as the same product as app.turbotwin.cloud.
+ */
+
+:root {
+  /* --- Brand tokens (mirror webclient/src/theme/tokens.ts) --- */
+  --tt-accent:        #e07012; /* primary.main   - industrial orange */
+  --tt-accent-light:  #f08526; /* primary.light  - hover */
+  --tt-accent-dark:   #c45f0a; /* primary.dark   - active */
+  --tt-accent-faded:  #e0701215;
+
+  --tt-bg-deepest:    #0a0a0a; /* bg.deepest - footer */
+  --tt-bg-default:    #0d0d0d; /* bg.default - page */
+  --tt-bg-paper:      #161616; /* bg.paper   - cards / header / code */
+  --tt-bg-elevated:   #1a1a1a; /* bg.elevated */
+  --tt-bg-hover:      #1f1f1f; /* bg.hover */
+
+  --tt-text-primary:   #fafafa; /* text.primary */
+  --tt-text-secondary: #a1a1aa; /* text.secondary */
+  --tt-text-muted:     #71717a; /* text.muted */
+
+  --tt-border-subtle:  #27272a; /* border.subtle */
+  --tt-border-default: #3f3f46; /* border.default */
+
+  --tt-success: #22c55e;
+  --tt-warning: #f59e0b;
+  --tt-error:   #ef4444;
+  --tt-info:    #3b82f6;
+
+  /* System font stack, matching the app's industrial look (no web fetch). */
+  --md-text-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --md-code-font-family: "Cascadia Code", ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+}
+
+/* ============================================================
+ * Dark scheme (slate) - the default, matches the app
+ * ============================================================ */
+[data-md-color-scheme="slate"] {
+  /* Header + nav accents: dark surface, not orange */
+  --md-primary-fg-color:        var(--tt-bg-paper);
+  --md-primary-fg-color--light: var(--tt-bg-elevated);
+  --md-primary-fg-color--dark:  var(--tt-bg-default);
+  --md-primary-bg-color:        var(--tt-text-primary);
+  --md-primary-bg-color--light: var(--tt-text-secondary);
+
+  /* Interactive accent: brand orange */
+  --md-accent-fg-color:              var(--tt-accent-light);
+  --md-accent-fg-color--transparent: var(--tt-accent-faded);
+
+  /* Page surfaces + text */
+  --md-default-bg-color:            var(--tt-bg-default);
+  --md-default-fg-color:            var(--tt-text-primary);
+  --md-default-fg-color--light:     var(--tt-text-secondary);
+  --md-default-fg-color--lighter:   var(--tt-text-muted);
+  --md-default-fg-color--lightest:  var(--tt-border-subtle);
+
+  /* Links */
+  --md-typeset-a-color: var(--tt-accent);
+
+  /* Code */
+  --md-code-bg-color: var(--tt-bg-paper);
+  --md-code-fg-color: #e6edf3;
+
+  /* Footer */
+  --md-footer-bg-color:       var(--tt-bg-deepest);
+  --md-footer-bg-color--dark: var(--tt-bg-deepest);
+}
+
+[data-md-color-scheme="slate"] a:hover {
+  color: var(--tt-accent-light);
+}
+
+[data-md-color-scheme="slate"] .md-nav__link--active,
+[data-md-color-scheme="slate"] .md-nav__link:focus,
+[data-md-color-scheme="slate"] .md-nav__link:hover {
+  color: var(--tt-accent);
+}
+
+/* Search input focus ring in brand orange */
+[data-md-color-scheme="slate"] .md-search__input:focus {
+  box-shadow: 0 0 0 2px var(--tt-accent-faded);
+}
+
+/* ============================================================
+ * Light scheme (default) - keep usable, brand-tinted
+ * ============================================================ */
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color:  var(--tt-accent-dark);
+  --md-typeset-a-color:  var(--tt-accent-dark);
+}
+
+/* ============================================================
+ * Shared polish
+ * ============================================================ */
+.highlight { border-radius: 6px; }
+code { border-radius: 4px; }
+
+/* Admonitions keyed to the app's status colors */
+.md-typeset .admonition.note,
+.md-typeset .admonition.info    { border-color: var(--tt-info); }
+.md-typeset .admonition.tip,
+.md-typeset .admonition.success { border-color: var(--tt-success); }
+.md-typeset .admonition.warning { border-color: var(--tt-warning); }
+.md-typeset .admonition.danger,
+.md-typeset .admonition.failure { border-color: var(--tt-error); }
+
+/* Tables: subtle borders like the app's data grids */
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) {
+  border: 1px solid var(--tt-border-subtle);
+  border-radius: 6px;
+}
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  background: var(--tt-bg-paper);
+}
+
+/* Responsive tables - fit to page width instead of overflowing.
+   Material wraps tables in scrollwrap > __table (via JS); __table uses
+   display:inline-block which lets the table grow beyond the page. Override
+   both so tables wrap text and fit within the content area. */
+.md-typeset__scrollwrap { overflow-x: visible; }
+.md-typeset__table { display: block; padding: 0 .8rem; }
+.md-typeset table:not([class]) { table-layout: fixed; width: 100%; }
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+/* Scrollbars, brand-tinted */
+[data-md-color-scheme="slate"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+[data-md-color-scheme="slate"] ::-webkit-scrollbar-track {
+  background: var(--md-default-bg-color);
+}
+[data-md-color-scheme="slate"] ::-webkit-scrollbar-thumb {
+  background: var(--tt-border-default);
+  border-radius: 4px;
+}
+[data-md-color-scheme="slate"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--tt-text-muted);
+}
+
+/* Mermaid diagrams */
+[data-md-color-scheme="slate"] .mermaid { border-radius: 6px; padding: 1rem; }

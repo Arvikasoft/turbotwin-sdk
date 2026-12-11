@@ -1,0 +1,812 @@
+{
+  "_module": "Asset",
+  "_count": 45,
+  "reducers": {
+    "AssignUserRole": {
+      "summary": "Assign a role to another user of the asset store. Admin only. A role set this way stays until an Admin changes it: the role that the user's sign-in carries does not replace it.",
+      "params": {
+        "target_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "new_role": {
+          "type": "AssetRole",
+          "description": ""
+        }
+      }
+    },
+    "BackfillRenditions": {
+      "summary": "Migration: give each asset made before renditions existed one rendition that holds its versions and points at the current one. Admin only. Safe to re-run.",
+      "params": {}
+    },
+    "ClaimProjectScope": {
+      "summary": "Claim an asset scope for a project of the org. Called by the platform. Not for application use.",
+      "params": {
+        "scope": {
+          "type": "String",
+          "description": ""
+        },
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "project_created_at": {
+          "type": "Timestamp",
+          "description": ""
+        }
+      }
+    },
+    "ClearLegacyBlobUrls": {
+      "summary": "Migration: clear every file download URL and every asset thumbnail URL that still holds an old absolute storage URL. Admin only. Idempotent.",
+      "params": {}
+    },
+    "ClearRenditionPreference": {
+      "summary": "Delete the priority row for `client_type`, reverting that client kind to its compiled-in default order. Admin only. Idempotent — clearing an absent row is Ok, not an error (same rationale as `remove_asset_scope_grant`).",
+      "params": {
+        "client_type": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "CompleteAssetIngestion": {
+      "summary": "Complete an ingestion job that `request_asset_ingestion` started. Uploader or Admin only; the platform's conversion job calls it. Pass `asset_id = Some(id)` on success; pass `asset_id = None` with a human-readable error to mark Failed. A job that mints no asset (`control_points`) reports success with neither: `asset_id = None` and no error. Any other operation is refused that form and its request stays in flight.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "asset_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "error_message": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "CompleteAssetUploadProgress": {
+      "summary": "Complete an upload progress record (success or failure). Any scope-writer, sender-check on ownership (the row was already scope-gated at creation). Emits an `AssetUploadCompletedEvent` carrying the confirmed/failed/total counts supplied by the caller.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "success": {
+          "type": "bool",
+          "description": ""
+        },
+        "confirmed": {
+          "type": "u32",
+          "description": ""
+        },
+        "failed": {
+          "type": "u32",
+          "description": ""
+        },
+        "total": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "CreateAsset": {
+      "summary": "Create a new asset in the store. Requires write access to `scope`: Admin/Uploader write everywhere; project writers only in their project's scope. Scope: 'turbotwin' for global assets (Admin/Uploader only), or a project name for scoped assets. `format` is the file-format identifier the asset will carry (`\"pak\"`, `\"usd\"`, `\"glb\"`, …) or `None` for legacy callers that don't track format on the `Asset` row itself. Bounds are not set here — call `set_asset_bounds` after the cook-time AABB is known. Emits an `AssetCreatedEvent` carrying the new `asset_id` so the caller can chain follow-up reducer calls without race-detecting via the `Asset` table.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "scope": {
+          "type": "String",
+          "description": ""
+        },
+        "category": {
+          "type": "AssetCategory",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "tags": {
+          "type": "String",
+          "description": ""
+        },
+        "thumbnail_url": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "format": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "CreateAssetUploadProgress": {
+      "summary": "Create an upload progress record when starting an upload. Requires write access to the asset's scope. Emits an `AssetUploadProgressCreatedEvent` carrying the new progress_id.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "total_files": {
+          "type": "u32",
+          "description": ""
+        },
+        "total_bytes": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "CreateRendition": {
+      "summary": "Attach a new rendition (one target format) to an existing asset. Requires write access to the asset's scope. `format` is the format identifier (`\"glb\"`, `\"usd\"`, `\"pak\"`, `\"icon\"`, or a source format like `\"usdz\"`); clients pick the rendition they can render by it (the core `model_asset_binding` is format-free). Bounds are not set here — call `set_rendition_bounds` once the cook-time AABB is known. Versions are created per-rendition via `create_rendition_version`. `source_rendition_id` records conversion lineage: pass `Some(id)` when this rendition is the output of converting another rendition of the same asset (e.g. a worker that downloaded the `\"usdz\"` source and produced this `\"glb\"`); pass `None` for a directly-uploaded rendition (the source itself, or a hand-uploaded icon). The correction transform DEFAULTS to a sibling rendition's correction when one is set (source rendition first, else the oldest non-identity sibling) — a fix-up authored on the asset's first rendition carries to later formats instead of silently rendering at identity. Editable per rendition via `set_rendition_transform`. Emits an `AssetRenditionCreatedEvent` carrying the new `rendition_id` so the caller can chain `create_rendition_version` without race-detecting via the `AssetRendition` table.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "format": {
+          "type": "String",
+          "description": ""
+        },
+        "category": {
+          "type": "AssetCategory",
+          "description": ""
+        },
+        "source_rendition_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "CreateRenditionVersion": {
+      "summary": "Create a new draft version **for a rendition** (the per-rendition flow). Requires write access to the owning asset's scope. Auto-increments the version number per *rendition*. Emits an `AssetVersionCreatedEvent` carrying the new version_id.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "rendition_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "release_notes": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "CreateVersion": {
+      "summary": "RETIRED: versions belong to renditions. Kept as an entry point only so existing clients get a clear error on the event they await instead of a missing-reducer failure; use [`create_rendition_version`]. Emits an `AssetVersionCreatedEvent` carrying the error.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "release_notes": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "DeprecateVersion": {
+      "summary": "Deprecate a published version. Requires write access to the owning asset's scope. Transitions Published -> Deprecated.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "DropAssetScope": {
+      "summary": "Delete a whole asset scope and everything in it. Called by the platform. Not for application use.",
+      "params": {
+        "scope": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "DropProjectScope": {
+      "summary": "Remove the asset scope of a deleted project. Called by the platform. Not for application use.",
+      "params": {
+        "scope": {
+          "type": "String",
+          "description": ""
+        },
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "FinalizePublish": {
+      "summary": "Finalize publishing a draft version. Requires write access to the owning asset's scope. Transitions Draft -> Published, calculates total_size/file_count, and points the rendition at it. Rejects a version with no files or no primary file: a current version that serves nothing would make the asset render nothing. The launcher module's `publish_version` applies the same rule.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "RegisterAssetMetadata": {
+      "summary": "Register a metadata key-value pair extracted from an asset file. Requires write access to the scope of the file's asset. Upserts on `(file_id, key)`: registering an existing key again replaces its value and category. This lets the rig manifest (`key = \"rig\"`) be edited after import. The key `source_blob_path` accepts only the path of a stored source file of this org.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "file_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "key": {
+          "type": "String",
+          "description": ""
+        },
+        "value": {
+          "type": "String",
+          "description": ""
+        },
+        "category": {
+          "type": "MetadataCategory",
+          "description": ""
+        }
+      }
+    },
+    "RegisterAssetSceneNode": {
+      "summary": "Register a scene node from an asset's transform hierarchy.",
+      "params": {}
+    },
+    "RegisterFile": {
+      "summary": "Register a file within a draft version. Requires write access to the owning asset's scope. Only allowed on Draft versions. Emits an `AssetFileRegisteredEvent` carrying the new file_id keyed to `request_id` + `relative_path`.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "filename": {
+          "type": "String",
+          "description": ""
+        },
+        "relative_path": {
+          "type": "String",
+          "description": ""
+        },
+        "is_primary": {
+          "type": "bool",
+          "description": ""
+        },
+        "size_bytes": {
+          "type": "u64",
+          "description": ""
+        },
+        "hash": {
+          "type": "String",
+          "description": ""
+        },
+        "content_type": {
+          "type": "String",
+          "description": ""
+        },
+        "blob_path": {
+          "type": "String",
+          "description": ""
+        },
+        "chunk_size": {
+          "type": "u32",
+          "description": ""
+        },
+        "chunk_count": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RemoveAssetAttribute": {
+      "summary": "Remove a single business attribute by key. Requires write access to the asset's scope. No-op if absent.",
+      "params": {
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "key": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RemoveAssetScopeGrant": {
+      "summary": "Remove an identity's role on one asset scope. Called by the platform. Not for application use.",
+      "params": {
+        "target_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "scope": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ReportIngestionProgress": {
+      "summary": "Report the stage and per-stage percent of an ingestion job onto its request row, where subscribed clients see it live. Uploader or Admin only; the platform's conversion job calls it. An unknown request, or one that already completed or failed, is a no-op. Each report also bumps `updated_at`, so a client can tell a live job from a stalled one.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "stage": {
+          "type": "String",
+          "description": ""
+        },
+        "pct": {
+          "type": "f32",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetAttribute": {
+      "summary": "Insert or update a business attribute on an asset. Requires write access to the asset's scope. Upserts by `(asset_id, key)`: a repeat key overwrites the prior value and category rather than adding a duplicate row.",
+      "params": {
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "key": {
+          "type": "String",
+          "description": ""
+        },
+        "value": {
+          "type": "String",
+          "description": ""
+        },
+        "category": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetBounds": {
+      "summary": "Set the axis-aligned bounding box for an asset, in **world metres** (the canonical unit — see the note on [`set_rendition_bounds`]). Requires write access to the asset's scope. Idempotent — overwrites whatever was previously set. Used by the launcher's `package-unreal` flow to record the cooked content's AABB so the runtime can spawn a proxy cube before downloading + mounting the pak. The cook sidecar is in Unreal centimetres; the launcher converts it to metres before calling this. **Unreal consumers must multiply by 100** to get back to UE world units (cm) — done once in `AssetMountSubsystem::TryGetBounds`.",
+      "params": {
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "min_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "min_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "min_z": {
+          "type": "f64",
+          "description": ""
+        },
+        "max_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "max_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "max_z": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetDispatchConfig": {
+      "summary": "Configure how this org's conversion jobs are started. Called by the platform. Not for application use.",
+      "params": {
+        "stdb_token": {
+          "type": "String",
+          "description": ""
+        },
+        "stdb_host": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_module_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetPlacement": {
+      "summary": "Declare how this asset enters the scene, and how it relates to the ground. The three flags are orthogonal — see the column docs on [`Asset`] for the truth table. Briefly: `placement` says what positions the geometry (a twin, or its own georeference); `is_ground` says the surface IS terrain (grid hides, twins clamp to it, it is itself clippable); `clips_ground` says it CUTS the terrain beneath it inside its footprint. Scope-writer gated, same data class as `update_asset`.",
+      "params": {
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "placement": {
+          "type": "AssetPlacement",
+          "description": ""
+        },
+        "is_ground": {
+          "type": "bool",
+          "description": ""
+        },
+        "clips_ground": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetScopeGrant": {
+      "summary": "Grant an identity a role on one asset scope. Called by the platform. Not for application use.",
+      "params": {
+        "target_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "scope": {
+          "type": "String",
+          "description": ""
+        },
+        "role": {
+          "type": "AssetScopeRole",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetScopeGrants": {
+      "summary": "Grant many identities roles on asset scopes in one call. Called by the platform. Not for application use.",
+      "params": {
+        "grants": {
+          "type": "Vec<ScopeGrantEntry>",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetStorageConfig": {
+      "summary": "Configure the storage this org's asset files live in. Set by the platform. Not for application use.",
+      "params": {
+        "account_name": {
+          "type": "String",
+          "description": ""
+        },
+        "container": {
+          "type": "String",
+          "description": ""
+        },
+        "blob_owner": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetAssetThumbnail": {
+      "summary": "Set (or clear) an asset's thumbnail URL. Requires write access to the asset's scope. Used to **backfill** a thumbnail onto an existing asset — the idempotent upload path renders/attaches a thumbnail for an asset that has none without re-uploading the model.",
+      "params": {
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "thumbnail_url": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "SetCurrentVersion": {
+      "summary": "Make an earlier **Published** version current again — the undo for an upload that landed on the wrong asset or rendition. Nothing is deleted or re-uploaded: versions and their content-addressed blobs are immutable, so a revert only moves the `asset_rendition.current_version_id` pointer. Requires write access to the owning asset's scope, same as publishing.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetFileDownloadUrl": {
+      "summary": "Set the download URL for a file of a Draft version (an `https://` URL). Requires write access to the owning asset's scope.",
+      "params": {
+        "file_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "download_url": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetInfraBrokerConfig": {
+      "summary": "Configure the storage service this org's asset transfers and jobs go through. Called by the platform. Not for application use.",
+      "params": {
+        "broker_url": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetIngestionJobDuration": {
+      "summary": "Record how long the conversion job of a request ran, in seconds. Uploader or Admin only; the platform's conversion job calls it before `complete_asset_ingestion`. When it is set, usage is counted by this duration. Idempotent; `0` changes nothing.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "duration_secs": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetRenditionBounds": {
+      "summary": "Set the axis-aligned bounding box for a rendition, in **world metres** (1 unit = 1 m, +Y up, before any per-twin scale). Requires write access to the owning asset's scope. Idempotent: overwrites the previous bounds. Each rendition of an asset (for example its GLB and its Unreal package) carries its own bounds.",
+      "params": {
+        "rendition_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "min_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "min_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "min_z": {
+          "type": "f64",
+          "description": ""
+        },
+        "max_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "max_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "max_z": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetRenditionFootprint": {
+      "summary": "The surface's XY outline on the ground — what a clipping surface clips WITH GeoJSON `Polygon`/`MultiPolygon`, WGS84 lon/lat. Normally derived at ingest from the mesh's boundary loop; this is the manual/repair path. Pass an empty string to CLEAR it. Same scope gate as `set_rendition_transform`.",
+      "params": {
+        "rendition_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "footprint_geojson": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetRenditionGeoreference": {
+      "summary": "Where this rendition's geometry sits on the planet. Distinct from [`set_rendition_transform`], which fixes the mesh's pivot / facing / units relative to whatever anchors it. This says what anchors it when *nothing else does* — a terrain surface or a terrain modification is a SCENE asset: no twin places it, so it must carry its own position. Normally set automatically from the ingestion request's `geo_origin` (see `complete_asset_ingestion`); this reducer is the manual/repair path, with the same scope gate as `set_rendition_transform`. WGS84: `lon`/`lat` degrees, `alt` metres above the ellipsoid, `heading` degrees clockwise from true north. Pass `heading = 0.0` for none. All four must be finite numbers.",
+      "params": {
+        "rendition_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "lon": {
+          "type": "f64",
+          "description": ""
+        },
+        "lat": {
+          "type": "f64",
+          "description": ""
+        },
+        "alt": {
+          "type": "f64",
+          "description": ""
+        },
+        "heading_deg": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetRenditionImportSettings": {
+      "summary": "Save how an uploaded source file is read when it is converted. `settings_json` is a JSON object whose keys are all optional: `crs` (the file's coordinate system: `\"EPSG:32612\"`, a proj string or WKT), `source_unit_m` (metres per file unit, 1e-6 to 1e4), `origin` (`[x, y, z]` in file units, the point the model is centred on) and `layers` (the layer names to convert, 1 to 256, exact match; absent converts every layer). Example: `{\"crs\":\"EPSG:32612\",\"origin\":[735000,4560500,600],\"layers\":[\"A\"]}`. The origin is fixed after the first save: a save without `origin` keeps the stored one, and a different origin is refused. An empty string clears the settings, origin included. Settings belong to the source rendition, so a converted rendition is refused. Requires write access to the asset's scope. Saving converts nothing; request a conversion to apply the settings. Dropping a stored `crs` (a save without one, or the empty string) also removes the georeference and footprint of the renditions converted from this one, because their next conversion is grid-local. A save that had no `crs` before keeps a hand placement, so save the settings before `set_rendition_georeference`.",
+      "params": {
+        "rendition_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "settings_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetRenditionPreference": {
+      "summary": "Upsert the ordered format-priority list for one client kind. Admin only — this is org-global config (same gate class as the other config reducers), not a per-scope asset mutation. `formats[0]` is the most preferred. Entries are trimmed + lowercased; empty or duplicate entries are rejected rather than silently repaired so a buggy caller surfaces instead of persisting a mangled list. Unknown format strings are allowed by design: the list is an ordering/allowlist consulted against actually-available renditions, so a not-yet-shipped format can be configured ahead of its rollout, and a typo simply never matches.",
+      "params": {
+        "client_type": {
+          "type": "String",
+          "description": ""
+        },
+        "formats": {
+          "type": "Vec<String>",
+          "description": ""
+        }
+      }
+    },
+    "SetRenditionTransform": {
+      "summary": "Set the per-rendition correction transform (translate + rotate + scale). Requires write access to the owning asset's scope. Idempotent — overwrites whatever was previously set. This is the intrinsic file fix-up applied once at load (pivot nudge, facing correction, cm→m unit scale). The viewer composes it as `world_anchor × correction × mesh-local`, so every twin/model using this rendition inherits the corrected placement. A conversion job sets the correction it reads from the source files, and the console's placement editor saves changes to it. Each write replaces the previous transform, so the last one wins. Rotation args are `yaw`, `pitch`, `roll` in degrees (`EulerRot::YXZ`, the viewer's right-handed Y-up convention — see the column docs on `AssetRendition`). Scalar args (not `[f64; 3]`) because fixed-size arrays aren't a valid SpacetimeDB reducer arg type — same shape as `set_rendition_bounds`.",
+      "params": {
+        "rendition_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "offset_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "offset_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "offset_z": {
+          "type": "f64",
+          "description": ""
+        },
+        "yaw_deg": {
+          "type": "f64",
+          "description": ""
+        },
+        "pitch_deg": {
+          "type": "f64",
+          "description": ""
+        },
+        "roll_deg": {
+          "type": "f64",
+          "description": ""
+        },
+        "scale_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "scale_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "scale_z": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetReportUsageConfig": {
+      "summary": "Configure the org's usage reporting. Called by the platform. Not for application use.",
+      "params": {
+        "report_url": {
+          "type": "String",
+          "description": ""
+        },
+        "secret": {
+          "type": "String",
+          "description": ""
+        },
+        "billing_owner_id": {
+          "type": "String",
+          "description": ""
+        },
+        "source_db": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SweepStaleIngestions": {
+      "summary": "Fail ingestion requests whose conversion job went away. Runs on a schedule inside the module. Not for application use.",
+      "params": {
+        "_schedule": {
+          "type": "IngestionWatchdogSchedule",
+          "description": ""
+        }
+      }
+    },
+    "UpdateAsset": {
+      "summary": "Update an existing asset's metadata. Requires write access to the asset's scope. **Changing `scope` moves the asset to another scope and requires write access to both the old and the new scope.** Does not change `format`, which is set when the asset is created, or the bounds, which `set_asset_bounds` sets. Returns an error when the caller lacks write access to a scope involved.",
+      "params": {
+        "asset_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "scope": {
+          "type": "String",
+          "description": ""
+        },
+        "category": {
+          "type": "AssetCategory",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "tags": {
+          "type": "String",
+          "description": ""
+        },
+        "thumbnail_url": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateAssetUploadProgress": {
+      "summary": "Update upload progress. Any scope-writer, sender-check on ownership (the row was already scope-gated at creation).",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "status": {
+          "type": "UploadStatus",
+          "description": ""
+        },
+        "files_uploaded": {
+          "type": "u32",
+          "description": ""
+        },
+        "bytes_uploaded": {
+          "type": "u64",
+          "description": ""
+        },
+        "current_file": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateUsername": {
+      "summary": "",
+      "params": {
+        "username": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    }
+  }
+}

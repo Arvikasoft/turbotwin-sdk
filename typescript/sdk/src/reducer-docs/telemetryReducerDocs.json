@@ -1,0 +1,346 @@
+{
+  "_module": "Telemetry",
+  "_count": 16,
+  "reducers": {
+    "CleanupOrphanedStreams": {
+      "summary": "Janitor for streams orphaned by a core-module telemetry-definition delete: `delete_model_content(Telemetry)` cascades `twin_telemetry_link` rows in the core module but cannot reach this module, so the caller passes the stream names those links held and we purge them across every table. Idempotent: names with no data are ignored (the caller may pass its whole pre-delete link snapshot). Names still referenced by a computed channel (input or output) are skipped so a janitor sweep can't break the channel graph — delete the channel first if the stream really has to go.",
+      "params": {
+        "stream_names": {
+          "type": "Vec<String>",
+          "description": ""
+        }
+      }
+    },
+    "ClearAllData": {
+      "summary": "Deletes ALL telemetry data from ALL tables. DANGEROUS: This operation cannot be undone. Requires confirmation token \"DELETE_EVERYTHING\" to proceed.",
+      "params": {
+        "confirmation_token": {
+          "type": "String",
+          "description": "Must be exactly \"DELETE_EVERYTHING\" to confirm"
+        }
+      }
+    },
+    "CreateNewStream": {
+      "summary": "Creates a new telemetry stream, or updates the description if it already exists. Idempotent: calling with an existing stream_name updates its description without affecting stored values or stream_id.",
+      "params": {
+        "stream_type": {
+          "type": "TelemetryStreamType",
+          "description": "The type of telemetry data (Double, Float, Bool, etc.)"
+        },
+        "stream_name": {
+          "type": "String",
+          "description": "Globally unique identifier for this stream"
+        },
+        "description": {
+          "type": "String",
+          "description": "Human-readable description"
+        }
+      }
+    },
+    "DeleteStreamByStreamName": {
+      "summary": "Permanently deletes a single telemetry stream. DANGEROUS: This operation cannot be undone. A stream a computed channel still reads (input) or writes (output) is refused — delete or rewire the channel first — so the finalizer never ends up emitting into a hole.",
+      "params": {
+        "stream_type": {
+          "type": "TelemetryStreamType",
+          "description": "The type of telemetry stream"
+        },
+        "stream_name": {
+          "type": "String",
+          "description": "Globally unique stream identifier"
+        }
+      }
+    },
+    "ImportDtdlGraphFromJson": {
+      "summary": "Import DTDL graph from JSON and auto-create telemetry streams. Parses a DTDL JSON export from the core module and creates matching telemetry streams for each twin's telemetry definitions. Stream names are generated as: `{twin_id}_{telemetry_name}` Note: This creates streams but does NOT link them to twins. Use the core module's `link_telemetry_to_twin` reducer to establish the twin-stream relationship.",
+      "params": {
+        "graph_json": {
+          "type": "String",
+          "description": "JSON string containing DTDL graph export"
+        }
+      }
+    },
+    "ImportTelemetryFromJson": {
+      "summary": "Imports telemetry streams from JSON (format matching export_all_telemetry). Takes JSON string and conflict mode enum. Returns import statistics via error channel. Note: This imports streams only. Twin-stream relationships must be established separately using the core module's `link_telemetry_to_twin` reducer. ## Conflict Modes - `SkipExisting`: Skip streams that already exist (no overwrite) - `UpdateExisting`: Update the existing stream in place (stream_id preserved) - `FailOnConflict`: Return error if any conflicts detected ## JSON Format ```json { \"telemetryStreams\": { \"location\": [...], \"complex\": [...], \"primitive\": { \"bool\": [...], \"double\": [...], ... } } } ```",
+      "params": {
+        "json_data": {
+          "type": "String",
+          "description": ""
+        },
+        "conflict_mode": {
+          "type": "ImportModeConflict",
+          "description": ""
+        }
+      }
+    },
+    "ImportTelemetryFromJsonWithStringMode": {
+      "summary": "String-based variant of import_telemetry_from_json for dashboard tools. Accepts conflict mode as string: \"SkipExisting\", \"UpdateExisting\", \"FailOnConflict\"",
+      "params": {
+        "json_data": {
+          "type": "String",
+          "description": ""
+        },
+        "conflict_mode_str": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SendComplexTelemetryByStreamId": {
+      "summary": "Send complex telemetry value by stream ID.",
+      "params": {
+        "stream_id": {
+          "type": "u64",
+          "description": "Numeric stream identifier"
+        },
+        "value": {
+          "type": "ComplexValue",
+          "description": "Complex telemetry value (Array, Map, Object, Enum, Geospatial, or ScaledDecimal)"
+        },
+        "description": {
+          "type": "String",
+          "description": "Description of this update"
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": "Optional custom timestamp (defaults to current time if None)"
+        }
+      }
+    },
+    "SendComplexTelemetryByStreamName": {
+      "summary": "Send complex telemetry value by stream name. Note: Twin-stream relationships are managed by the core module's `twin_telemetry_link` table.",
+      "params": {
+        "stream_name": {
+          "type": "String",
+          "description": "Globally unique stream identifier"
+        },
+        "value": {
+          "type": "ComplexValue",
+          "description": "Complex telemetry value (Array, Map, Object, Enum, Geospatial, or ScaledDecimal)"
+        },
+        "description": {
+          "type": "String",
+          "description": "Description of this update"
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": "Optional custom timestamp (defaults to current time if None)"
+        }
+      }
+    },
+    "SendLocationByStreamId": {
+      "summary": "",
+      "params": {
+        "stream_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "latitude": {
+          "type": "f64",
+          "description": ""
+        },
+        "longitude": {
+          "type": "f64",
+          "description": ""
+        },
+        "elevation": {
+          "type": "f64",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": ""
+        }
+      }
+    },
+    "SendLocationByStreamName": {
+      "summary": "Updates only location (lat/lon/elev), preserves existing rotation. Used when you only want to update position without changing orientation. Requires stream to be created first using CreateNewStream.",
+      "params": {
+        "stream_name": {
+          "type": "String",
+          "description": "Globally unique stream identifier"
+        },
+        "latitude": {
+          "type": "f64",
+          "description": "Latitude coordinate"
+        },
+        "longitude": {
+          "type": "f64",
+          "description": "Longitude coordinate"
+        },
+        "elevation": {
+          "type": "f64",
+          "description": "Elevation in meters"
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": "Optional custom timestamp (defaults to current time if None)"
+        }
+      }
+    },
+    "SendRotationByStreamId": {
+      "summary": "",
+      "params": {
+        "stream_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "yaw": {
+          "type": "f32",
+          "description": ""
+        },
+        "pitch": {
+          "type": "f32",
+          "description": ""
+        },
+        "roll": {
+          "type": "f32",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": ""
+        }
+      }
+    },
+    "SendRotationByStreamName": {
+      "summary": "Updates only rotation (yaw/pitch/roll), preserves existing location. Used when you only want to update orientation without changing position. Requires stream to be created first using CreateNewStream.",
+      "params": {
+        "stream_name": {
+          "type": "String",
+          "description": "Globally unique stream identifier"
+        },
+        "yaw": {
+          "type": "f32",
+          "description": "Yaw rotation angle"
+        },
+        "pitch": {
+          "type": "f32",
+          "description": "Pitch rotation angle"
+        },
+        "roll": {
+          "type": "f32",
+          "description": "Roll rotation angle"
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": "Optional custom timestamp (defaults to current time if None)"
+        }
+      }
+    },
+    "SendTransformByStreamId": {
+      "summary": "Updates both location and rotation by stream ID. `yaw` is a compass bearing (0° = North, increasing clockwise).",
+      "params": {
+        "stream_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "latitude": {
+          "type": "f64",
+          "description": ""
+        },
+        "longitude": {
+          "type": "f64",
+          "description": ""
+        },
+        "elevation": {
+          "type": "f64",
+          "description": ""
+        },
+        "yaw": {
+          "type": "f32",
+          "description": ""
+        },
+        "pitch": {
+          "type": "f32",
+          "description": ""
+        },
+        "roll": {
+          "type": "f32",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": ""
+        }
+      }
+    },
+    "SendTransformByStreamName": {
+      "summary": "Updates both location (lat/lon/elev) and rotation (yaw/pitch/roll). Used for moving twins like vehicles, robots, drones, etc. Requires stream to be created first using CreateNewStream.",
+      "params": {
+        "stream_name": {
+          "type": "String",
+          "description": "Globally unique stream identifier"
+        },
+        "latitude": {
+          "type": "f64",
+          "description": "Latitude coordinate"
+        },
+        "longitude": {
+          "type": "f64",
+          "description": "Longitude coordinate"
+        },
+        "elevation": {
+          "type": "f64",
+          "description": "Elevation in meters"
+        },
+        "yaw": {
+          "type": "f32",
+          "description": "Compass bearing (0° = North, increasing clockwise)"
+        },
+        "pitch": {
+          "type": "f32",
+          "description": "Pitch rotation angle"
+        },
+        "roll": {
+          "type": "f32",
+          "description": "Roll rotation angle"
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "event_time": {
+          "type": "Option<Timestamp>",
+          "description": "Optional custom timestamp (defaults to current time if None)"
+        }
+      }
+    },
+    "UpdateStreamNameByStreamId": {
+      "summary": "Updates the stream name for an existing stream by ID.",
+      "params": {
+        "stream_type": {
+          "type": "TelemetryStreamType",
+          "description": "The type of telemetry stream"
+        },
+        "stream_id": {
+          "type": "u64",
+          "description": "Numeric stream ID"
+        },
+        "new_stream_name": {
+          "type": "String",
+          "description": "New globally unique stream name"
+        }
+      }
+    }
+  }
+}

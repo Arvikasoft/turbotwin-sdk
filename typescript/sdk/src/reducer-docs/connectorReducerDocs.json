@@ -1,0 +1,141 @@
+{
+  "_module": "Connector",
+  "_count": 10,
+  "reducers": {
+    "CreateConnectorConfig": {
+      "summary": "Create a new connector configuration. Defines a protocol connection that the connector binary will use. The `config_json` field is validated against the expected schema for the given protocol type.",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": "Unique name for this configuration"
+        },
+        "description": {
+          "type": "String",
+          "description": "Human-readable description"
+        },
+        "protocol": {
+          "type": "ProtocolType",
+          "description": "Protocol type (Modbus, Mqtt, OpcUa, Lightstreamer)"
+        },
+        "config_json": {
+          "type": "String",
+          "description": "JSON-serialized protocol configuration"
+        },
+        "enabled": {
+          "type": "bool",
+          "description": "Whether this connection should be active"
+        }
+      }
+    },
+    "DeleteConnectorConfig": {
+      "summary": "Delete a connector configuration.",
+      "params": {
+        "config_id": {
+          "type": "u64",
+          "description": "ID of the configuration to delete"
+        }
+      }
+    },
+    "DeregisterConnectorInstance": {
+      "summary": "Deregister a connector instance. Called by the connector binary on graceful shutdown, or manually to clean up stale instances.",
+      "params": {}
+    },
+    "Heartbeat": {
+      "summary": "Heartbeat from a running connector instance. Called periodically by the connector to report status and metrics. It brings the caller's instance back Online, which lets it read its private credentials again, so it accepts the same callers as `register_connector_instance`: a person's sign-in is refused.",
+      "params": {
+        "active_configs": {
+          "type": "String",
+          "description": "Comma-separated list of active config names"
+        },
+        "total_readings_sent": {
+          "type": "u64",
+          "description": "Cumulative readings sent since startup"
+        },
+        "total_errors": {
+          "type": "u64",
+          "description": "Cumulative errors since startup"
+        },
+        "last_error": {
+          "type": "String",
+          "description": "Most recent error message (empty if no errors)"
+        }
+      }
+    },
+    "MigrateInlineConnectorSecrets": {
+      "summary": "Migration: take the secret fields out of this project's connector configs, so that only the connector reads them. Safe to re-run. Requires the Writer role.",
+      "params": {}
+    },
+    "PostRestoreNormalize": {
+      "summary": "One-time maintenance fixup for this project's connector configs. Safe to re-run. Requires the Writer role.",
+      "params": {}
+    },
+    "RegisterConnectorInstance": {
+      "summary": "Register a connector instance. Called by the connector on startup. Creates or updates the instance row of the caller's identity. That row lets the connector read its private credentials, so a person's sign-in is refused, even a Writer's: register with the connector's service token, which needs the Writer role (or the project's own service identity).",
+      "params": {
+        "instance_name": {
+          "type": "String",
+          "description": "Human-readable name (hostname or custom)"
+        },
+        "binary_version": {
+          "type": "String",
+          "description": "Version of the connector binary"
+        },
+        "hostname": {
+          "type": "String",
+          "description": "Hostname where the connector is running"
+        }
+      }
+    },
+    "RemoveConnectorInstance": {
+      "summary": "Remove a stale connector instance by ID. Used to clean up instances that are no longer running (e.g., after infrastructure changes). Only writers can remove instances.",
+      "params": {
+        "instance_id": {
+          "type": "u64",
+          "description": "ID of the instance to remove"
+        }
+      }
+    },
+    "SetConnectorSecrets": {
+      "summary": "Store the private credentials of one connector config. `secrets_json` is a JSON object of the protocol's secret fields, for example `{\"password\":\"...\"}`. An empty object (or one whose values are all empty) DELETES the stored secrets. Requires the Writer role.",
+      "params": {
+        "config_id": {
+          "type": "u64",
+          "description": "the `connector_config` row these credentials belong to"
+        },
+        "secrets_json": {
+          "type": "String",
+          "description": "JSON object of secret fields"
+        }
+      }
+    },
+    "UpdateConnectorConfig": {
+      "summary": "Update an existing connector configuration.",
+      "params": {
+        "config_id": {
+          "type": "u64",
+          "description": "ID of the configuration to update"
+        },
+        "name": {
+          "type": "String",
+          "description": "New name"
+        },
+        "description": {
+          "type": "String",
+          "description": "New description"
+        },
+        "protocol": {
+          "type": "ProtocolType",
+          "description": "New protocol type"
+        },
+        "config_json": {
+          "type": "String",
+          "description": "New protocol configuration JSON"
+        },
+        "enabled": {
+          "type": "bool",
+          "description": "New enabled state"
+        }
+      }
+    }
+  }
+}

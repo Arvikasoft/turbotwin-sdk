@@ -1,0 +1,2165 @@
+{
+  "_module": "Core",
+  "_count": 133,
+  "reducers": {
+    "AddModel": {
+      "summary": "Adds a single DTDL model with validation.",
+      "params": {
+        "model_data": {
+          "type": "DTDLModel",
+          "description": "The DTDL model to create"
+        }
+      }
+    },
+    "AddModelComponent": {
+      "summary": "Adds a new component to an existing model.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "schema_dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "description": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "comment": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "AddModelProperty": {
+      "summary": "Adds a new property to an existing model. When `parent_relationship_name` is `Some(rel)`, the property is added to that relationship rather than directly to the interface.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "schema": {
+          "type": "SchemaValue",
+          "description": ""
+        },
+        "writable": {
+          "type": "bool",
+          "description": ""
+        },
+        "display_name": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "description": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "comment": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "parent_relationship_name": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "AddModelRelationship": {
+      "summary": "Adds a new relationship to an existing model.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "target_dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "writable": {
+          "type": "bool",
+          "description": ""
+        },
+        "max_multiplicity": {
+          "type": "i32",
+          "description": ""
+        },
+        "display_name": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "description": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "comment": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "AddModelTelemetry": {
+      "summary": "Adds a new telemetry definition to an existing model.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "schema": {
+          "type": "SchemaValue",
+          "description": ""
+        },
+        "display_name": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "description": {
+          "type": "LocalizableString",
+          "description": ""
+        },
+        "comment": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "AddModels": {
+      "summary": "Adds multiple DTDL models with dependency resolution. Automatically orders models by inheritance hierarchy.",
+      "params": {
+        "models": {
+          "type": "Vec<DTDLModel>",
+          "description": "Array of DTDL models to create"
+        }
+      }
+    },
+    "AddModelsFromJson": {
+      "summary": "Adds DTDL models from a JSON string. Parses the JSON and adds all models with dependency resolution. Accepts multiple JSON formats: - Direct array of models: `[{@id: \"...\", ...}, ...]` - Single model object: `{@id: \"...\", @type: \"Interface\", ...}` - Full export format: `{ \"digitalTwinsModels\": [...] }` - Graph export format: `{ \"digitalTwinsGraph\": {...}, \"digitalTwinsModels\": [...] }`",
+      "params": {
+        "json": {
+          "type": "String",
+          "description": "JSON string in any of the supported formats"
+        }
+      }
+    },
+    "AddRelationship": {
+      "summary": "Creates a relationship between two twins, optionally with initial values for any properties defined on the relationship.",
+      "params": {
+        "source_twin_id": {
+          "type": "String",
+          "description": "The twin the relationship goes FROM. Its model (or a parent model) must declare relationship_name. For contains/hasChild the source is the parent; for isPartOf it is the child."
+        },
+        "target_twin_id": {
+          "type": "String",
+          "description": "The twin the relationship points TO. For contains/hasChild the target is the child."
+        },
+        "relationship_name": {
+          "type": "String",
+          "description": "A relationship name declared on the source twin's model (exact, case-sensitive). Refused if the same source/target/name link already exists or the model's max multiplicity is reached."
+        },
+        "properties": {
+          "type": "Vec<crate::types::import::RelationshipPropertyValueData>",
+          "description": "Initial values for properties the relationship defines, as [{ name, value }]. Pass [] when it has none."
+        }
+      }
+    },
+    "AddRelationshipCascadeRule": {
+      "summary": "Adds a new relationship cascade rule.",
+      "params": {
+        "relationship_name": {
+          "type": "String",
+          "description": "The relationship name the rule follows (exact, case-sensitive, e.g. contains). Empty only when direction is SelfOnly. Cascade rules only change how related twins LOOK when one is highlighted or selected; they change no data and trigger no behaviour."
+        },
+        "trigger_dtmi": {
+          "type": "Option<String>",
+          "description": "Optional DTMI filter: the rule fires only for trigger twins of exactly this model (the web viewer does not follow model inheritance; Unreal also matches models that extend it). null = any twin. Where several rules share relationship_name and direction, an exact-DTMI rule beats a global one."
+        },
+        "direction": {
+          "type": "CascadeDirection",
+          "description": "Which ends to follow from the trigger twin. Outgoing: the trigger twin is the relationship's source. Incoming: it is the target. All: both. SelfOnly: follow nothing, the effect lands on the trigger twin itself (relationship_name must then be empty, max_depth is ignored, and the Hide effect is refused)."
+        },
+        "triggers": {
+          "type": "Vec<CascadeTrigger>",
+          "description": "Which actions fire the rule: Highlight (agent-driven highlight), Select (user selection). At least one."
+        },
+        "effect": {
+          "type": "CascadeEffect",
+          "description": "Visual effect on the related twins: Transparent, Highlight (overlay), Hide, or Wireframe."
+        },
+        "opacity": {
+          "type": "f32",
+          "description": "Opacity 0.0-1.0 for the effect material. Used only when use_override_opacity is true."
+        },
+        "use_override_opacity": {
+          "type": "bool",
+          "description": "true = apply opacity instead of the effect material's own opacity."
+        },
+        "override_color": {
+          "type": "RgbaColor",
+          "description": "{ r, g, b, a }, floats 0.0-1.0. Used only when use_override_color is true (Transparent, Highlight, Wireframe)."
+        },
+        "use_override_color": {
+          "type": "bool",
+          "description": "true = apply override_color instead of the effect material's own color."
+        },
+        "max_depth": {
+          "type": "i32",
+          "description": "Extra hops beyond the direct relationship: 0 = directly related twins only, N = N+1 hops, -1 = unlimited."
+        }
+      }
+    },
+    "AddRelationships": {
+      "summary": "Creates multiple relationships.",
+      "params": {
+        "relationships": {
+          "type": "Vec<RelationshipCreationData>",
+          "description": "Array of relationship creation data"
+        }
+      }
+    },
+    "AddRelationshipsFromJson": {
+      "summary": "Add relationships from Azure Digital Twins JSON format. Accepts multiple JSON formats: - Direct array of relationships: `[{$sourceId: \"...\", ...}, ...]` - Single relationship object: `{$sourceId: \"...\", $targetId: \"...\", $relationshipName: \"...\"}` - Full export format: `{ \"digitalTwinsGraph\": { \"relationships\": [...] } }` - Partial export format: `{ \"relationships\": [...] }`",
+      "params": {
+        "json": {
+          "type": "String",
+          "description": "JSON string in any of the supported formats"
+        }
+      }
+    },
+    "AddTwin": {
+      "summary": "Creates a single digital twin.",
+      "params": {
+        "twin_data": {
+          "type": "TwinCreationData",
+          "description": "{ twin_id, dtmi }. twin_id: the new twin's unique ID (non-empty; refused if a twin or orphaned twin already has it). dtmi: an existing model's DTMI (look it up first; refused if no such model). The twin starts with no location."
+        }
+      }
+    },
+    "AddTwinComplete": {
+      "summary": "Creates a complete twin with all data (properties, relationships, metadata).",
+      "params": {
+        "twin_data": {
+          "type": "TwinGraphData",
+          "description": "Complete twin graph data"
+        }
+      }
+    },
+    "AddTwinGeometryBinding": {
+      "summary": "Adds a geometry binding claiming a node subtree, volume, or name-match rule for a twin. N rows per twin are allowed; the viewer resolves them against the nearest ancestor-with-asset's loaded rendition.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "kind": {
+          "type": "GeometryBindingKind",
+          "description": ""
+        }
+      }
+    },
+    "AddTwinWithMetadata": {
+      "summary": "Creates a twin with metadata.",
+      "params": {
+        "twin_data": {
+          "type": "TwinWithMetadataCreationData",
+          "description": "Twin creation data with metadata"
+        }
+      }
+    },
+    "AddTwins": {
+      "summary": "Creates multiple digital twins.",
+      "params": {
+        "twins": {
+          "type": "Vec<TwinCreationData>",
+          "description": "Array of basic twin creation data"
+        }
+      }
+    },
+    "AddTwinsComplete": {
+      "summary": "Creates multiple complete twins with all data.",
+      "params": {
+        "twins": {
+          "type": "Vec<TwinGraphData>",
+          "description": "Array of complete twin graph data"
+        }
+      }
+    },
+    "AddTwinsFromJson": {
+      "summary": "Create twins from Azure Digital Twins JSON format with TurboTwin extensions. Accepts multiple JSON formats: - Direct array of twins: `[{$dtId: \"...\", ...}, ...]` - Single twin object: `{$dtId: \"...\", $metadata: {...}, ...}` - Full export format: `{ \"digitalTwinsGraph\": { \"digitalTwins\": [...] } }` - Partial export format: `{ \"digitalTwins\": [...] }`",
+      "params": {
+        "json": {
+          "type": "String",
+          "description": "JSON string in any of the supported formats"
+        }
+      }
+    },
+    "AddTwinsWithMetadata": {
+      "summary": "Creates multiple twins with metadata.",
+      "params": {
+        "twins": {
+          "type": "Vec<TwinWithMetadataCreationData>",
+          "description": "Array of twin creation data with metadata"
+        }
+      }
+    },
+    "CleanupOrphanedPropertyValues": {
+      "summary": "Removes property values whose property no longer exists on the twin. Requires the Writer role.",
+      "params": {
+        "dry_run": {
+          "type": "bool",
+          "description": "If true, only logs what would be deleted without actually deleting."
+        }
+      }
+    },
+    "ClearAllData": {
+      "summary": "Deletes everything including models. WARNING: Extremely destructive operation - requires confirmation token.",
+      "params": {
+        "confirmation_token": {
+          "type": "String",
+          "description": "Must be \"DELETE_EVERYTHING\" to confirm"
+        }
+      }
+    },
+    "ClearAllModelAssetLinks": {
+      "summary": "Model flavor of [`clear_all_twin_asset_links`]: clears ALL `model_asset_binding` rows. Destructive; requires the exact token `\"DELETE_ALL_MODEL_ASSET_LINKS\"`.",
+      "params": {
+        "confirmation_token": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearAllTwinAssetLinks": {
+      "summary": "Clears EVERY `twin_asset_binding` in the project. Destructive; requires the exact token `\"DELETE_ALL_TWIN_ASSET_LINKS\"`. Does NOT touch model-level links, the twins, or the assets in the asset module.",
+      "params": {
+        "confirmation_token": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearAllTwinData": {
+      "summary": "Clears all twin data (requires Writer role and confirmation token).",
+      "params": {
+        "confirmation_token": {
+          "type": "String",
+          "description": "Must be \"DELETE_ALL_TWINS\" to confirm"
+        }
+      }
+    },
+    "ClearModelAssetLinks": {
+      "summary": "Model flavor of [`clear_twin_asset_links`]: clears the `model_asset_binding` for one DTMI. Idempotent.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearModelDofLink": {
+      "summary": "Remove the model-level DoF binding for `(dtmi, dof_name)`. No-op when absent. Twin-level overrides are untouched.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "dof_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearProjectLocation": {
+      "summary": "Clears the project location (sets to None).",
+      "params": {}
+    },
+    "ClearTwinAssetLinks": {
+      "summary": "Clears one twin's `twin_asset_binding`. Idempotent — clearing a twin with no binding is not an error. Afterwards the twin resolves its visual via the model-level binding (or renders nothing if the model has none).",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearTwinDofBinding": {
+      "summary": "Remove the twin-level DoF binding for `(twin_id, dof_name)`. No-op when absent; the twin falls back to the model-level default.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "dof_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearTwinDofLink": {
+      "summary": "Remove the DoF binding for `(twin_id, dof_name)`. No-op when absent. Prefer `clear_twin_dof_binding`. A DoF that has a twin DoF binding is refused here.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "dof_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearTwinDynamicLocationStreamName": {
+      "summary": "Clears the dynamic location stream_name for a twin, leaving location_mode and other metadata untouched. Used by the webclient's \"Unlink\" action for Location streams (which are linked via metadata.stream_name, not twin_telemetry_link).",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        }
+      }
+    },
+    "ContinueImportUndo": {
+      "summary": "Continue an `undo_import_run` batch by batch. Runs inside the module. Not for application use.",
+      "params": {
+        "schedule": {
+          "type": "ImportUndoBatchSchedule",
+          "description": ""
+        }
+      }
+    },
+    "CreateModelVersion": {
+      "summary": "Creates a version record for a model.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": "The DTMI of the model to version"
+        },
+        "version": {
+          "type": "String",
+          "description": "Version string (e.g., \"1.0.0\")"
+        },
+        "status": {
+          "type": "ModelVersionStatus",
+          "description": "Version status (Draft, Active, Deprecated)"
+        }
+      }
+    },
+    "CreateSavedView": {
+      "summary": "Saves a named camera view: the eye and look-at points, notes, and optionally its screenshot (`thumbnail_path` and `thumbnail_client`, both or neither). Writers only.",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "notes": {
+          "type": "String",
+          "description": ""
+        },
+        "pose": {
+          "type": "SavedViewPose",
+          "description": ""
+        },
+        "thumbnail_path": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "thumbnail_client": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "CreateTurbotwinMetadata": {
+      "summary": "Creates TurboTwin metadata for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "latitude": {
+          "type": "f64",
+          "description": ""
+        },
+        "longitude": {
+          "type": "f64",
+          "description": ""
+        },
+        "elevation": {
+          "type": "f64",
+          "description": ""
+        },
+        "yaw": {
+          "type": "f32",
+          "description": ""
+        },
+        "pitch": {
+          "type": "f32",
+          "description": ""
+        },
+        "roll": {
+          "type": "f32",
+          "description": ""
+        }
+      }
+    },
+    "CreateTwinTelemetryLink": {
+      "summary": "Creates a telemetry link for a twin (direct or component telemetry). Seldom needed: a new twin gets one link for each Telemetry of its model, to the stream `{twin_id}_{telemetry_name}` (`{twin_id}_{component_name}_{telemetry_name}` for a component). Create a stream with that name and the link is in place; a second link to it is refused.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "stream_name": {
+          "type": "String",
+          "description": "Telemetry stream name"
+        },
+        "telemetry_name": {
+          "type": "String",
+          "description": "Telemetry name from model"
+        },
+        "dtdl_telemetry_id": {
+          "type": "u64",
+          "description": "DTDL telemetry definition ID"
+        },
+        "component_name": {
+          "type": "Option<String>",
+          "description": "Optional component name for component telemetry"
+        }
+      }
+    },
+    "DeleteAllRelationshipsForTwin": {
+      "summary": "Deletes all relationships for a twin (both outgoing and incoming).",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        }
+      }
+    },
+    "DeleteImportTemplate": {
+      "summary": "",
+      "params": {
+        "id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "DeleteModel": {
+      "summary": "Deletes a DTDL model (soft delete). Moves associated twins to orphaned table. Fails if other models extend this one or components reference it.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": "The model identifier to delete"
+        }
+      }
+    },
+    "DeleteModelCascade": {
+      "summary": "Deletes a DTDL model and all associated twins (hard delete / cascade).",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": "The model identifier to delete"
+        }
+      }
+    },
+    "DeleteModelContent": {
+      "summary": "Deletes a content item (property / telemetry / relationship / component) from a model. Cascades all twin-side data for the deleted item in a single transaction.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "content_type": {
+          "type": "ContentType",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "parent_relationship_name": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "DeleteModelVersion": {
+      "summary": "Deletes a model version record.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": "The ID of the version to delete"
+        }
+      }
+    },
+    "DeleteRelationship": {
+      "summary": "Deletes a relationship by ID.",
+      "params": {
+        "relationship_id": {
+          "type": "u64",
+          "description": "The relationship ID to delete"
+        }
+      }
+    },
+    "DeleteRelationshipByTwins": {
+      "summary": "Deletes a relationship by source, target, and name.",
+      "params": {
+        "source_twin_id": {
+          "type": "String",
+          "description": "Source twin ID"
+        },
+        "target_twin_id": {
+          "type": "String",
+          "description": "Target twin ID"
+        },
+        "relationship_name": {
+          "type": "String",
+          "description": "Name of the relationship"
+        }
+      }
+    },
+    "DeleteRelationshipCascadeRule": {
+      "summary": "Deletes a relationship cascade rule by ID.",
+      "params": {
+        "rule_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "DeleteSavedView": {
+      "summary": "Deletes a saved view. When it was the project's start view, the project has no start view afterwards. Writers only.",
+      "params": {
+        "view_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "DeleteSystemConfig": {
+      "summary": "Deletes a system configuration entry.",
+      "params": {
+        "config_key": {
+          "type": "String",
+          "description": "The configuration key to delete"
+        }
+      }
+    },
+    "DeleteTurbotwinMetadata": {
+      "summary": "Deletes TurboTwin metadata for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        }
+      }
+    },
+    "DeleteTwin": {
+      "summary": "Deletes a digital twin and all its associated data.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The ID of the twin to delete"
+        }
+      }
+    },
+    "DeleteTwinProperty": {
+      "summary": "Deletes a twin property by name. Removes the TwinProperty metadata entry and the associated value from the appropriate primitive_property_* or complex_property table.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "property_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "DeleteTwinTelemetryLink": {
+      "summary": "Deletes a telemetry link.",
+      "params": {
+        "link_id": {
+          "type": "u64",
+          "description": "The link ID to delete"
+        }
+      }
+    },
+    "DeleteTwins": {
+      "summary": "Deletes several digital twins and all their associated data in one call, recorded as one edit in the project history, so one undo brings them all back.",
+      "params": {
+        "twin_ids": {
+          "type": "Vec<String>",
+          "description": "The IDs of the twins to delete, at most 200 per call; every twin must exist, or nothing is deleted."
+        }
+      }
+    },
+    "DryRunImportDtdlGraph": {
+      "summary": "Simulate an import against live DB state and report what it WOULD do, **writing no domain data**: only the transient `import_dry_run_result_event` summary and `import_warning` rows are inserted, and both are `event` tables that never persist. It parses the payload as the import does, so a payload that fails here fails the import too. Requires the Reader role. Domain problems are reported through the summary (`valid=false` + `report_json`), never as an error: an error would roll back the event that carries the report. An error means the caller was refused. `conflict_mode_str` matches the apply path: \"SkipExisting\" (existing rows are left untouched — counted as `*_to_skip`), \"UpdateExisting\"/\"MergeExisting\" (existing rows are written — `*_to_update`), or \"FailOnConflict\" (an existing row is a hard error).",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "graph_json": {
+          "type": "String",
+          "description": ""
+        },
+        "conflict_mode_str": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "DuplicateTwin": {
+      "summary": "Duplicates a digital twin, creating an independent copy under a new twin_id. Copies: the twin row, components, properties (metadata + optionally values), telemetry links (stream_name preserved verbatim so the duplicate sees the same live telemetry as the source), and optionally metadata/UE class/assets and relationships. Does NOT copy historical telemetry rows from the telemetry module — those remain keyed by `stream_name`, which is shared, so the duplicate sees the same incoming data going forward.",
+      "params": {
+        "source_twin_id": {
+          "type": "String",
+          "description": "ID of the twin to clone (must exist in `digital_twin`)."
+        },
+        "new_twin_id": {
+          "type": "String",
+          "description": "ID for the cloned twin (must not exist in `digital_twin` or"
+        },
+        "opts": {
+          "type": "DuplicateTwinOptions",
+          "description": "Controls for which parts of the twin are copied."
+        }
+      }
+    },
+    "ExportGraph": {
+      "summary": "Exports the complete digital twins graph (all models, twins, and relationships). The graph JSON is delivered via an `ExportResultEvent` row.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        }
+      }
+    },
+    "ExportModel": {
+      "summary": "Exports a single DTDL model/interface by its DTMI. The assembled DTDL JSON is delivered via an `ExportResultEvent` row.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ExportRelationship": {
+      "summary": "Exports a single relationship instance by its relationship ID. The relationship JSON is delivered via an `ExportResultEvent` row.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "relationship_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "ExportTwin": {
+      "summary": "Exports a single digital twin instance by its Twin ID. The assembled twin JSON is delivered via an `ExportResultEvent` row.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "GetTelemetryLinksForComponent": {
+      "summary": "Gets all telemetry links for a specific component instance. Result (a JSON array of link descriptors) is delivered via an `ExportResultEvent` row — see `tables::events`.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": "client-generated correlation ID"
+        },
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "component_name": {
+          "type": "String",
+          "description": "The component name"
+        }
+      }
+    },
+    "ImportDtdlGraphFromJson": {
+      "summary": "Import a complete DTDL graph from JSON (models + twins + relationships + system config).",
+      "params": {
+        "graph_json": {
+          "type": "String",
+          "description": "JSON string containing complete graph export"
+        },
+        "conflict_mode": {
+          "type": "ImportModeConflict",
+          "description": "Conflict resolution mode"
+        },
+        "config_mode": {
+          "type": "ImportModeSystemConfig",
+          "description": "System config import mode"
+        }
+      }
+    },
+    "ImportDtdlGraphFromJsonWithStringModes": {
+      "summary": "Import a complete DTDL graph from JSON using string-based modes (for dashboard tools).",
+      "params": {
+        "graph_json": {
+          "type": "String",
+          "description": "JSON string containing complete graph export"
+        },
+        "conflict_mode_str": {
+          "type": "String",
+          "description": "\"SkipExisting\", \"UpdateExisting\", \"MergeExisting\", or \"FailOnConflict\""
+        },
+        "config_mode_str": {
+          "type": "String",
+          "description": "\"SkipExisting\", \"UpdateExisting\", or \"ReplaceAll\""
+        }
+      }
+    },
+    "RecordImportRun": {
+      "summary": "Record a completed apply. Called by the importing client, which knows the create-vs-overwrite split from its pre-apply validation.",
+      "params": {
+        "run_id": {
+          "type": "String",
+          "description": ""
+        },
+        "source_name": {
+          "type": "String",
+          "description": ""
+        },
+        "fingerprint": {
+          "type": "String",
+          "description": ""
+        },
+        "spec_hash": {
+          "type": "String",
+          "description": ""
+        },
+        "duration_ms": {
+          "type": "u32",
+          "description": ""
+        },
+        "models": {
+          "type": "u32",
+          "description": ""
+        },
+        "twins_created": {
+          "type": "u32",
+          "description": ""
+        },
+        "twins_updated": {
+          "type": "u32",
+          "description": ""
+        },
+        "relationships": {
+          "type": "u32",
+          "description": ""
+        },
+        "status": {
+          "type": "String",
+          "description": ""
+        },
+        "created_ids_json": {
+          "type": "String",
+          "description": ""
+        },
+        "created_ids_truncated": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "RemoveModelAssetBinding": {
+      "summary": "Removes the format-free model→asset binding. Idempotent.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RemoveModelUeClass": {
+      "summary": "Removes the UE actor class association for a DTDL model.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": "The DTMI of the model to remove the association from"
+        }
+      }
+    },
+    "RemoveProjectBackgroundLayer": {
+      "summary": "Remove a selection row entirely.",
+      "params": {
+        "selection_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "RemoveTwinAssetBinding": {
+      "summary": "Removes the format-free twin→asset binding. Idempotent.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RemoveTwinGeometryBinding": {
+      "summary": "Deletes a binding.",
+      "params": {
+        "binding_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "RemoveTwinUeClass": {
+      "summary": "Removes the UE actor class override for a specific twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID to remove the override from"
+        }
+      }
+    },
+    "RenameModelContent": {
+      "summary": "Renames a content item (property / telemetry / relationship / component) on a model. Twin data for Property/Telemetry/Component is id-linked: no cascade needed. TwinRelationshipInstance is name-linked: cascades to rename matching instances. `parent_relationship_name` scopes Property renames to a relationship rather than the interface; ignored for the other three content types.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "content_type": {
+          "type": "ContentType",
+          "description": ""
+        },
+        "old_name": {
+          "type": "String",
+          "description": ""
+        },
+        "new_name": {
+          "type": "String",
+          "description": ""
+        },
+        "parent_relationship_name": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "ReorderProjectBackgroundLayers": {
+      "summary": "Rewrite `layer_order` from the given full ordering (index = new order).",
+      "params": {
+        "selection_ids": {
+          "type": "Vec<u64>",
+          "description": ""
+        }
+      }
+    },
+    "ReportImportMappingProgress": {
+      "summary": "Report progress on a mapping request back to `requested_by`. `stage` is one of `received`, `thinking`, `repairing`, `delivering`, `delivery_failed`, `no_write_access`. Requires the Reader role.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "requested_by": {
+          "type": "Identity",
+          "description": ""
+        },
+        "stage": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RequestImportMapping": {
+      "summary": "Ask the mapping service for a proposal (`kind = \"propose\"`, requires `profile_json`) or a spec edit (`kind = \"patch\"`, requires `current_spec_json` + `instruction`).",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "kind": {
+          "type": "String",
+          "description": ""
+        },
+        "profile_json": {
+          "type": "String",
+          "description": ""
+        },
+        "current_spec_json": {
+          "type": "String",
+          "description": ""
+        },
+        "instruction": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RestoreDtdlExtends": {
+      "summary": "Restore dtdl_extends table to a previous state. Rebuilds the inheritance chain itself so the restore is order-independent with respect to restore_dtdl_interface. A snapshot whose edges form a cycle is refused (Cycle detected in inheritance hierarchy) and the whole restore rolls back.",
+      "params": {
+        "rows": {
+          "type": "Vec<DtdlExtends>",
+          "description": ""
+        }
+      }
+    },
+    "RestoreDtdlInterface": {
+      "summary": "Restore dtdl_interface table to a previous state.",
+      "params": {
+        "rows": {
+          "type": "Vec<DtdlInterface>",
+          "description": ""
+        }
+      }
+    },
+    "RetargetRelationship": {
+      "summary": "Re-targets an existing relationship to point at a different target twin, preserving the relationship id and any property values stored on it. Use this instead of delete + add when only the target needs to change (for example moving an `atStep` link between onboarding steps), so relationship properties survive the move. Validates the new target the same way `add_relationship` does, and rejects the change if it would collide with another relationship that already exists between the same source and name.",
+      "params": {
+        "relationship_id": {
+          "type": "u64",
+          "description": "The relationship instance to retarget"
+        },
+        "new_target_twin_id": {
+          "type": "String",
+          "description": "The new target twin"
+        }
+      }
+    },
+    "SaveImportTemplate": {
+      "summary": "Save (upsert by name) a mapping template.",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "fingerprint": {
+          "type": "String",
+          "description": ""
+        },
+        "spec_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetBindingEnabled": {
+      "summary": "Soft-enables/disables a binding without deleting it (review workflow).",
+      "params": {
+        "binding_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetFirstTwinFallback": {
+      "summary": "Sets whether to use the first-twin fallback for geo-referencing.",
+      "params": {
+        "enabled": {
+          "type": "bool",
+          "description": "Whether to enable the first-twin fallback"
+        }
+      }
+    },
+    "SetModelAssetBinding": {
+      "summary": "Sets or replaces the format-free model→asset binding. One row per DTMI; which rendition/format loads is the client's concern (rendition_preference × available renditions), and scale lives on the rendition's correction transform.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_path": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_source": {
+          "type": "VisualAssetSource",
+          "description": ""
+        },
+        "asset_module_asset_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "SetModelAssetBindingScoped": {
+      "summary": "[`set_model_asset_binding`] with the asset's scope stated. `asset_module_asset_id` `Some` ⇒ an asset-module binding, refused unless `asset_scope` is this project's name or the org-shared scope; `None` ⇒ a Disk binding, `asset_scope` ignored.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_path": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_module_asset_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "asset_scope": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetModelDofLink": {
+      "summary": "Bind a model source to one rig DoF for EVERY twin of `dtmi` (per-model default; a `TwinDofLink` row on a specific twin overrides it). Upserts on `(dtmi, dof_name)`. See [`ModelDofLink`] for the source/kind semantics.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": ""
+        },
+        "dof_name": {
+          "type": "String",
+          "description": ""
+        },
+        "source_kind": {
+          "type": "String",
+          "description": ""
+        },
+        "source_name": {
+          "type": "String",
+          "description": ""
+        },
+        "constant_value": {
+          "type": "f64",
+          "description": ""
+        },
+        "kind": {
+          "type": "String",
+          "description": ""
+        },
+        "in_min": {
+          "type": "f64",
+          "description": ""
+        },
+        "in_max": {
+          "type": "f64",
+          "description": ""
+        },
+        "out_min": {
+          "type": "f64",
+          "description": ""
+        },
+        "out_max": {
+          "type": "f64",
+          "description": ""
+        },
+        "transition_seconds": {
+          "type": "f64",
+          "description": ""
+        },
+        "idle_timeout_seconds": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetModelUeClass": {
+      "summary": "Sets or updates the UE actor class association for a DTDL model. All twins of this model type will use this actor class unless overridden per-twin.",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": "The DTMI of the model to associate (must exist)"
+        },
+        "class_path": {
+          "type": "String",
+          "description": "Unreal class path (e.g. \"/Game/Blueprints/BP_PumpTwin.BP_PumpTwin_C\")"
+        }
+      }
+    },
+    "SetProjectBackgroundLayer": {
+      "summary": "Create or update a background-layer selection (upsert by `catalog_ref`), carrying the resolved spec the caller denormalized from the catalog. The `api_key` is never stored on the selection row that every reader sees. Renderers read it through the `my_project_background_layer_keys` view. Restrict the key at the map provider: that restriction is the real control.",
+      "params": {
+        "catalog_ref": {
+          "type": "String",
+          "description": ""
+        },
+        "kind": {
+          "type": "BackgroundLayerKind",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "source_url": {
+          "type": "String",
+          "description": ""
+        },
+        "attribution": {
+          "type": "String",
+          "description": ""
+        },
+        "api_key": {
+          "type": "String",
+          "description": ""
+        },
+        "daily_request_cap": {
+          "type": "u32",
+          "description": ""
+        },
+        "max_zoom": {
+          "type": "u32",
+          "description": ""
+        },
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        },
+        "opacity": {
+          "type": "f32",
+          "description": ""
+        },
+        "layer_order": {
+          "type": "i32",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectBackgroundLayerState": {
+      "summary": "Toggle / fade a selection without resending the denormalized spec.",
+      "params": {
+        "selection_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        },
+        "opacity": {
+          "type": "f32",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectLocationStatic": {
+      "summary": "Sets the project location to a static geographic origin. Refuses a latitude outside ±90, a longitude outside ±180 and any NaN or infinite value, and leaves the project config as it was.",
+      "params": {
+        "latitude": {
+          "type": "f64",
+          "description": "WGS84 latitude, -90 to 90"
+        },
+        "longitude": {
+          "type": "f64",
+          "description": "WGS84 longitude, -180 to 180"
+        },
+        "altitude": {
+          "type": "f64",
+          "description": "Altitude in meters, finite"
+        }
+      }
+    },
+    "SetProjectLocationTwinReference": {
+      "summary": "Sets the project location to reference a specific twin's geo-location.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID whose geo-location will be used as project origin"
+        }
+      }
+    },
+    "SetSavedViewCapture": {
+      "summary": "Replaces a saved view's screenshot. With a `pose` the view also moves to it (\"update to current view\"); without one only the image changes (\"retake screenshot\"). Writers only.",
+      "params": {
+        "view_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "pose": {
+          "type": "Option<SavedViewPose>",
+          "description": ""
+        },
+        "thumbnail_path": {
+          "type": "String",
+          "description": ""
+        },
+        "thumbnail_client": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetStartView": {
+      "summary": "Sets the view the project opens at, or clears it with `None`. Writers only.",
+      "params": {
+        "view_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "SetStartupMap": {
+      "summary": "Sets (or clears) the project's startup map — the UE package path of the level to open when the project loads.",
+      "params": {
+        "map_path": {
+          "type": "Option<String>",
+          "description": "UE package path (e.g. \"/SnowdonDemo/Maps/SnowdonTowers\"),"
+        }
+      }
+    },
+    "SetSystemConfig": {
+      "summary": "Sets or updates a system configuration value.",
+      "params": {
+        "config_key": {
+          "type": "String",
+          "description": "The configuration key"
+        },
+        "config_value": {
+          "type": "String",
+          "description": "The configuration value"
+        }
+      }
+    },
+    "SetTwinAssetBinding": {
+      "summary": "Twin flavor of [`set_model_asset_binding`]. Overrides the model binding for this twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "ID of an existing twin. Overrides its model's asset binding for this twin only; replaces any earlier twin binding."
+        },
+        "asset_path": {
+          "type": "String",
+          "description": "Non-empty. For AssetModule use \"#<asset_module_asset_id>\" (e.g. \"#42\"); for Disk, the path relative to the project's models root."
+        },
+        "asset_source": {
+          "type": "VisualAssetSource",
+          "description": "AssetModule (an uploaded asset in the org's asset module) or Disk (a file on the client's disk)."
+        },
+        "asset_module_asset_id": {
+          "type": "Option<u64>",
+          "description": "The asset's ID in the asset module. Required when asset_source is AssetModule; must be null for Disk."
+        }
+      }
+    },
+    "SetTwinAssetBindingScoped": {
+      "summary": "[`set_twin_asset_binding`] with the asset's scope stated; same rules as [`set_model_asset_binding_scoped`].",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_path": {
+          "type": "String",
+          "description": ""
+        },
+        "asset_module_asset_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "asset_scope": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetTwinDofBinding": {
+      "summary": "Upsert a per-TWIN DoF binding with the full source model (the twin-level counterpart of `set_model_dof_link`; overrides the model row for the same `dof_name`). Also updates the `twin_dof_link` row for the same DoF.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "dof_name": {
+          "type": "String",
+          "description": ""
+        },
+        "source_kind": {
+          "type": "String",
+          "description": ""
+        },
+        "source_name": {
+          "type": "String",
+          "description": ""
+        },
+        "constant_value": {
+          "type": "f64",
+          "description": ""
+        },
+        "kind": {
+          "type": "String",
+          "description": ""
+        },
+        "in_min": {
+          "type": "f64",
+          "description": ""
+        },
+        "in_max": {
+          "type": "f64",
+          "description": ""
+        },
+        "out_min": {
+          "type": "f64",
+          "description": ""
+        },
+        "out_max": {
+          "type": "f64",
+          "description": ""
+        },
+        "transition_seconds": {
+          "type": "f64",
+          "description": ""
+        },
+        "idle_timeout_seconds": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetTwinDofLink": {
+      "summary": "Bind a telemetry stream to one rig DoF of the twin's visual asset. Upserts on `(twin_id, dof_name)` — one stream per DoF. `kind`/`out_*` come from the asset's rig manifest. Prefer `set_twin_dof_binding`. A DoF that already has a twin DoF binding is refused here.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "stream_name": {
+          "type": "String",
+          "description": ""
+        },
+        "dof_name": {
+          "type": "String",
+          "description": ""
+        },
+        "kind": {
+          "type": "String",
+          "description": ""
+        },
+        "in_min": {
+          "type": "f64",
+          "description": ""
+        },
+        "in_max": {
+          "type": "f64",
+          "description": ""
+        },
+        "out_min": {
+          "type": "f64",
+          "description": ""
+        },
+        "out_max": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetTwinMeshSection": {
+      "summary": "Binds (or clears, with `None`) the mesh section this twin embodies: a glTF node-subtree name inside the nearest ancestor-with-asset's model. The viewer resolves the name against that scene instance and makes the subtree pick/highlight as this twin. Cross-twin uniqueness is NOT enforced here — two twins under different ancestors may legitimately bind the same node name (two instances of the same model). The viewer validates per-scene and logs collisions. Upserts: twins created before the default-metadata convention get a metadata row (LocationMode::None) instead of an error.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "section": {
+          "type": "Option<String>",
+          "description": "glTF node name, or `None` to unbind"
+        }
+      }
+    },
+    "SetTwinUeClass": {
+      "summary": "Sets or updates the UE actor class override for a specific twin. Takes priority over model-level association for this twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID to associate (must exist)"
+        },
+        "class_path": {
+          "type": "String",
+          "description": "Unreal class path (e.g. \"/Game/Blueprints/BP_SpecialTwin.BP_SpecialTwin_C\")"
+        }
+      }
+    },
+    "SubmitImportMapping": {
+      "summary": "Deliver a mapping result back to `requested_by`. Called by the agent process (a project Writer). Pass `error` as an empty string on success.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "requested_by": {
+          "type": "Identity",
+          "description": ""
+        },
+        "success": {
+          "type": "bool",
+          "description": ""
+        },
+        "spec_json": {
+          "type": "String",
+          "description": ""
+        },
+        "error": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UndoImportRun": {
+      "summary": "Delete the twins a run created (cascade: properties, relationships, metadata). Twins created outside the run's time window, already gone, changed by a later edit, or that a surface or the project location points at are skipped and counted. Updates the run row in place — the subscribed client reads the outcome from `undo_deleted` / `undo_skipped`. A run whose id list was cut at the size cap (`created_ids_truncated`) ends at `status = \"undone_partial\"`: the twins past the cut are not in the list, so they stay. `twins_created - undo_deleted - undo_skipped` counts them. Refused, and this call then deletes nothing, while a later import of this project is not undone (undo newest first), after a later project-wide write, or once the run is older than the edit history the project keeps. Runs in batches of 200 twins: the first batch is deleted in this call (so a small run finishes at once and lands on `status = \"undone\"` before the call returns), and the module deletes the rest in later batches. While batches are outstanding the run sits at `status = \"undoing\"` and a new call is refused, unless the batches stopped before the end: then calling this again resumes from where they stopped. A resume passes the same checks as a first call, so a run that is out of the kept edit history stays at `undoing` with its remaining twins in place. Requires the Writer role.",
+      "params": {
+        "run_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateModel": {
+      "summary": "Updates a DTDL model's metadata (displayName, description, comment).",
+      "params": {
+        "dtmi": {
+          "type": "String",
+          "description": "The model identifier"
+        },
+        "display_name": {
+          "type": "LocalizableString",
+          "description": "New display name"
+        },
+        "description": {
+          "type": "LocalizableString",
+          "description": "New description"
+        },
+        "comment": {
+          "type": "Option<String>",
+          "description": "New comment (optional)"
+        }
+      }
+    },
+    "UpdateModelVersionStatus": {
+      "summary": "Updates the status of a model version.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": "The ID of the version to update"
+        },
+        "new_status": {
+          "type": "ModelVersionStatus",
+          "description": "The new status to set"
+        }
+      }
+    },
+    "UpdatePropertyBoolean": {
+      "summary": "Update a Boolean property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyByte": {
+      "summary": "Update a Byte (signed i8) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyBytes": {
+      "summary": "Update a Bytes (byte array) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyComplex": {
+      "summary": "Update a Complex property value for a twin. Handles Array, Map, Object, Enum, Geospatial, and ScaledDecimal types.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "property_name": {
+          "type": "String",
+          "description": ""
+        },
+        "value": {
+          "type": "ComplexValue",
+          "description": ""
+        }
+      }
+    },
+    "UpdatePropertyDate": {
+      "summary": "Update a Date property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyDateTime": {
+      "summary": "Update a DateTime property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyDecimal": {
+      "summary": "Update a Decimal property value for a twin (stored as string for precision).",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyDouble": {
+      "summary": "Update a Double (f64) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyDuration": {
+      "summary": "Update a Duration property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyFloat": {
+      "summary": "Update a Float (f32) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyInteger": {
+      "summary": "Update an Integer (i32) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyLong": {
+      "summary": "Update a Long (i64) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyShort": {
+      "summary": "Update a Short (i16) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyString": {
+      "summary": "Update a String property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyTime": {
+      "summary": "Update a Time property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyUnsignedByte": {
+      "summary": "Update an UnsignedByte (u8) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyUnsignedInteger": {
+      "summary": "Update an UnsignedInteger (u32) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyUnsignedLong": {
+      "summary": "Update an UnsignedLong (u64) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyUnsignedShort": {
+      "summary": "Update an UnsignedShort (u16) property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdatePropertyUuid": {
+      "summary": "Update a UUID property value for a twin.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "The twin ID"
+        },
+        "property_name": {
+          "type": "String",
+          "description": "The property name"
+        },
+        "value": {
+          "type": "varies",
+          "description": "The property value"
+        }
+      }
+    },
+    "UpdateRelationshipCascadeRule": {
+      "summary": "Updates an existing relationship cascade rule by ID.",
+      "params": {
+        "rule_id": {
+          "type": "u64",
+          "description": "ID of the existing rule (relationship_cascade_rule.rule_id). Every other field replaces the rule's current value, so pass them all."
+        },
+        "relationship_name": {
+          "type": "String",
+          "description": "The relationship name the rule follows (exact, case-sensitive, e.g. contains). Empty only when direction is SelfOnly. Cascade rules only change how related twins LOOK when one is highlighted or selected; they change no data and trigger no behaviour."
+        },
+        "trigger_dtmi": {
+          "type": "Option<String>",
+          "description": "Optional DTMI filter: the rule fires only for trigger twins of exactly this model (the web viewer does not follow model inheritance; Unreal also matches models that extend it). null = any twin. Where several rules share relationship_name and direction, an exact-DTMI rule beats a global one."
+        },
+        "direction": {
+          "type": "CascadeDirection",
+          "description": "Which ends to follow from the trigger twin. Outgoing: the trigger twin is the relationship's source. Incoming: it is the target. All: both. SelfOnly: follow nothing, the effect lands on the trigger twin itself (relationship_name must then be empty, max_depth is ignored, and the Hide effect is refused)."
+        },
+        "triggers": {
+          "type": "Vec<CascadeTrigger>",
+          "description": "Which actions fire the rule: Highlight (agent-driven highlight), Select (user selection). At least one."
+        },
+        "effect": {
+          "type": "CascadeEffect",
+          "description": "Visual effect on the related twins: Transparent, Highlight (overlay), Hide, or Wireframe."
+        },
+        "opacity": {
+          "type": "f32",
+          "description": "Opacity 0.0-1.0 for the effect material. Used only when use_override_opacity is true."
+        },
+        "use_override_opacity": {
+          "type": "bool",
+          "description": "true = apply opacity instead of the effect material's own opacity."
+        },
+        "override_color": {
+          "type": "RgbaColor",
+          "description": "{ r, g, b, a }, floats 0.0-1.0. Used only when use_override_color is true (Transparent, Highlight, Wireframe)."
+        },
+        "use_override_color": {
+          "type": "bool",
+          "description": "true = apply override_color instead of the effect material's own color."
+        },
+        "max_depth": {
+          "type": "i32",
+          "description": "Extra hops beyond the direct relationship: 0 = directly related twins only, N = N+1 hops, -1 = unlimited."
+        }
+      }
+    },
+    "UpdateRelationshipPropertyComplex": {
+      "summary": "Update a Complex property value on a specific relationship instance. Handles Array, Map, Object, Enum, Geospatial, and ScaledDecimal types.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "relationship_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "property_name": {
+          "type": "String",
+          "description": ""
+        },
+        "value": {
+          "type": "ComplexValue",
+          "description": ""
+        }
+      }
+    },
+    "UpdateSavedView": {
+      "summary": "Renames a saved view and replaces its notes. Writers only.",
+      "params": {
+        "view_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "notes": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateTwinDynamicLocationStreamName": {
+      "summary": "Updates or creates the dynamic location stream_name for a twin. This links the twin's location/orientation to a telemetry transform stream. Only works for twins in Dynamic mode. Creates metadata with Dynamic mode if it doesn't exist.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "stream_name": {
+          "type": "String",
+          "description": "Stream name for dynamic location"
+        }
+      }
+    },
+    "UpdateTwinFromJson": {
+      "summary": "Update a twin from JSON (properties and optionally TurboTwin metadata).",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "json": {
+          "type": "String",
+          "description": "JSON object with properties and optional $turboTwin field"
+        }
+      }
+    },
+    "UpdateTwinGeometryBinding": {
+      "summary": "Rewrites what a binding claims. `enabled` is managed by its own reducer.",
+      "params": {
+        "binding_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "kind": {
+          "type": "GeometryBindingKind",
+          "description": ""
+        }
+      }
+    },
+    "UpdateTwinLocationMode": {
+      "summary": "Updates a twin's location mode.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "new_mode": {
+          "type": "LocationMode",
+          "description": "New location mode"
+        }
+      }
+    },
+    "UpdateTwinPropertiesFromJson": {
+      "summary": "Update twin properties from JSON.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "json": {
+          "type": "String",
+          "description": "JSON object with property name/value pairs"
+        }
+      }
+    },
+    "UpdateTwinStaticLocation": {
+      "summary": "Updates a twin's static location. This is an AUTHORING action: it is journaled per call that changes something (edit history + undo; a save of the pose the twin already has writes nothing, see `pose_unchanged`) and forces `locationMode` to Static — except a Dynamic twin, which keeps its mode and only gets its seed (fallback) pose updated. Do NOT drive live/machine position feeds through it — repeated calls flood the edit journal with rows nobody will undo. For positions that change on a cadence (equipment tracking, simulation ticks), set the twin to Dynamic location mode and stream through the telemetry module (`update_twin_dynamic_location_stream_name` + location telemetry), which is built for machine-rate data and journals nothing per sample.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "ID of an existing twin. Promotes it to Static location mode, except a Dynamic twin, which keeps its mode and only gets its seed pose."
+        },
+        "latitude": {
+          "type": "f64",
+          "description": "WGS84 latitude in degrees. Only a coordinate the user gave or one read from the data; never invent one."
+        },
+        "longitude": {
+          "type": "f64",
+          "description": "WGS84 longitude in degrees. Only a coordinate the user gave or one read from the data; never invent one."
+        },
+        "elevation": {
+          "type": "f64",
+          "description": "Elevation in metres (ellipsoidal). Only a value the user gave or one read from the data; never invent one."
+        }
+      }
+    },
+    "UpdateTwinStaticOrientation": {
+      "summary": "Updates a twin's static orientation.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "Twin ID"
+        },
+        "yaw": {
+          "type": "f32",
+          "description": ""
+        },
+        "pitch": {
+          "type": "f32",
+          "description": ""
+        },
+        "roll": {
+          "type": "f32",
+          "description": ""
+        }
+      }
+    },
+    "UpdateTwinStaticPose": {
+      "summary": "Sets a twin's WHOLE static pose as one edit (one undo). All six values are absolute and ALL are written: to change only some (rotate it, raise it 10 m), first read the twin's current pose (`twin_position`), change those values and pass every other value back unchanged. A 0 you did not mean moves the twin to 0, 0. A half that already matches writes nothing; mode rules as `update_twin_static_location`.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": "ID of an existing, already placed twin."
+        },
+        "latitude": {
+          "type": "f64",
+          "description": "WGS84 degrees, absolute. The current value unless the user asked to move it; never invent one."
+        },
+        "longitude": {
+          "type": "f64",
+          "description": "WGS84 degrees, absolute. The current value unless the user asked to move it; never invent one."
+        },
+        "elevation": {
+          "type": "f64",
+          "description": "Metres (ellipsoidal), absolute: \"up 10 m\" is the current elevation plus 10, not 10."
+        },
+        "yaw": {
+          "type": "f32",
+          "description": "Degrees, absolute. The current value unless the user asked to turn it."
+        },
+        "pitch": {
+          "type": "f32",
+          "description": "Degrees, absolute. The current value unless the user asked to tilt it."
+        },
+        "roll": {
+          "type": "f32",
+          "description": "Degrees, absolute. The current value unless the user asked to roll it."
+        }
+      }
+    },
+    "UpdateTwinTelemetryLinkStreamName": {
+      "summary": "Updates the stream_name for an existing telemetry link. This is useful when a telemetry stream is renamed or moved.",
+      "params": {
+        "link_id": {
+          "type": "u64",
+          "description": "The link ID to update"
+        },
+        "new_stream_name": {
+          "type": "String",
+          "description": "New stream name"
+        }
+      }
+    },
+    "ValidateDataIntegrity": {
+      "summary": "Validates data integrity - checks for orphaned records and invalid references. Logs errors found but does not fix them.",
+      "params": {}
+    }
+  }
+}

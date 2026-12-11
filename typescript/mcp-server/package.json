@@ -1,0 +1,49 @@
+{
+  "name": "@turbotwin/mcp-server",
+  "version": "0.14.0",
+  "description": "TurboTwin MCP server: AI assistants read and change the twins of your TurboTwin platform account",
+  "mcpName": "cloud.turbotwin/mcp-server",
+  "homepage": "https://www.turbotwin.cloud",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "tt-login": "./dist/login.js",
+    "tt-logout": "./dist/logout.js",
+    "tt-token": "./dist/token.js"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "prepare": "npm run build",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "lint": "vp check",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "e2e:upload-asset": "node --import tsx scripts/e2e-upload-asset.mjs"
+  },
+  "dependencies": {
+    "@turbotwin/import-core": "file:../import-core",
+    "@turbotwin/sdk": "file:../sdk",
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "hash-wasm": "^4.12.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.27.3",
+    "tsx": "^4.19.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "1.4.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

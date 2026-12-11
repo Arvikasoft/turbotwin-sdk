@@ -1,0 +1,12 @@
+{
+  "name": "turbotwin",
+  "owner": { "name": "Arvikasoft" },
+  "metadata": { "description": "Claude Code plugins for the TurboTwin digital twin platform" },
+  "plugins": [
+    {
+      "name": "turbotwin",
+      "source": "./claude-plugin",
+      "description": "TurboTwin for Claude Code: the TurboTwin MCP server plus skills, commands and agents for digital twins, telemetry and DTDL"
+    }
+  ]
+}

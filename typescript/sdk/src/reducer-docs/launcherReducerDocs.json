@@ -1,0 +1,712 @@
+{
+  "_module": "Launcher",
+  "_count": 44,
+  "reducers": {
+    "AppHeartbeat": {
+      "summary": "Launcher app sends heartbeat to indicate it's online. Upserts the app_status record. Note: No role check - any connected identity can send heartbeats (presence tracking).",
+      "params": {
+        "version": {
+          "type": "String",
+          "description": ""
+        },
+        "platform": {
+          "type": "String",
+          "description": ""
+        },
+        "apps_folder": {
+          "type": "String",
+          "description": ""
+        },
+        "status_message": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "AppOffline": {
+      "summary": "Launcher app signals it's going offline (graceful shutdown).",
+      "params": {}
+    },
+    "AssignUserRole": {
+      "summary": "Admin assigns a role to another user. Admin can assign User/Uploader to users in the same org. PlatformAdmin can assign any role to any user, and only it sets or lifts NoRole.",
+      "params": {
+        "target_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "new_role": {
+          "type": "LauncherRole",
+          "description": ""
+        }
+      }
+    },
+    "ClearNotifications": {
+      "summary": "Clear all notifications for the current user.",
+      "params": {}
+    },
+    "CompleteCommand": {
+      "summary": "Launcher app completes a command (success or failure).",
+      "params": {
+        "command_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "success": {
+          "type": "bool",
+          "description": ""
+        },
+        "error_message": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "CompleteDownload": {
+      "summary": "Complete a download.",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "CompleteUploadProgress": {
+      "summary": "Launcher app marks upload as completed or failed. Emits an `UploadCompletedEvent` carrying the confirmed/failed/total counts supplied by the caller (who tracks them locally during chunk upload). This is the single terminal event for an upload flow.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "success": {
+          "type": "bool",
+          "description": ""
+        },
+        "confirmed": {
+          "type": "u32",
+          "description": ""
+        },
+        "failed": {
+          "type": "u32",
+          "description": ""
+        },
+        "total": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "CreateApp": {
+      "summary": "Create a new application in the registry. If executable_path is None (or empty string), the launcher will auto-detect the executable. If distribution_mode is None, defaults to Monolithic for backward compatibility. org_id: empty string = platform app (PlatformAdmin or platform org member), non-empty = org-scoped app.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "platform": {
+          "type": "AppPlatform",
+          "description": ""
+        },
+        "app_type": {
+          "type": "AppType",
+          "description": ""
+        },
+        "distribution_mode": {
+          "type": "Option<DistributionMode>",
+          "description": ""
+        },
+        "executable_path": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "org_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "CreateUploadProgress": {
+      "summary": "Launcher app creates an upload progress record when starting an upload. Emits an `UploadProgressCreatedEvent` carrying the new progress_id.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "command_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "total_files": {
+          "type": "u32",
+          "description": ""
+        },
+        "total_chunks": {
+          "type": "u32",
+          "description": ""
+        },
+        "total_bytes": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "CreateVersion": {
+      "summary": "Create a new version (in Draft status). Version number is auto-generated as sequential integer per app. Emits a `VersionCreatedEvent` carrying the new version_id or the domain error. Authorization failures return a real `Err(_)`.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "channel": {
+          "type": "ReleaseChannel",
+          "description": ""
+        },
+        "release_notes": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "DeleteApp": {
+      "summary": "Delete an application and cascade-delete all related data (versions, channel versions, files, chunks).",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "DeleteDraftVersion": {
+      "summary": "Delete a Draft version and all rows that reference it. Cleans up: `version_file`, `file_chunk_ref`, and decrements `chunk_store.reference_count` so chunks become eligible for garbage collection. Refuses if the version is Published — use `unpublish_version` first. Used by the launcher CLI to wipe an orphaned Draft before starting a fresh upload, so a previously-cancelled upload (with a different file set) can't contaminate the next upload's manifest.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "DismissNotification": {
+      "summary": "Webclient dismisses a notification after displaying it.",
+      "params": {
+        "notification_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "FailDownload": {
+      "summary": "Report download failure.",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "error_message": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "FinalizeFile": {
+      "summary": "Finalize file upload (verify all chunks received).",
+      "params": {
+        "file_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "LinkExistingChunk": {
+      "summary": "Link an existing chunk to a file (no data upload needed). Used when chunk already exists in store.",
+      "params": {
+        "file_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "chunk_index": {
+          "type": "u32",
+          "description": ""
+        },
+        "hash": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "PauseDownload": {
+      "summary": "Pause a download.",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "PublishVersion": {
+      "summary": "Publish a version (Draft -> Published). Also updates the channel_version if the newly published version is newer.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "QueueDownload": {
+      "summary": "Browser queues a download command for the launcher app to execute.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "QueueLaunch": {
+      "summary": "Browser queues a launch command. `version_id` identifies the install folder for multi-version installs; None falls back to \"most-recently-installed version for this app\" (legacy single-slot behavior).",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "exe_path": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "QueueOpenFolder": {
+      "summary": "Browser queues an open folder command.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "install_path": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "QueueSync": {
+      "summary": "Browser queues a sync command (check for updates and download if available).",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "QueueUninstall": {
+      "summary": "Browser queues an uninstall command. `version_id` identifies which installed version to remove; None removes the most-recently-installed version for back-compat.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "install_path": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "QueueUpload": {
+      "summary": "Browser queues an upload command (launcher app will show folder picker). Gated like create_version: the caller must be allowed to upload to the app. `allow_unsigned` is the webclient's answer to the launcher's unsigned-build prompt: `false` on a first attempt, `true` only when the user re-issued the upload after being told the build carries no valid signature. `reuse_refused_folder` is the prompt's \"Try again\": reuse the folder the signature check refused (the user signed it in place) instead of asking.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "channel": {
+          "type": "String",
+          "description": ""
+        },
+        "notes": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "pak_publish_config": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "allow_unsigned": {
+          "type": "bool",
+          "description": ""
+        },
+        "reuse_refused_folder": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "QueueVerify": {
+      "summary": "Browser queues a verify command to check file integrity.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "install_path": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RecordInstall": {
+      "summary": "Record that a specific version of an app has been installed locally. Upserts on the (user, app, version) triple — updates install_path + installed_at if the same version is re-installed (e.g. to a new folder), otherwise inserts.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "install_path": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RegisterChunkMetadata": {
+      "summary": "Register a chunk's metadata after its data is uploaded. The client uploads the chunk data to the address the platform gives it for that hash, then calls this reducer. If a chunk with the same hash already exists, its reference count goes up instead (deduplication).",
+      "params": {
+        "file_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "chunk_index": {
+          "type": "u32",
+          "description": ""
+        },
+        "hash": {
+          "type": "String",
+          "description": ""
+        },
+        "size_bytes": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RegisterClientType": {
+      "summary": "Register the type of this client connection (Webclient or App). Called by clients after connecting to identify themselves. The connected_client table tracks individual connections by connection_id.",
+      "params": {
+        "client_type": {
+          "type": "ClientType",
+          "description": ""
+        }
+      }
+    },
+    "RegisterFile": {
+      "summary": "Register a file in a version's manifest. Call this before uploading chunks. Emits a `FileRegisteredEvent` carrying the new file_id keyed to `request_id` + `relative_path` so callers can map the response back to the source path.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "relative_path": {
+          "type": "String",
+          "description": ""
+        },
+        "category": {
+          "type": "FileCategory",
+          "description": ""
+        },
+        "size_bytes": {
+          "type": "u64",
+          "description": ""
+        },
+        "hash": {
+          "type": "String",
+          "description": ""
+        },
+        "chunk_size_bytes": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "ResumeDownload": {
+      "summary": "Resume a paused/stale download — clears any existing command and re-queues. Called from the webclient \"Resume\" button on paused downloads.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SendNotification": {
+      "summary": "Launcher app sends a notification to be displayed in the webclient. Replaces Windows message boxes with cross-platform web notifications.",
+      "params": {
+        "notification_type": {
+          "type": "NotificationType",
+          "description": ""
+        },
+        "title": {
+          "type": "String",
+          "description": ""
+        },
+        "message": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetAppMaintainerOrgs": {
+      "summary": "Replace the maintainer orgs of a platform app (see `AppMaintainerOrg`). PlatformAdmin or a platform org member, the same gate as creating a platform app. Org ids are trimmed and deduplicated; an empty one is refused. An empty list clears the set.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "org_ids": {
+          "type": "Vec<String>",
+          "description": ""
+        }
+      }
+    },
+    "SetChannelVersion": {
+      "summary": "Set the current version for an app/channel combination.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "channel": {
+          "type": "ReleaseChannel",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetUploadTotals": {
+      "summary": "Set the totals on an existing upload progress row after a slow pre-scan. The launcher creates the progress row with totals=0 BEFORE running its directory scan (so the webclient can show \"Scanning...\" status during the 30-60s hashing phase), then calls this once the scan is done to populate total_files / total_chunks / total_bytes. After this, the regular update_upload_progress drives chunk and byte counters.",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "total_files": {
+          "type": "u32",
+          "description": ""
+        },
+        "total_chunks": {
+          "type": "u32",
+          "description": ""
+        },
+        "total_bytes": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "StartCommand": {
+      "summary": "Launcher app starts executing a command.",
+      "params": {
+        "command_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "StartDownload": {
+      "summary": "Start or resume a download. Emits a `DownloadStartedEvent` carrying the resolved progress_id (success) or an error message. This reducer is idempotent on repeat calls: an existing progress row is updated in place and the same progress_id is returned via the event, so callers always get a uniform wait path.",
+      "params": {
+        "request_id": {
+          "type": "u128",
+          "description": ""
+        },
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "StripVersionFiles": {
+      "summary": "Remove specific `version_file` rows from a version (any status) and release their chunk refs. Repair tool for manifests from older upload clients, whose resumed uploads could re-register a hash-changed path without removing the old row, leaving two rows per path with different hashes. `register_file` now refuses a duplicate path, so nothing creates new cases; this strips the existing ones by exact file_id so the caller decides which row is the stray. Manage-level (`can_manage_app`), not Uploader: it edits a Published manifest. Every id must belong to `version_id` or nothing is changed.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "file_ids": {
+          "type": "Vec<u64>",
+          "description": ""
+        }
+      }
+    },
+    "Uninstall": {
+      "summary": "Remove install records. `version_id = Some(v)` removes only that version; `version_id = None` removes every installed version of the app for this user (legacy single-slot uninstall semantics). Does not touch files on disk — the launcher is responsible for folder deletion.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "version_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "UnpublishVersion": {
+      "summary": "Unpublish a version (Published -> Draft). Also updates the channel_version to point to the latest remaining Published version.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "UpdateApp": {
+      "summary": "Update application metadata. For executable_path: None = don't change, Some(\"\") = set to auto-detect, Some(\"path\") = set path. For platform/app_type: None = don't change, Some(value) = update. Launch args are per channel: see `AppChannelConfig`.",
+      "params": {
+        "app_id": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "description": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "executable_path": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "platform": {
+          "type": "Option<AppPlatform>",
+          "description": ""
+        },
+        "app_type": {
+          "type": "Option<AppType>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateDownloadProgress": {
+      "summary": "Update download progress (called periodically by client).",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "bytes_downloaded": {
+          "type": "u64",
+          "description": ""
+        },
+        "status_message": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateUploadProgress": {
+      "summary": "Launcher app updates upload progress.",
+      "params": {
+        "progress_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "status": {
+          "type": "UploadStatus",
+          "description": ""
+        },
+        "files_registered": {
+          "type": "u32",
+          "description": ""
+        },
+        "chunks_uploaded": {
+          "type": "u32",
+          "description": ""
+        },
+        "bytes_uploaded": {
+          "type": "u64",
+          "description": ""
+        },
+        "current_file": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateUsername": {
+      "summary": "Update the calling user's username (from OIDC email). The caller's launcher role comes only from the verified sign-in token, never from the client-supplied `username` argument; the username is a display value.",
+      "params": {
+        "username": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateVersion": {
+      "summary": "Update version metadata (channel and/or release notes). Only works on Draft versions.",
+      "params": {
+        "version_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "new_channel": {
+          "type": "Option<ReleaseChannel>",
+          "description": ""
+        },
+        "new_release_notes": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    }
+  }
+}

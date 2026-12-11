@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "org": "my-org",
+  "service": {
+    "name": "hello-agent",
+    "token": "YOUR_STDB_TOKEN"
+  },
+  "connection": {
+    "uri": "wss://<your-instance>",
+    "projects": ["my-project"]
+  },
+  "agent": {
+    "displayName": "Hello Agent",
+    "avatarColor": "#10B981",
+    "agentType": "hello"
+  },
+  "openai": {
+    "apiKey": "YOUR_OPENAI_API_KEY",
+    "model": "gpt-4o"
+  },
+  "health": {
+    "port": 3000
+  },
+  "logLevel": "info"
+}

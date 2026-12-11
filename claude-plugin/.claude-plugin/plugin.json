@@ -1,0 +1,9 @@
+{
+  "name": "turbotwin",
+  "version": "0.14.0",
+  "description": "TurboTwin for Claude Code: MCP tools, commands, skills and agents for exploring and building digital twins on your TurboTwin platform account, plus a status line, a viewer band with camera buttons and a target pane to switch account, org and project.",
+  "author": {
+    "name": "Arvikasoft"
+  },
+  "homepage": "https://www.turbotwin.cloud"
+}

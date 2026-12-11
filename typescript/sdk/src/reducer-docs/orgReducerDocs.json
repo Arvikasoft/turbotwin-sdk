@@ -1,0 +1,1330 @@
+{
+  "_module": "Org",
+  "_count": 107,
+  "reducers": {
+    "AcceptInvitation": {
+      "summary": "Accept a Pending invitation addressed to the caller's identity and join its project with the invited role. New invitations are never addressed that way: `invite_project_user_by_email` adds an existing member at once, and an email invitation is claimed at the invitee's first verified sign-in. Older ones can still be accepted here until they expire.",
+      "params": {
+        "invitation_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "AddPreapprovedEmail": {
+      "summary": "Add an email to the pre-approved list. OrgAdmin only.",
+      "params": {
+        "email": {
+          "type": "String",
+          "description": ""
+        },
+        "role": {
+          "type": "AdminRole",
+          "description": ""
+        }
+      }
+    },
+    "ApplySingleSkippedUpdate": {
+      "summary": "Apply one held module update of a project whose automatic updates are off. OrgAdmin only.",
+      "params": {
+        "database_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ApproveModuleUpdate": {
+      "summary": "Approve and apply the update of a single module database. Used by the per-row Retry action in the console. The database's previous result is cleared first. Auth: OrgAdmin only.",
+      "params": {
+        "database_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ApproveModuleUpdateClear": {
+      "summary": "Approve a clear+republish for a single module. Used by the per-row Clear & Republish action on Operations. Auth: OrgAdmin only.",
+      "params": {
+        "database_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ApproveModuleUpdates": {
+      "summary": "Approve and apply the update of every currently-pending module. Skipped (locked) modules are not updated. Auth: OrgAdmin only.",
+      "params": {}
+    },
+    "ApproveModuleUpdatesClear": {
+      "summary": "Approve a clear and republish of every pending module database. This deletes the data in those databases. Held (skipped) updates are never affected. Auth: OrgAdmin only.",
+      "params": {}
+    },
+    "ArchiveProject": {
+      "summary": "Archive a project (set status to Archived). Only OrgAdmins can call this reducer.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "AssignAdminRole": {
+      "summary": "Assign an admin role to a user. Only OrgAdmins can call this reducer.",
+      "params": {
+        "target_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "new_role": {
+          "type": "AdminRole",
+          "description": ""
+        }
+      }
+    },
+    "AssignProjectAdmin": {
+      "summary": "Assign a user as ProjectAdmin to a project. OrgAdmin only.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "user_identity": {
+          "type": "Identity",
+          "description": ""
+        }
+      }
+    },
+    "AssignUserToProject": {
+      "summary": "Assign a user to a project with a specific role. OrgAdmin or ProjectAdmin of this project; only an OrgAdmin grants ProjectAdmin.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "user_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "role": {
+          "type": "ProjectUserRole",
+          "description": ""
+        }
+      }
+    },
+    "BootstrapFirstOrgAdmin": {
+      "summary": "Called by the platform when it sets up the org. Not for application use.",
+      "params": {}
+    },
+    "BootstrapServerModule": {
+      "summary": "Trigger the bootstrap handshake against the customer's published DB. Idempotent — re-runnable after fixing whatever caused a prior failure.",
+      "params": {
+        "server_module_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "BulkAssignUsersToProject": {
+      "summary": "Bulk assign multiple users to a project. OrgAdmin or ProjectAdmin of this project; only an OrgAdmin grants ProjectAdmin. Note: This demonstrates the pattern using CSV format for identity strings.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "user_identities_csv": {
+          "type": "String",
+          "description": ""
+        },
+        "default_role": {
+          "type": "ProjectUserRole",
+          "description": ""
+        }
+      }
+    },
+    "CancelInvitation": {
+      "summary": "Cancel a pending project invitation. OrgAdmin (any project) or the ProjectAdmin of the invitation's project. Sets the invitation to `Declined` (matches the `remove_admin_user` cascade convention — preserves the row for audit rather than deleting). No-op-safe: only `Pending` invitations cancel. For an invitation by email, a pending membership in the org's customer server modules is removed too (one a module staged itself, or one that an earlier org version sent), unless a member of the project now holds that address.",
+      "params": {
+        "invitation_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "CheckDeploymentStatus": {
+      "summary": "Refresh a service deployment's status. The result arrives on the deployment row. OrgAdmin only.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "ConfigureRoleSyncTimer": {
+      "summary": "Stop and restart the sync timer with a custom interval. Minimum interval is 1 minute.",
+      "params": {
+        "interval_minutes": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "CreateProject": {
+      "summary": "Create a new project. Only OrgAdmins can call this reducer. The project gets its Core database: the call schedules the Core deploy, and an org admin deploys Telemetry, Simulator or Connector later with `deploy_project_with_options` when the project needs them.",
+      "params": {
+        "project_name": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "CreateShareLink": {
+      "summary": "Create a project share link. Gated on OrgAdmin OR ProjectAdmin of this project; a redeemed link grants its role, so only an OrgAdmin mints a ProjectAdmin link. Returns the generated token. `expires_at_micros` is an absolute deadline (micros since Unix epoch); `max_uses` caps redemptions. The token is the only secret — distribute it out-of-band (a webclient redeem URL).",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "role": {
+          "type": "ProjectUserRole",
+          "description": ""
+        },
+        "expires_at_micros": {
+          "type": "i64",
+          "description": ""
+        },
+        "max_uses": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "DeleteDeployment": {
+      "summary": "Delete a deployment and the service it runs.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "DeleteImage": {
+      "summary": "Delete a container image from the registry. Fails if any active deployments reference this image.",
+      "params": {
+        "image_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "DeleteService": {
+      "summary": "Permanently delete a revoked service, which frees its name for reuse. Deregister the service and delete its deployments first. The service's token audit records are kept. OrgAdmin only.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "DeployProject": {
+      "summary": "Deploy all of a project's databases at the latest module versions. OrgAdmin only. Refused while the project's Core is still deploying.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "DeployProjectWithOptions": {
+      "summary": "Deploy project databases, selecting which modules to deploy. OrgAdmin only. (Temporal is always-on in the server — no per-DB flags.) Telemetry, Simulator and Connector are refused while the project's Core is still deploying, as right after `create_project`: deploy them once the Core `module_deployment` row is Active. Core alone is never refused.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "deploy_core": {
+          "type": "bool",
+          "description": ""
+        },
+        "deploy_telemetry": {
+          "type": "bool",
+          "description": ""
+        },
+        "deploy_simulator": {
+          "type": "bool",
+          "description": ""
+        },
+        "deploy_connector": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "DeregisterService": {
+      "summary": "Deregister a service: revoke its token, remove the roles the org granted its identity, ban that identity on the server (held while it owns a database), delete every deployment of it and mark it as Revoked. OrgAdmin only.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": "ID of the service to deregister"
+        }
+      }
+    },
+    "EnsureAiBudgetConfig": {
+      "summary": "Set this org's AI usage allowance when none is set yet. Called by the platform. Not for application use.",
+      "params": {
+        "input_allowance": {
+          "type": "u64",
+          "description": ""
+        },
+        "output_allowance": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "ForceDeleteDeployment": {
+      "summary": "Force-delete a stuck deployment. Only works on non-Running deployments. Schedules the service's deletion. The record stays `Deleting` until the platform reports the service deleted. A delete that fails, is refused, or gets no answer within 5 minutes keeps it `Deleting` with the reason in error_message; force-delete it again. Bypasses the status checks that normal delete_deployment enforces.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "ForceDeleteServerModule": {
+      "summary": "Permanently delete a Server Module row + its linked service / token rows. Frees the unique `name` and `db_name` slots so the same name can be reused — `revoke_server_module` only marks status=Revoked and keeps the row for audit. **Restricted to test rows**: other Server Modules are rejected rather than silently destroying their state. For those use `revoke_server_module` instead — Revoked rows are retained for audit by design and don't count against the per-org cap. OrgAdmin only. Does NOT delete the customer's published STDB database — that requires `DELETE /v1/database/{db_name}` with the customer's owner token, since only the database owner can drop it.",
+      "params": {
+        "server_module_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "GetWorkosConfigInfo": {
+      "summary": "",
+      "params": {}
+    },
+    "ImportMovedProject": {
+      "summary": "Part of moving a project from one org to another. Called by the platform. Not for application use.",
+      "params": {
+        "payload_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "InviteProjectUserByEmail": {
+      "summary": "Add a person to a project by email address. OrgAdmin, or the ProjectAdmin of this project; only an OrgAdmin grants ProjectAdmin. - An org member whose sign-in email is this address is added at once with `role`, as `assign_user_to_project` adds them. No email is sent and there is no invitation to accept. - Any other address gets a Pending invitation for 7 days and a WorkOS organization invitation (an email only if the address has no account yet). The person joins the project with `role` at their first sign-in with that verified address.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": "the project to add the person to."
+        },
+        "email": {
+          "type": "String",
+          "description": "the person's address; surrounding spaces and letter case are ignored."
+        },
+        "role": {
+          "type": "ProjectUserRole",
+          "description": "ProjectReader, ProjectWriter or ProjectAdmin."
+        },
+        "auto_grant": {
+          "type": "bool",
+          "description": "accepted and ignored, always treated as `true`; kept for at least one release so existing callers keep working."
+        }
+      },
+      "remarks": "Not idempotent: a repeat call fails with \"User is already a member of this project\" for a member, or \"There is already a pending invitation for this email on this project\" for an address that has not signed in yet. Treat either as done. An address that two org members share is refused, and the error names both."
+    },
+    "InviteProjectUserByEmailForApp": {
+      "summary": "Add a person to a project by email address, as `invite_project_user_by_email` does, and send a new address's invitation email to the web app `app_name` of this org instead of the console. OrgAdmin only. - An org member whose sign-in email is this address is added at once with `role`. No email is sent. - The platform checks the app name. An unknown app still gets the email, which then lands in the console.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": "the project to add the person to."
+        },
+        "email": {
+          "type": "String",
+          "description": "the person's address; surrounding spaces and letter case are ignored."
+        },
+        "role": {
+          "type": "ProjectUserRole",
+          "description": "ProjectReader, ProjectWriter or ProjectAdmin."
+        },
+        "app_name": {
+          "type": "String",
+          "description": "the web app's name, 1 to 24 bytes; surrounding spaces are ignored."
+        }
+      },
+      "remarks": "The errors of `invite_project_user_by_email`, plus a refusal for a caller who is not an OrgAdmin and for an empty or too long app name."
+    },
+    "MarkImageUpdated": {
+      "summary": "Record `image_pushed_at` on every deployment using a given image, and auto-redeploy the opted-in, unpinned subset. Called by the platform after a new version of the image is pushed to the registry. Deployments with `auto_deploy && pin_mode == Unpinned` redeploy immediately; the rest are only marked, so the Services UI flags them outdated (image_pushed_at > deployed_at) for a manual redeploy. Gate: org admin OR service identity (same as `report_deployment_status`).",
+      "params": {
+        "image_url": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "NotifyRollbackCompleted": {
+      "summary": "Receive the result of a module rollback. Called by the platform. Not for application use.",
+      "params": {
+        "result_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "NotifyUpdatesAvailable": {
+      "summary": "Receive the list of available module updates. Called by the platform. Not for application use.",
+      "params": {
+        "updates_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "NotifyUpdatesCompleted": {
+      "summary": "Receive the results of a module update run. Called by the platform. Not for application use.",
+      "params": {
+        "results_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ProvisionBuiltinAgent": {
+      "summary": "Set up the org's built-in Turbot assistant. Called by the platform. Not for application use.",
+      "params": {
+        "image_url": {
+          "type": "String",
+          "description": ""
+        },
+        "openai_api_key": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ProvisionNewServiceToken": {
+      "summary": "Provision a new token for an existing registered service. OrgAdmin only. Works even if the old token was revoked (e.g., after a failed rotation). Revokes the old token if it's still active, then schedules a fresh provision.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": "ID of the registered service"
+        }
+      }
+    },
+    "ProvisionSimulatorToken": {
+      "summary": "",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "PruneOrphanDeployments": {
+      "summary": "Delete `module_deployment` rows whose project no longer exists. OrgAdmin only. `delete_project` removes a project's rows, but it needs the project row, so rows left behind by a project deleted another way stay until this runs. An orphan row left in place can get its database created again.",
+      "params": {}
+    },
+    "PurgeOldLogs": {
+      "summary": "Manually purge old propagation and deployment log entries. Keeps only the most recent entries per table. OrgAdmin only — use when log tables have accumulated too much data.",
+      "params": {}
+    },
+    "ReactivateProject": {
+      "summary": "Reactivate a project (set status to Active). Only OrgAdmins can call this reducer.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RecordAgentLlmUsage": {
+      "summary": "Report an agent's LLM token use (deltas) for a project. The caller must be a registered, non-revoked service identity. This is the original signature, kept so agents built on earlier SDK versions keep working.",
+      "params": {
+        "project": {
+          "type": "String",
+          "description": ""
+        },
+        "input_tokens": {
+          "type": "u64",
+          "description": ""
+        },
+        "output_tokens": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "RecordAgentLlmUsageV2": {
+      "summary": "Report an agent's LLM token use (deltas) for a project, per model. The caller must be a registered, non-revoked service identity. `cached_input_tokens` is part of `input_tokens` (as OpenAI reports it) and counts at the cached rate.",
+      "params": {
+        "project": {
+          "type": "String",
+          "description": ""
+        },
+        "model": {
+          "type": "String",
+          "description": ""
+        },
+        "input_tokens": {
+          "type": "u64",
+          "description": ""
+        },
+        "cached_input_tokens": {
+          "type": "u64",
+          "description": ""
+        },
+        "output_tokens": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "RecordAgentLlmUsageV3": {
+      "summary": "Report an agent's LLM token use like `record_agent_llm_usage_v2`, plus the `key_source` of the OpenAI key the agent used. `Platform` behaves exactly like v2. `Byok` counts only when the org set the service's OpenAI key itself with `update_service_secrets`; otherwise the use counts as `Platform`. Use on the org's own key is recorded, but never billed and never counted against the org's AI credits. Only reachable once the org's module has been updated to a version that defines it, and not every org has it yet. Feature-detect before calling: `typeof reducers.recordAgentLlmUsageV3 === 'function'`, and fall back to v2, then v1, when it is absent.",
+      "params": {
+        "project": {
+          "type": "String",
+          "description": ""
+        },
+        "model": {
+          "type": "String",
+          "description": ""
+        },
+        "input_tokens": {
+          "type": "u64",
+          "description": ""
+        },
+        "cached_input_tokens": {
+          "type": "u64",
+          "description": ""
+        },
+        "output_tokens": {
+          "type": "u64",
+          "description": ""
+        },
+        "key_source": {
+          "type": "LlmKeySource",
+          "description": ""
+        }
+      }
+    },
+    "RedeemShareLink": {
+      "summary": "Redeem a project share link while signed in. Checks the expiry and the use cap, then adds the caller to the project with the link's role, unless the caller is already a member. The role reaches the project's databases as with `assign_user_to_project`. Every successful redemption counts as one use. Only a member of this org can redeem a link.",
+      "params": {
+        "token": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RedeployDeployment": {
+      "summary": "Redeploy a deployment — re-runs the full deploy (PUT) with the same config, which pulls the latest image tag. Use this after a new image is pushed, or to pick up config changes.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RegisterImage": {
+      "summary": "Register a container image in the image registry.",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "image_url": {
+          "type": "String",
+          "description": ""
+        },
+        "service_type": {
+          "type": "ServiceType",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "health_port": {
+          "type": "u16",
+          "description": ""
+        }
+      }
+    },
+    "RegisterServerModule": {
+      "summary": "Register a server module of this org. OrgAdmin only. `db_name` must start with `{org}-srv-`. The platform then creates a token for it. Publish your database as `db_name` with that token, then call `bootstrap_server_module` to connect it.",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "db_name": {
+          "type": "String",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RegisterService": {
+      "summary": "Register an external service and provision a token for it. OrgAdmin only. Creates a RegisteredService row and schedules token provisioning.",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": "Stable internal service identity (e.g., \"site-guide-agent\")"
+        },
+        "service_type": {
+          "type": "ServiceType",
+          "description": "Type of service (Agent, Connector, MCPServer, Simulator, Custom)"
+        },
+        "project_id": {
+          "type": "u32",
+          "description": "Project the service will access, or `0` for an **org-scoped**"
+        },
+        "target_modules": {
+          "type": "String",
+          "description": "Comma-separated module types: \"Core,Telemetry,Multiplayer\""
+        },
+        "description": {
+          "type": "String",
+          "description": "Description of what this service does"
+        },
+        "display_name": {
+          "type": "String",
+          "description": "Branded user-facing label (e.g., \"Site Orientation Guide\")."
+        }
+      }
+    },
+    "RemoveAdminUser": {
+      "summary": "Remove an admin user from the system. Only OrgAdmins can call this reducer. Also removes their project memberships and cancels their pending invitations, and, for a person, queues the erase of their private agent notes in the agents module (GDPR).",
+      "params": {
+        "target_identity": {
+          "type": "Identity",
+          "description": ""
+        }
+      }
+    },
+    "RemoveMovedProject": {
+      "summary": "Part of moving a project from one org to another. Called by the platform. Not for application use.",
+      "params": {
+        "project_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RemoveOrgBackgroundLayer": {
+      "summary": "Remove an org catalog entry. Projects that already enabled it keep their denormalized selection rows (the widget shows them as stale).",
+      "params": {
+        "layer_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RemovePreapprovedEmail": {
+      "summary": "Remove an email from the pre-approved list. OrgAdmin only.",
+      "params": {
+        "email": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "RemoveUserFromProject": {
+      "summary": "Remove a user from a project. OrgAdmin or ProjectAdmin of this project; only an OrgAdmin removes a ProjectAdmin.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "user_identity": {
+          "type": "Identity",
+          "description": ""
+        }
+      }
+    },
+    "ReportDeploymentStatus": {
+      "summary": "Called by the platform after a hosting operation. Not for application use.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "status": {
+          "type": "DeploymentInstanceStatus",
+          "description": ""
+        },
+        "fqdn": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "error_message": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "revision_created_at": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "image_pushed_at": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "ReportModulePublishResult": {
+      "summary": "Record the result of publishing a project database. Called by the platform. Not for application use.",
+      "params": {
+        "project_name": {
+          "type": "String",
+          "description": ""
+        },
+        "module_type": {
+          "type": "ModuleType",
+          "description": ""
+        },
+        "success": {
+          "type": "bool",
+          "description": ""
+        },
+        "wasm_hash": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "error_message": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "ReportServiceLogs": {
+      "summary": "Append new log lines from a running service. Services call this every ~5s with only NEW lines since the last send. The server appends to the stored log and truncates to the last 100 lines.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": "ID of the registered service"
+        },
+        "lines_json": {
+          "type": "String",
+          "description": "JSON array of NEW log line objects to append"
+        }
+      }
+    },
+    "ReprovisionServiceToken": {
+      "summary": "Re-push an existing token to its consumer module (the project simulator's telemetry config, or the org's asset dispatch config for an AssetService). OrgAdmin only. Use when the consumer module was redeployed and lost its config, or never took the token (the daily refresh also retries that). It sends the SAME token: one past its exp needs rotate_service_token.",
+      "params": {
+        "token_id": {
+          "type": "u32",
+          "description": "ID of the token to reprovision"
+        }
+      }
+    },
+    "RequestModuleRefresh": {
+      "summary": "Ask the platform to send the current module update state again. OrgAdmin only. Use it when the pending and held lists are empty but should not be, for example after automatic updates were turned back on for a project.",
+      "params": {}
+    },
+    "RequestServiceDeployment": {
+      "summary": "Request a new container deployment for a registered service. OrgAdmin only. Creates a deployment row; its status shows there as the platform starts it.",
+      "params": {
+        "image_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "service_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "resource_tier": {
+          "type": "ResourceTier",
+          "description": ""
+        },
+        "min_replicas": {
+          "type": "u8",
+          "description": ""
+        },
+        "max_replicas": {
+          "type": "u8",
+          "description": ""
+        },
+        "extra_env_json": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "RestartDeployment": {
+      "summary": "Restart a running or stopped deployment.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "ResyncProjectRoles": {
+      "summary": "Send the role of every project member to all of the project's active databases again. OrgAdmin only. Use it to repair roles after a failure.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RevokeServerModule": {
+      "summary": "",
+      "params": {
+        "server_module_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RevokeServiceToken": {
+      "summary": "Revoke a service token: marks it revoked, deletes its stored secret, removes the roles the org granted its identity and bans that identity on the server (held while the identity owns a database). Revoking the service's current token leaves the service with no identity until a new token is provisioned. OrgAdmin only.",
+      "params": {
+        "token_id": {
+          "type": "u32",
+          "description": "ID of the token to revoke"
+        }
+      }
+    },
+    "RollbackProjectModule": {
+      "summary": "Roll back a module database to an earlier version. OrgAdmin only. The caller picks a row from `ModuleDeploymentHistory` (the rollback target). This call: 1. Checks that the target row belongs to a project of this org. 2. Turns automatic updates off for the project, so the next update does not undo the rollback. 3. Holds back the project's pending updates of that module. 4. Asks the platform to publish the module at the target version. The result arrives as a new `ModuleDeploymentHistory` row on success, or as a `ModuleUpdateResult` row with the error on failure.",
+      "params": {
+        "target_history_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "RotateServiceToken": {
+      "summary": "Rotate a service token: revokes the old one and provisions a new token (new identity). Once it is stored, the service's running containers are redeployed with it, the old identity's org roles are removed and the old token is banned on the server, about 30 s later (a module-held token once its module took the new one). Deregistering the service meanwhile bans it at once; a mint that fails leaves the old token working. OrgAdmin only.",
+      "params": {
+        "token_id": {
+          "type": "u32",
+          "description": "ID of the token to rotate"
+        }
+      }
+    },
+    "SelfRegister": {
+      "summary": "Register the caller as a pending user. Anyone signed in can call this; the caller gets access only after an OrgAdmin approves the registration. When the caller's verified sign-in email is on the org's pre-approved list, the caller is approved at once with the role listed there.",
+      "params": {
+        "username": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ServiceHeartbeat": {
+      "summary": "Update the last_seen timestamp for a service, optionally including structured health data. Called by the service itself or by a heartbeat/presence detection system.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": "ID of the service"
+        },
+        "health_json": {
+          "type": "Option<String>",
+          "description": "Optional JSON string from the service's /health endpoint"
+        }
+      }
+    },
+    "SetAgentDbConfig": {
+      "summary": "Set the name of the org's agent memory database. Called by the platform. Not for application use.",
+      "params": {
+        "agent_db_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetAiBudgetConfig": {
+      "summary": "Set this org's AI usage allowance. Called by the platform. Not for application use.",
+      "params": {
+        "input_allowance": {
+          "type": "u64",
+          "description": ""
+        },
+        "output_allowance": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetDeploymentConfig": {
+      "summary": "Set the platform account id and server URL of this org. Called by the platform. Not for application use.",
+      "params": {
+        "stamp": {
+          "type": "String",
+          "description": "globally-unique platform account id (e.g. \"example\")"
+        },
+        "self_url": {
+          "type": "String",
+          "description": "this platform account's server URL (e.g. \"https://example.turbotwin.cloud\")"
+        }
+      }
+    },
+    "SetDeploymentPolicy": {
+      "summary": "Set a deployment's update and pin policy. OrgAdmin, or the ProjectAdmin of the deployment's project. `auto_deploy` with `pin_mode == Unpinned` follows the latest image: a new push of the image redeploys it. `Tag` and `Digest` hold `pinned_ref`, never move on their own, and deploy exactly that ref.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "auto_deploy": {
+          "type": "bool",
+          "description": ""
+        },
+        "pin_mode": {
+          "type": "PinMode",
+          "description": ""
+        },
+        "pinned_ref": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "SetLlmModelWeight": {
+      "summary": "Set the AI credit weights of a model. Called by the platform. Not for application use.",
+      "params": {
+        "model_id": {
+          "type": "String",
+          "description": ""
+        },
+        "input_weight_milli": {
+          "type": "u64",
+          "description": ""
+        },
+        "cached_input_weight_milli": {
+          "type": "u64",
+          "description": ""
+        },
+        "output_weight_milli": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetOrgBackgroundLayer": {
+      "summary": "Create or update an entry of the org's background layer catalog, keyed by `layer_id`. OrgAdmin only. The `api_key` is never stored on the catalog row that every member reads. Org members read the key through the `my_org_background_layer_keys` view. A map tile key travels in the tile requests that clients send, so restrict it at the map provider before you save it here.",
+      "params": {
+        "layer_id": {
+          "type": "String",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        },
+        "kind": {
+          "type": "BackgroundLayerKind",
+          "description": ""
+        },
+        "source_url": {
+          "type": "String",
+          "description": ""
+        },
+        "attribution": {
+          "type": "String",
+          "description": ""
+        },
+        "license_note": {
+          "type": "String",
+          "description": ""
+        },
+        "requires_api_key": {
+          "type": "bool",
+          "description": ""
+        },
+        "default_enabled": {
+          "type": "bool",
+          "description": ""
+        },
+        "max_zoom": {
+          "type": "u32",
+          "description": ""
+        },
+        "api_key": {
+          "type": "String",
+          "description": ""
+        },
+        "daily_request_cap": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "SetOrgProjectUpdatePolicy": {
+      "summary": "Set the org's default update policy for projects, and whether project updates apply on their own. OrgAdmin only. `org_update_default` applies to projects whose own policy is `Inherit`. With `auto_apply_project_modules` on, a project that resolves to `Auto` is updated as soon as an update is available. With it off (the default), the update waits in the pending list for an OrgAdmin.",
+      "params": {
+        "org_update_default": {
+          "type": "UpdatePolicy",
+          "description": ""
+        },
+        "auto_apply_project_modules": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetOrgUpdatePolicy": {
+      "summary": "Turn automatic updates of the org's own databases on or off. Off by default. When on, an update of the org databases (`{org}-org`, `-mp`, `-assets` and `-agents`) is applied as soon as it is available, without waiting for an OrgAdmin to approve it. OrgAdmin only.",
+      "params": {
+        "auto_apply_org_modules": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectAssetReadScopes": {
+      "summary": "Set the asset scopes `project_name` reads (the project's asset read list): other Active projects of this org, by name, so a copy renders its parent's assets while writes stay with the parent. OrgAdmin only. Refuses the project itself, `turbotwin` (every project reads it already), a duplicate and more than 8 scopes. Not transitive: a copy of the copy lists the parent itself. Every member gets a Reader grant on each added scope and loses it on each removed one; an empty list clears them. The project's databases take the new list at once. Twins of this project can then link the assets of a listed scope.",
+      "params": {
+        "project_name": {
+          "type": "String",
+          "description": ""
+        },
+        "scopes": {
+          "type": "Vec<String>",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectAutoUpdate": {
+      "summary": "Turn automatic module updates on or off for a project. OrgAdmin only. Off holds the project's new module updates until an OrgAdmin applies them; on releases the held updates again. Also sets the project's update policy to `Auto` (on) or `Manual` (off). `set_project_update_policy` sets the policy directly, `Inherit` included.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "auto_update": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectPublic": {
+      "summary": "Make a project visible to every member of the org, or only to its own members. OrgAdmin, or the ProjectAdmin of this project. The change reaches the project's databases at once. Making a project private also takes back the project chat membership that being public gave to the other members of the org.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "is_public": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectStartViewThumbnail": {
+      "summary": "Sets the image of a project's card in the org dashboard to the screenshot of its start view, or clears it with `None`. The path is an asset-module blob under `thumbnails/` or `<owner>/thumbnails/`. A Writer or Admin of the project, or an OrgAdmin.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "path": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "SetProjectUpdatePolicy": {
+      "summary": "Set a project's module update policy. OrgAdmin only. `Auto` and `Manual` override the org default. `Inherit` follows the org default (`set_org_project_update_policy`), then the platform default. Whether a project that resolves to `Auto` updates on its own, or waits in the pending list, also depends on the org's `auto_apply_project_modules` setting. This call sets only the project's own policy.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "policy": {
+          "type": "UpdatePolicy",
+          "description": ""
+        }
+      }
+    },
+    "SetReportUsageConfig": {
+      "summary": "Configure the org's usage reporting. Called by the platform. Not for application use.",
+      "params": {
+        "report_url": {
+          "type": "String",
+          "description": ""
+        },
+        "secret": {
+          "type": "String",
+          "description": ""
+        },
+        "billing_owner_id": {
+          "type": "String",
+          "description": ""
+        },
+        "source_db": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetSelfServeEnabled": {
+      "summary": "Enable/disable **member project provisioning** for this org: the switch that gates `request_free_project`. Off by default (a per-org opt-in), so `request_free_project` is refused unless an OrgAdmin turns it on. OrgAdmin-gated.",
+      "params": {
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetServerModuleMembershipSubscription": {
+      "summary": "",
+      "params": {
+        "server_module_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetServiceActsForUsers": {
+      "summary": "Turn \"Acts for users\" on or off for an Agent service: whether it may ask a signed-in person's client for their sign-in and act with that person's rights. Pushed to `{org}-mp` now. OrgAdmin only, so a service cannot turn its own flag on.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "SetServiceImageDigest": {
+      "summary": "Record the `sha256:` digest of an image's current `:latest` push. Companion to `mark_image_updated`: the platform calls this best-effort right after `mark_image_updated` whenever the push has a known digest, so an admin can pin a deployment to a real immutable digest from the Services UI without pasting it. Purely informational — never redeploys. Same gate as `mark_image_updated` (OrgAdmin or service identity); a no-match or empty digest is a benign no-op.",
+      "params": {
+        "image_url": {
+          "type": "String",
+          "description": ""
+        },
+        "digest": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetServiceToken": {
+      "summary": "Set the org's service token and name. Called by the platform. Not for application use.",
+      "params": {
+        "org_name": {
+          "type": "String",
+          "description": ""
+        },
+        "token": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetWorkosConfig": {
+      "summary": "Link this org to its sign-in organization. Called by the platform. Not for application use.",
+      "params": {
+        "workos_org_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "StartContainerStatusPoll": {
+      "summary": "Start the container deployment status poll timer with the default 5-minute interval. Errors if a timer is already running.",
+      "params": {}
+    },
+    "StartDeployment": {
+      "summary": "Start a stopped deployment.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "StartDeploymentHealthTimer": {
+      "summary": "Start the deployment health check timer with the default 2-minute interval. Errors if a timer is already running.",
+      "params": {}
+    },
+    "StartRoleSyncTimer": {
+      "summary": "Start the periodic role sync timer with the default 1-hour interval. Errors if a sync timer is already running.",
+      "params": {}
+    },
+    "StopContainerStatusPoll": {
+      "summary": "Stop the container deployment status poll timer.",
+      "params": {}
+    },
+    "StopDeployment": {
+      "summary": "Stop a running deployment.",
+      "params": {
+        "deployment_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "StopDeploymentHealthTimer": {
+      "summary": "Stop the deployment health check timer.",
+      "params": {}
+    },
+    "StopRoleSyncTimer": {
+      "summary": "Stop the periodic role sync timer. Errors if no timer is running.",
+      "params": {}
+    },
+    "SuspendProject": {
+      "summary": "Suspend a project (set status to Suspended). Only OrgAdmins can call this reducer.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "SweepStaleServiceHeartbeats": {
+      "summary": "Mark services whose heartbeat went silent as Offline. Runs on a schedule inside the module. Not for application use.",
+      "params": {
+        "_schedule": {
+          "type": "ServiceHeartbeatSweepSchedule",
+          "description": ""
+        }
+      }
+    },
+    "SyncOrgModuleState": {
+      "summary": "Record the deployed state of the org's own databases. Called by the platform. Not for application use.",
+      "params": {
+        "state_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateImage": {
+      "summary": "Update an existing container image's metadata.",
+      "params": {
+        "image_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "name": {
+          "type": "String",
+          "description": ""
+        },
+        "image_url": {
+          "type": "String",
+          "description": ""
+        },
+        "description": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateProject": {
+      "summary": "Update an existing project's display name, description or status. OrgAdmin or ProjectAdmin of this project; a status change is OrgAdmin-only, like `suspend_project` / `archive_project` / `reactivate_project`.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "display_name": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "description": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "status": {
+          "type": "Option<ProjectStatus>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateProjectModules": {
+      "summary": "Queue a project's held module updates for approval. OrgAdmin only. They then appear in the pending list, where an OrgAdmin applies them with `approve_module_updates` (\"Update All\" in the console).",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "UpdateProjectUserRole": {
+      "summary": "Update a user's role within a project. OrgAdmin or ProjectAdmin of this project; only an OrgAdmin grants ProjectAdmin or changes a ProjectAdmin's role.",
+      "params": {
+        "project_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "user_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "new_role": {
+          "type": "ProjectUserRole",
+          "description": ""
+        }
+      }
+    },
+    "UpdateServiceDisplayName": {
+      "summary": "Update only the user-facing display name on a registered service. Pass an empty string to clear the override (falls back to `name`). OrgAdmin only.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateServiceSecrets": {
+      "summary": "Add, change or remove the secret env vars of a registered service. OrgAdmin only. They reach the service's containers on every deployment. `secrets_json` is a JSON object that patches the current set: a key with a value sets it, a key with `null` removes it, and an absent key stays. `null` for the whole argument changes nothing. Values cannot be read back. A key that the platform sets itself is refused.",
+      "params": {
+        "service_id": {
+          "type": "u32",
+          "description": ""
+        },
+        "secrets_json": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateUsername": {
+      "summary": "Sync the caller's own admin user row from its token: the username becomes the caller's WorkOS-verified email, ghost rows with that email merge into the caller, invitations sent to it are claimed, and the role follows this org's WorkOS `role` claim. The `username` argument is accepted and ignored.",
+      "params": {
+        "username": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    }
+  }
+}

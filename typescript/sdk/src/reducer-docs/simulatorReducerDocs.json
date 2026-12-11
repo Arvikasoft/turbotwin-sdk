@@ -1,0 +1,292 @@
+{
+  "_module": "Simulator",
+  "_count": 20,
+  "reducers": {
+    "ClearSimAssignment": {
+      "summary": "Clear a unit's assignment. No-op when absent. Structural — bumps `config_epoch`.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ClearStoppedSimulations": {
+      "summary": "Clear all stopped simulations. Removes all simulation records that have status=Stopped. This is a cleanup operation to remove completed or manually stopped simulations.",
+      "params": {}
+    },
+    "ConfigureTelemetryConnection": {
+      "summary": "Configure the telemetry module connection (full configuration). Sets the server URL, telemetry database name, and authentication token needed for HTTP calls to the telemetry module. Use this for complete manual configuration.",
+      "params": {
+        "server_url": {
+          "type": "String",
+          "description": "SpacetimeDB server URL (e.g., \"https://example.turbotwin.cloud\")"
+        },
+        "telemetry_database": {
+          "type": "String",
+          "description": "Name of the telemetry database (e.g., \"test-project-telemetry\")"
+        },
+        "auth_token": {
+          "type": "String",
+          "description": "JWT authentication token for the telemetry module"
+        }
+      },
+      "remarks": "``` configure_telemetry_connection( \"https://example.turbotwin.cloud\", \"test-project-telemetry\", \"<telemetry token>\" ) ```"
+    },
+    "CreateSimulationConfig": {
+      "summary": "Create a new simulation configuration. Defines how simulated values are made for one telemetry stream. Nothing runs yet: `start_simulation` runs it. The stream must exist (`create_new_stream`).",
+      "params": {
+        "name": {
+          "type": "String",
+          "description": "Unique name for this configuration"
+        },
+        "description": {
+          "type": "String",
+          "description": "Human-readable description of what this simulation does"
+        },
+        "target_stream_name": {
+          "type": "String",
+          "description": "Name of the telemetry stream to send data to. It must exist and have the type of `data_type`"
+        },
+        "target_twin_id": {
+          "type": "String",
+          "description": "Optional twin ID to associate data with (empty string if not used)"
+        },
+        "data_type": {
+          "type": "DataType",
+          "description": "Type of data to generate (Double, Float, Integer, Long, Bool, String). A number pattern on a Bool stream gives true from 0.5 up"
+        },
+        "pattern_type": {
+          "type": "PatternType",
+          "description": "Value generation pattern. For a number: Random, Sine, CsvReplay, Constant, Ramp. For a Bool: RandomBool, Alternating. For a String: RandomString, SequenceString, RandomFromList"
+        },
+        "pattern_config_json": {
+          "type": "String",
+          "description": "JSON for the pattern, as a string; each number is a JSON number. Random: `{\"min\":0,\"max\":100}`. Sine: `{\"amplitude\":10,\"frequency_hz\":0.01,\"vertical_offset\":50}`. Constant: `{\"value\":1}`. Ramp: `{\"start_value\":0,\"end_value\":100,\"steps\":60}`. CsvReplay: `{\"data_points\":[1,2,3],\"loop_enabled\":true}`. RandomBool: `{\"true_probability\":0.9}`. Alternating: `{\"start_value\":false}`. RandomFromList: `{\"values\":[\"a\",\"b\"]}`"
+        },
+        "use_event_time": {
+          "type": "bool",
+          "description": "Enable custom event_time mode (sends timestamps to telemetry)"
+        },
+        "event_time_start_micros": {
+          "type": "Option<i64>",
+          "description": "Starting timestamp in microseconds (None = use simulation start time)"
+        },
+        "catchup_factor": {
+          "type": "f64",
+          "description": "Speed multiplier during catchup (1.0 = real-time, 10.0 = 10x faster)"
+        }
+      }
+    },
+    "DeleteSimulationConfig": {
+      "summary": "Delete a simulation configuration. Removes a simulation configuration from the database. Cannot delete configurations that are currently in use by running simulations.",
+      "params": {
+        "config_id": {
+          "type": "u64",
+          "description": "ID of the configuration to delete"
+        }
+      }
+    },
+    "PauseSimulation": {
+      "summary": "Pause a running simulation. Temporarily stops the simulation while preserving its state. The simulation can be resumed later with resume_simulation. All tick counts and state are preserved during pause. Only a Running simulation becomes Paused. A Stopped simulation is final (see stop_simulation), so pausing it leaves it Stopped, also when the tick stopped it at max_iterations, and resume_simulation keeps refusing it. A simulation in any other status, and an unknown id, is left as it is.",
+      "params": {
+        "simulation_id": {
+          "type": "u64",
+          "description": "ID of the simulation to pause"
+        }
+      }
+    },
+    "RefreshAuthToken": {
+      "summary": "Refresh the authentication token for telemetry HTTP calls. Always returns an error that names how to restore the token: this module cannot create one.",
+      "params": {}
+    },
+    "RemoveSimUnit": {
+      "summary": "Remove a simulated unit. No-op when absent. Structural — bumps `config_epoch`.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ReportSimHeartbeat": {
+      "summary": "Report service liveness. Upserts the `sim_heartbeat` singleton with the current reducer timestamp.",
+      "params": {
+        "status": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "ResetAllErrors": {
+      "summary": "Reset error counts on all simulations. Resets the error_count, last_error, and last_error_at fields on all active simulations. Useful for clearing error state after issues have been resolved.",
+      "params": {}
+    },
+    "ResumeSimulation": {
+      "summary": "Resume a paused simulation. Restarts a previously paused simulation from where it left off. The simulation continues with its original interval and configuration. Its next tick is one interval after the resume (no burst), and a non-event-time simulation's `started_at` moves forward by the paused time, so time-based patterns (Sine, LineFollow) continue where they stopped instead of jumping ahead. An event-time simulation keeps its event clock, which then catches up at its `catchup_factor`. Refuses while another simulation of the same config is Running, with the message start_simulation uses. start_simulation lets a new run of a config start while the first is Paused, so without this check a resume would leave two Running simulations of one config. A refused simulation stays Paused and the shared tick skips it; once the other one stops, it can be resumed.",
+      "params": {
+        "simulation_id": {
+          "type": "u64",
+          "description": "ID of the simulation to resume"
+        }
+      }
+    },
+    "SetSimAssignment": {
+      "summary": "Upsert a unit's route/loader assignment. Structural — bumps `config_epoch`.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "road_twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "loader_twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "activity": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetSimControl": {
+      "summary": "Set global run state (running + playback speed). Not structural — preserves `config_epoch`.",
+      "params": {
+        "running": {
+          "type": "bool",
+          "description": ""
+        },
+        "speed_multiplier_milli": {
+          "type": "u32",
+          "description": ""
+        }
+      }
+    },
+    "SetSimTuning": {
+      "summary": "Upsert a tuning knob. Not structural — the sim reads tuning live.",
+      "params": {
+        "key": {
+          "type": "String",
+          "description": ""
+        },
+        "value": {
+          "type": "f64",
+          "description": ""
+        }
+      }
+    },
+    "SetSimUnit": {
+      "summary": "Upsert a simulated unit by twin id. Structural — bumps `config_epoch`.",
+      "params": {
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "behavior": {
+          "type": "String",
+          "description": ""
+        },
+        "enabled": {
+          "type": "bool",
+          "description": ""
+        },
+        "params_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetTelemetryDatabase": {
+      "summary": "Set only the telemetry database name. Leaves the server URL as it is. When no URL was ever set, calls go to the module's built-in default server, so set one with `configure_telemetry_connection`. This is the automatic first-connect configuration path (the webclient calls it when the simulator first connects).",
+      "params": {
+        "telemetry_database": {
+          "type": "String",
+          "description": "Name of the telemetry database (e.g., \"test-project-telemetry\")"
+        }
+      },
+      "remarks": "``` set_telemetry_database(\"test-project-telemetry\") ```"
+    },
+    "StartSimulation": {
+      "summary": "Start a new simulation from a configuration. Creates an active simulation based on the given configuration. The shared tick samples it every `interval_ms` (its period is lowered to this simulation's interval, or catch-up step, when that is faster). The simulation will run until stopped, paused, or max_iterations is reached.",
+      "params": {
+        "config_id": {
+          "type": "u64",
+          "description": "ID of the configuration to use"
+        },
+        "interval_ms": {
+          "type": "u64",
+          "description": "Time between ticks in milliseconds (minimum 100ms)"
+        },
+        "max_iterations": {
+          "type": "u64",
+          "description": "Maximum number of values to generate (0 = unlimited)"
+        }
+      }
+    },
+    "StopAllSimulations": {
+      "summary": "Stop all running simulations. Emergency stop for all active simulations: sets every running or paused simulation to Stopped. The shared tick removes its row on its next firing.",
+      "params": {}
+    },
+    "StopSimulation": {
+      "summary": "Stop a running or paused simulation. Permanently stops the simulation. The shared tick stops sending for it and removes its own schedule row once no simulation runs. The simulation record remains in the database with status=Stopped until cleared using clear_stopped_simulations.",
+      "params": {
+        "simulation_id": {
+          "type": "u64",
+          "description": "ID of the simulation to stop"
+        }
+      }
+    },
+    "UpdateSimulationConfig": {
+      "summary": "Update an existing simulation configuration. Modifies all properties of a simulation configuration. Note that active simulations using this configuration will use the updated values.",
+      "params": {
+        "config_id": {
+          "type": "u64",
+          "description": "ID of the configuration to update"
+        },
+        "name": {
+          "type": "String",
+          "description": "New unique name for this configuration"
+        },
+        "description": {
+          "type": "String",
+          "description": "New description"
+        },
+        "target_stream_name": {
+          "type": "String",
+          "description": "New target telemetry stream name"
+        },
+        "target_twin_id": {
+          "type": "String",
+          "description": "New twin ID (empty string if not used)"
+        },
+        "data_type": {
+          "type": "DataType",
+          "description": "New data type for generated values"
+        },
+        "pattern_type": {
+          "type": "PatternType",
+          "description": "New value generation pattern"
+        },
+        "pattern_config_json": {
+          "type": "String",
+          "description": "New JSON configuration for the pattern"
+        },
+        "use_event_time": {
+          "type": "bool",
+          "description": "Enable custom event_time mode"
+        },
+        "event_time_start_micros": {
+          "type": "Option<i64>",
+          "description": "Starting timestamp in microseconds"
+        },
+        "catchup_factor": {
+          "type": "f64",
+          "description": "Speed multiplier during catchup"
+        }
+      }
+    }
+  }
+}

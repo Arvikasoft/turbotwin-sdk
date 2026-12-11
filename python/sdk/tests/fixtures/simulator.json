@@ -1,0 +1,476 @@
+{
+  "tables": {
+    "project_tenant_config": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "U32"
+        },
+        {
+          "name": "workos_org_id",
+          "type": "String"
+        },
+        {
+          "name": "is_public",
+          "type": "Bool"
+        },
+        {
+          "name": "configured_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "columnDefaults": []
+    },
+    "module_user": {
+      "columns": [
+        {
+          "name": "identity",
+          "type": "{__identity__: U256}"
+        },
+        {
+          "name": "role",
+          "type": "[reader({}) | writer({})]"
+        }
+      ],
+      "primaryKey": [
+        "identity"
+      ],
+      "columnDefaults": []
+    },
+    "sim_tuning": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "type": "F64"
+        }
+      ],
+      "primaryKey": [
+        "key"
+      ],
+      "columnDefaults": []
+    },
+    "active_simulation": {
+      "columns": [
+        {
+          "name": "simulation_id",
+          "type": "U64"
+        },
+        {
+          "name": "config_id",
+          "type": "U64"
+        },
+        {
+          "name": "status",
+          "type": "[running({}) | paused({}) | stopped({}) | error({})]"
+        },
+        {
+          "name": "interval_ms",
+          "type": "U64"
+        },
+        {
+          "name": "max_iterations",
+          "type": "U64"
+        },
+        {
+          "name": "total_ticks_sent",
+          "type": "U64"
+        },
+        {
+          "name": "last_value_sent",
+          "type": "String"
+        },
+        {
+          "name": "last_tick_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "error_count",
+          "type": "U64"
+        },
+        {
+          "name": "last_error",
+          "type": "String"
+        },
+        {
+          "name": "last_error_at",
+          "type": "[some({__timestamp_micros_since_unix_epoch__: I64}) | none({})]"
+        },
+        {
+          "name": "current_event_time",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "started_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "started_by",
+          "type": "{__identity__: U256}"
+        }
+      ],
+      "primaryKey": [
+        "simulation_id"
+      ],
+      "columnDefaults": []
+    },
+    "module_service_config": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "U32"
+        },
+        {
+          "name": "admin_identity",
+          "type": "{__identity__: U256}"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "columnDefaults": []
+    },
+    "sim_unit": {
+      "columns": [
+        {
+          "name": "twin_id",
+          "type": "String"
+        },
+        {
+          "name": "behavior",
+          "type": "String"
+        },
+        {
+          "name": "enabled",
+          "type": "Bool"
+        },
+        {
+          "name": "params_json",
+          "type": "String"
+        }
+      ],
+      "primaryKey": [
+        "twin_id"
+      ],
+      "columnDefaults": []
+    },
+    "service_config": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "type": "String"
+        },
+        {
+          "name": "updated_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "updated_by",
+          "type": "{__identity__: U256}"
+        }
+      ],
+      "primaryKey": [
+        "key"
+      ],
+      "columnDefaults": []
+    },
+    "sim_assignment": {
+      "columns": [
+        {
+          "name": "twin_id",
+          "type": "String"
+        },
+        {
+          "name": "road_twin_id",
+          "type": "String"
+        },
+        {
+          "name": "loader_twin_id",
+          "type": "String"
+        },
+        {
+          "name": "activity",
+          "type": "String"
+        }
+      ],
+      "primaryKey": [
+        "twin_id"
+      ],
+      "columnDefaults": []
+    },
+    "simulation_tick_schedule": {
+      "columns": [
+        {
+          "name": "scheduled_id",
+          "type": "U64"
+        },
+        {
+          "name": "scheduled_at",
+          "type": "[Interval({__time_duration_micros__: I64}) | Time({__timestamp_micros_since_unix_epoch__: I64})]"
+        },
+        {
+          "name": "simulation_id",
+          "type": "U64"
+        },
+        {
+          "name": "config_id",
+          "type": "U64"
+        }
+      ],
+      "primaryKey": [
+        "scheduled_id"
+      ],
+      "columnDefaults": []
+    },
+    "simulation_config": {
+      "columns": [
+        {
+          "name": "config_id",
+          "type": "U64"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "target_stream_name",
+          "type": "String"
+        },
+        {
+          "name": "target_twin_id",
+          "type": "String"
+        },
+        {
+          "name": "data_type",
+          "type": "[double({}) | float({}) | decimal({}) | byte({}) | short({}) | integer({}) | long({}) | unsignedByte({}) | unsignedShort({}) | unsignedInteger({}) | unsignedLong({}) | bool({}) | string({}) | location({})]"
+        },
+        {
+          "name": "pattern_type",
+          "type": "[random({}) | sine({}) | csvReplay({}) | constant({}) | ramp({}) | randomString({}) | sequenceString({}) | randomFromList({}) | randomBool({}) | alternating({}) | walkabout({}) | circularPath({}) | csvTransformReplay({}) | lineFollow({})]"
+        },
+        {
+          "name": "pattern_config_json",
+          "type": "String"
+        },
+        {
+          "name": "use_event_time",
+          "type": "Bool"
+        },
+        {
+          "name": "event_time_start_micros",
+          "type": "[some(I64) | none({})]"
+        },
+        {
+          "name": "catchup_factor",
+          "type": "F64"
+        },
+        {
+          "name": "created_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "created_by",
+          "type": "{__identity__: U256}"
+        }
+      ],
+      "primaryKey": [
+        "config_id"
+      ],
+      "columnDefaults": []
+    },
+    "sim_control": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "U32"
+        },
+        {
+          "name": "running",
+          "type": "Bool"
+        },
+        {
+          "name": "speed_multiplier_milli",
+          "type": "U32"
+        },
+        {
+          "name": "config_epoch",
+          "type": "U32"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "columnDefaults": []
+    },
+    "sim_heartbeat": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "U32"
+        },
+        {
+          "name": "last_seen",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "status",
+          "type": "String"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "columnDefaults": []
+    },
+    "simulator_settings": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "type": "String"
+        },
+        {
+          "name": "updated_at",
+          "type": "{__timestamp_micros_since_unix_epoch__: I64}"
+        },
+        {
+          "name": "updated_by",
+          "type": "{__identity__: U256}"
+        }
+      ],
+      "primaryKey": [
+        "key"
+      ],
+      "columnDefaults": []
+    }
+  },
+  "reducers": {
+    "clear_sim_assignment": [
+      "twin_id: String"
+    ],
+    "clear_stopped_simulations": [],
+    "configure_telemetry_connection": [
+      "server_url: String",
+      "telemetry_database: String",
+      "auth_token: String"
+    ],
+    "create_simulation_config": [
+      "name: String",
+      "description: String",
+      "target_stream_name: String",
+      "target_twin_id: String",
+      "data_type: [double({}) | float({}) | decimal({}) | byte({}) | short({}) | integer({}) | long({}) | unsignedByte({}) | unsignedShort({}) | unsignedInteger({}) | unsignedLong({}) | bool({}) | string({}) | location({})]",
+      "pattern_type: [random({}) | sine({}) | csvReplay({}) | constant({}) | ramp({}) | randomString({}) | sequenceString({}) | randomFromList({}) | randomBool({}) | alternating({}) | walkabout({}) | circularPath({}) | csvTransformReplay({}) | lineFollow({})]",
+      "pattern_config_json: String",
+      "use_event_time: Bool",
+      "event_time_start_micros: [some(I64) | none({})]",
+      "catchup_factor: F64"
+    ],
+    "delete_simulation_config": [
+      "config_id: U64"
+    ],
+    "get_module_info": [],
+    "on_client_connected": [],
+    "on_client_disconnected": [],
+    "pause_simulation": [
+      "simulation_id: U64"
+    ],
+    "refresh_auth_token": [],
+    "register_admin_service": [],
+    "remove_module_user": [
+      "target_identity: {__identity__: U256}"
+    ],
+    "remove_sim_unit": [
+      "twin_id: String"
+    ],
+    "report_sim_heartbeat": [
+      "status: String"
+    ],
+    "reset_all_errors": [],
+    "resume_simulation": [
+      "simulation_id: U64"
+    ],
+    "set_module_user_role": [
+      "target_identity: {__identity__: U256}",
+      "role: [reader({}) | writer({})]"
+    ],
+    "set_project_tenant_config": [
+      "workos_org_id: String",
+      "is_public: Bool"
+    ],
+    "set_sim_assignment": [
+      "twin_id: String",
+      "road_twin_id: String",
+      "loader_twin_id: String",
+      "activity: String"
+    ],
+    "set_sim_control": [
+      "running: Bool",
+      "speed_multiplier_milli: U32"
+    ],
+    "set_sim_tuning": [
+      "key: String",
+      "value: F64"
+    ],
+    "set_sim_unit": [
+      "twin_id: String",
+      "behavior: String",
+      "enabled: Bool",
+      "params_json: String"
+    ],
+    "set_telemetry_database": [
+      "telemetry_database: String"
+    ],
+    "start_simulation": [
+      "config_id: U64",
+      "interval_ms: U64",
+      "max_iterations: U64"
+    ],
+    "stop_all_simulations": [],
+    "stop_simulation": [
+      "simulation_id: U64"
+    ],
+    "transfer_admin_service": [
+      "new_identity: {__identity__: U256}"
+    ],
+    "update_simulation_config": [
+      "config_id: U64",
+      "name: String",
+      "description: String",
+      "target_stream_name: String",
+      "target_twin_id: String",
+      "data_type: [double({}) | float({}) | decimal({}) | byte({}) | short({}) | integer({}) | long({}) | unsignedByte({}) | unsignedShort({}) | unsignedInteger({}) | unsignedLong({}) | bool({}) | string({}) | location({})]",
+      "pattern_type: [random({}) | sine({}) | csvReplay({}) | constant({}) | ramp({}) | randomString({}) | sequenceString({}) | randomFromList({}) | randomBool({}) | alternating({}) | walkabout({}) | circularPath({}) | csvTransformReplay({}) | lineFollow({})]",
+      "pattern_config_json: String",
+      "use_event_time: Bool",
+      "event_time_start_micros: [some(I64) | none({})]",
+      "catchup_factor: F64"
+    ]
+  },
+  "procedures": {
+    "execute_simulation_tick": {
+      "params": [
+        "arg: {scheduled_id: U64, scheduled_at: [Interval({__time_duration_micros__: I64}) | Time({__timestamp_micros_since_unix_epoch__: I64})], simulation_id: U64, config_id: U64}"
+      ],
+      "returns": "{}"
+    }
+  },
+  "views": {}
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "cloud.turbotwin/mcp-server",
+  "title": "TurboTwin",
+  "description": "Read and change the digital twins, telemetry and models of your TurboTwin platform account.",
+  "websiteUrl": "https://www.turbotwin.cloud",
+  "version": "0.14.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@turbotwin/mcp-server",
+      "version": "0.14.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

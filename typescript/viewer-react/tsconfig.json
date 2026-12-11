@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": [],
+    // Sibling-package resolution for the standalone `npm run typecheck`.
+    // Consumers never see these — every import in src/ is a real package
+    // specifier that resolves through node_modules in an app build.
+    "paths": {
+      "@turbotwin/sdk": ["../turbotwin-sdk/src/index.ts"],
+      "@turbotwin/sdk/viewer-protocol": ["../turbotwin-sdk/src/viewer-protocol.ts"],
+      "@turbotwin/sdk/icons": ["../turbotwin-sdk/src/icons/index.ts"],
+      "@turbotwin/sdk/src/*": ["../turbotwin-sdk/src/*"],
+      "spacetimedb": ["../../webclient/node_modules/spacetimedb/dist/index.d.ts"],
+      "spacetimedb/*": ["../../webclient/node_modules/spacetimedb/dist/*"],
+      "react": ["../../webclient/node_modules/@types/react"],
+      "react/*": ["../../webclient/node_modules/@types/react/*"],
+      "react-dom": ["../../webclient/node_modules/@types/react-dom"],
+      "@mui/*": ["../../webclient/node_modules/@mui/*"],
+      "leaflet": ["../../webclient/node_modules/@types/leaflet"],
+      "leaflet.markercluster": ["../../webclient/node_modules/@types/leaflet.markercluster"],
+      "react-leaflet": ["../../webclient/node_modules/react-leaflet"],
+      "@emotion/*": ["../../webclient/node_modules/@emotion/*"]
+    }
+  },
+  "include": ["src", "examples"]
+}

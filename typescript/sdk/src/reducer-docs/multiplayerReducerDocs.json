@@ -1,0 +1,738 @@
+{
+  "_module": "Multiplayer",
+  "_count": 42,
+  "reducers": {
+    "AgentCreateInsight": {
+      "summary": "AI agent: Create an insight annotation on a twin.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "insight": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "AgentHighlightElement": {
+      "summary": "AI agent: Highlight an element to draw player attention.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "element_type": {
+          "type": "ElementType",
+          "description": ""
+        },
+        "element_id": {
+          "type": "String",
+          "description": ""
+        },
+        "message": {
+          "type": "String",
+          "description": ""
+        },
+        "priority": {
+          "type": "u8",
+          "description": ""
+        },
+        "duration_ms": {
+          "type": "Option<u32>",
+          "description": ""
+        }
+      }
+    },
+    "AgentNavigateToTwin": {
+      "summary": "AI agent: Navigate to a twin (sets focus and optionally highlights). This is a convenience method that updates focus and creates a highlight.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        },
+        "twin_dtmi": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "message": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "highlight_duration_ms": {
+          "type": "Option<u32>",
+          "description": ""
+        }
+      }
+    },
+    "AssociateTwin": {
+      "summary": "Link a twin of the project's twin graph to a presence record, so agents can tell which twin (for example an Employee twin) a person is. Allowed for the presence owner (on their own presence) or a service identity (an orientation assignment made by a server). A plain member may NOT change another presence's twin link.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "twin_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "CleanupExpiredHighlights": {
+      "summary": "Clean up expired highlights. Runs on a schedule inside the module. Not for application use.",
+      "params": {
+        "_schedule": {
+          "type": "HighlightCleanupSchedule",
+          "description": ""
+        }
+      }
+    },
+    "CleanupStalePresences": {
+      "summary": "Clean up stale presences (no heartbeat in 30+ seconds, 90+ for a web client). Runs on a schedule inside the module. Not for application use.",
+      "params": {
+        "_schedule": {
+          "type": "PresenceCleanupSchedule",
+          "description": ""
+        }
+      }
+    },
+    "CleanupStaleTtsCache": {
+      "summary": "Evict text-to-speech cache entries that were not used within the retention window. Runs on a schedule inside the module. Not for application use.",
+      "params": {
+        "_schedule": {
+          "type": "TtsCacheCleanupSchedule",
+          "description": ""
+        }
+      }
+    },
+    "ClearAllData": {
+      "summary": "Clear all data from the module. Restricted to TurboTwin administrators.",
+      "params": {}
+    },
+    "CloseSession": {
+      "summary": "Close a session (owner only). Sets status to Closed and cleans up all participants.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "CreateAnnotation": {
+      "summary": "Create an annotation.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "anchor_type": {
+          "type": "AnchorType",
+          "description": ""
+        },
+        "anchor_element_id": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "CreateHighlight": {
+      "summary": "Create a highlight to draw attention to an element.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "element_type": {
+          "type": "ElementType",
+          "description": ""
+        },
+        "element_id": {
+          "type": "String",
+          "description": ""
+        },
+        "highlight_type": {
+          "type": "HighlightType",
+          "description": ""
+        },
+        "color": {
+          "type": "String",
+          "description": ""
+        },
+        "pulse": {
+          "type": "bool",
+          "description": ""
+        },
+        "duration_ms": {
+          "type": "Option<u32>",
+          "description": ""
+        },
+        "message": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "priority": {
+          "type": "u8",
+          "description": ""
+        }
+      }
+    },
+    "CreateSession": {
+      "summary": "Create a new session with participants added atomically. All participants are created in a single reducer call. Chat is scoped directly to the session — no separate conversation needed.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "scope": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "session_type": {
+          "type": "SessionType",
+          "description": ""
+        },
+        "access": {
+          "type": "SessionAccess",
+          "description": ""
+        },
+        "title": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "participant_identities": {
+          "type": "Vec<Identity>",
+          "description": ""
+        },
+        "metadata_json": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "DeleteAnnotation": {
+      "summary": "Delete an annotation.",
+      "params": {
+        "annotation_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "DisassociateTwin": {
+      "summary": "Clear the twin linked to a presence record. Allowed for the presence owner (on their own presence) or a service identity (an orientation reset made by a server). A plain member may NOT clear another presence's twin link.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "EnterSession": {
+      "summary": "Enter a session (activate spatial layer, optionally deactivate default).",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "keep_default": {
+          "type": "bool",
+          "description": ""
+        }
+      }
+    },
+    "Heartbeat": {
+      "summary": "Send a heartbeat to keep the caller's presence alive. Call it every 10 to 15 seconds on the connection that called `register_presence`. A connection whose presence was not registered, or has expired, gets an error and must call `register_presence` again. A call over HTTP `/call` has no connection and is accepted. A presence with no heartbeat for about 30 seconds (90 for a web client) is removed.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "HideWebCursor": {
+      "summary": "[COMPAT] Hide cursor (clears position and hover). Maps to `CursorPosition::Hidden` with no hovered element.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "Init": {
+      "summary": "Initialize the module (call once on first deploy).",
+      "params": {}
+    },
+    "JoinScopeFor": {
+      "summary": "Add a user to the chat of a project room, after the org checked the user's access to the project. To join a project's chat, a client calls the org module's `join_project_session`. Called by the platform. Not for application use.",
+      "params": {
+        "user_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "scope": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "LeaveScopeFor": {
+      "summary": "Remove a user from the chat of a project room when the user loses access. Called by the platform. Not for application use.",
+      "params": {
+        "user_identity": {
+          "type": "Identity",
+          "description": ""
+        },
+        "scope": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "LeaveSession": {
+      "summary": "Leave a multiplayer session from this connection. When no other client of the user is still connected, the user's presence shows as disconnected, their temporary state is cleared and their session memberships become inactive, as when their last connection closes.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "LeaveSessionScope": {
+      "summary": "Leave a non-default session scope and reactivate the default session. This is distinct from `leave_session` which fully disconnects from the project. Use this when a user finishes a private session and returns to the default view.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "PurgeAgentPresences": {
+      "summary": "Remove stale **agent** presence rows for the given identities. Restricted to TurboTwin administrators.",
+      "params": {
+        "identities": {
+          "type": "Vec<spacetimedb::Identity>",
+          "description": ""
+        }
+      }
+    },
+    "RegisterPresence": {
+      "summary": "Register org-wide presence. Creates or updates the caller's presence row and ensures they have a SessionParticipant in the default session. The presence_id can be read from the public presence_state table, filtered by caller identity.",
+      "params": {
+        "display_name": {
+          "type": "String",
+          "description": ""
+        },
+        "avatar_color": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "client_type": {
+          "type": "ClientType",
+          "description": ""
+        },
+        "client_version": {
+          "type": "String",
+          "description": ""
+        },
+        "actor_type": {
+          "type": "ActorType",
+          "description": ""
+        },
+        "agent_type": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "associated_twin_id": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "ResolveAnnotation": {
+      "summary": "Resolve an annotation (mark as addressed). Only the annotation creator can resolve it.",
+      "params": {
+        "annotation_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "SetClientApp": {
+      "summary": "Name the app this socket belongs to (a web client, a portal, a studio app), for the hover on a player list's client icon. Display only: nothing reads it for behaviour. Trimmed; at most 40 characters and no control characters; an empty name clears it. Members of the project room this socket is in read it through the `my_scope_peer_apps` view. Call it on the WebSocket the name is for: the row is keyed on the calling connection and goes when that connection closes, so after an HTTP `/call` it is gone when the call returns.",
+      "params": {
+        "app": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "SetClientScope": {
+      "summary": "Say which project room this socket is in, or `None` when it is in none. One row per connection, so each client of a user (a web tab, the Unreal client) reports its own project. Room members read the rows through the `my_scope_peers` view. A scope is accepted only when the caller is a member of the Default session for it, which `join_scope_for` grants after the org module has checked project access. Call it on the WebSocket the room is for: the row is keyed on the calling connection and goes when that connection closes, so after an HTTP `/call` it is gone when the call returns.",
+      "params": {
+        "scope": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UnresolveAnnotation": {
+      "summary": "Unresolve an annotation. Only the annotation creator can unresolve it.",
+      "params": {
+        "annotation_id": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "UpdateAnnotationContent": {
+      "summary": "Update annotation content.",
+      "params": {
+        "annotation_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "content": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateAnnotationVisibility": {
+      "summary": "Update annotation visibility.",
+      "params": {
+        "annotation_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "visibility": {
+          "type": "Visibility",
+          "description": ""
+        },
+        "visible_to_identities_json": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateAvatarState": {
+      "summary": "Update avatar position and rotation (delta compressed). Only fields that are Some will be updated. Sequence number is used to handle out-of-order updates.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateAvatarTransform": {
+      "summary": "Batch update avatar state for efficiency (position + rotation + velocity in one call).",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "position_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "position_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "position_z": {
+          "type": "f64",
+          "description": ""
+        },
+        "rotation_pitch": {
+          "type": "f32",
+          "description": ""
+        },
+        "rotation_yaw": {
+          "type": "f32",
+          "description": ""
+        },
+        "rotation_roll": {
+          "type": "f32",
+          "description": ""
+        },
+        "velocity_x": {
+          "type": "f32",
+          "description": ""
+        },
+        "velocity_y": {
+          "type": "f32",
+          "description": ""
+        },
+        "velocity_z": {
+          "type": "f32",
+          "description": ""
+        },
+        "sequence_number": {
+          "type": "u64",
+          "description": ""
+        }
+      }
+    },
+    "UpdateDisplayName": {
+      "summary": "Update display name.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "display_name": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateFocusedTwin": {
+      "summary": "Update focused twin.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "twin_id": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "twin_dtmi": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdatePresenceStatus": {
+      "summary": "Update presence status (online, away, busy, etc.).",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "status": {
+          "type": "PresenceStatus",
+          "description": ""
+        },
+        "status_message": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateSelectedTwins": {
+      "summary": "Update selected twins (multi-select).",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "selected_twin_ids_json": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateWebCursor": {
+      "summary": "Update cursor state with a typed position. `context` is a free-form string identifying the view: \"dashboard\", \"graph\", \"3d\", etc. `position` is a tagged enum carrying coordinates for the relevant coordinate space.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "view_context": {
+          "type": "String",
+          "description": ""
+        },
+        "position": {
+          "type": "CursorPosition",
+          "description": ""
+        },
+        "hovered_element_type": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "hovered_element_id": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateWebCursorHover": {
+      "summary": "[COMPAT] Update hovered element only (preserves current position).",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "element_type": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "element_id": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "UpdateWebCursorScreen": {
+      "summary": "[COMPAT] Update cursor screen position only. Maps to `CursorPosition::Relative2D { frame: \"viewport\", x, y }`.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "x": {
+          "type": "f32",
+          "description": ""
+        },
+        "y": {
+          "type": "f32",
+          "description": ""
+        }
+      }
+    },
+    "UpdateWebGraphView": {
+      "summary": "Update graph view state.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "center_x": {
+          "type": "f64",
+          "description": ""
+        },
+        "center_y": {
+          "type": "f64",
+          "description": ""
+        },
+        "zoom": {
+          "type": "f32",
+          "description": ""
+        }
+      }
+    },
+    "UpdateWebNavigation": {
+      "summary": "Update navigation state (tab and route). Creates player_focus if it doesn't exist (self-healing).",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "current_tab": {
+          "type": "String",
+          "description": ""
+        },
+        "current_route": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "UpdateWebTelemetryView": {
+      "summary": "Update telemetry view state.",
+      "params": {
+        "presence_id": {
+          "type": "u64",
+          "description": ""
+        },
+        "session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "viewed_streams_json": {
+          "type": "String",
+          "description": ""
+        },
+        "time_range_start": {
+          "type": "Option<Timestamp>",
+          "description": ""
+        },
+        "time_range_end": {
+          "type": "Option<Timestamp>",
+          "description": ""
+        }
+      }
+    }
+  }
+}

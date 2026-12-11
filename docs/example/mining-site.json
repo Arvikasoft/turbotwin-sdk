@@ -1,0 +1,251 @@
+{
+  "$systemConfig": {
+    "projectName": "Norrberg Copper Mine",
+    "projectType": "Open Pit Mine",
+    "country": "Sweden",
+    "city": "Gällivare",
+    "spatialReference": "WGS84",
+    "coordinateSystem": "EPSG:4326",
+    "elevationUnit": "meters",
+    "totalPits": "2",
+    "totalBuildings": "4",
+    "totalVehicles": "4"
+  },
+  "$projectConfig": {
+    "projectLocationMode": "Static",
+    "latitude": 67.1350,
+    "longitude": 20.6550,
+    "altitude": 420.0,
+    "useFirstTwinFallback": true
+  },
+  "digitalTwinsModels": [
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:BaseTwin;1",
+      "displayName": "Base Twin",
+      "contents": [
+        { "@type": "Property", "name": "displayName", "schema": "string" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Mine;1",
+      "displayName": "Mine",
+      "extends": "dtmi:com:turbotwin:example:BaseTwin;1",
+      "contents": [
+        { "@type": "Property", "name": "operator", "schema": "string" },
+        { "@type": "Relationship", "name": "hasPit", "target": "dtmi:com:turbotwin:example:Pit;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Pit;1",
+      "displayName": "Pit",
+      "extends": "dtmi:com:turbotwin:example:BaseTwin;1",
+      "contents": [
+        { "@type": "Property", "name": "pitNumber", "schema": "integer" },
+        { "@type": "Relationship", "name": "hasBuilding", "target": "dtmi:com:turbotwin:example:Building;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Building;1",
+      "displayName": "Building",
+      "extends": "dtmi:com:turbotwin:example:BaseTwin;1",
+      "contents": [
+        { "@type": "Property", "name": "buildingType", "schema": "string" },
+        { "@type": "Relationship", "name": "hasVehicle", "target": "dtmi:com:turbotwin:example:Vehicle;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:Vehicle;1",
+      "displayName": "Vehicle",
+      "extends": "dtmi:com:turbotwin:example:BaseTwin;1",
+      "contents": [
+        { "@type": "Property", "name": "fleetNumber", "schema": "string" },
+        { "@type": "Property", "name": "status", "schema": "string" },
+        { "@type": "Telemetry", "name": "speed", "schema": "double" },
+        { "@type": "Telemetry", "name": "fuelLevel", "schema": "double" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:HaulTruck;1",
+      "displayName": "Haul Truck",
+      "extends": "dtmi:com:turbotwin:example:Vehicle;1",
+      "contents": [
+        { "@type": "Property", "name": "payloadCapacity", "schema": "double" },
+        { "@type": "Telemetry", "name": "payload", "schema": "double" },
+        { "@type": "Relationship", "name": "haulsTo", "target": "dtmi:com:turbotwin:example:Building;1" }
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:com:turbotwin:example:MaintenanceTruck;1",
+      "displayName": "Maintenance Truck",
+      "extends": "dtmi:com:turbotwin:example:Vehicle;1",
+      "contents": [
+        { "@type": "Property", "name": "serviceType", "schema": "string" },
+        { "@type": "Telemetry", "name": "compressorPressure", "schema": "double" },
+        { "@type": "Relationship", "name": "stationedAt", "target": "dtmi:com:turbotwin:example:Building;1", "maxMultiplicity": 1 }
+      ]
+    }
+  ],
+  "digitalTwinsGraph": {
+    "digitalTwins": [
+      {
+        "$dtId": "norrberg-mine",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Mine;1" },
+        "displayName": "Norrberg Copper Mine",
+        "operator": "Norrberg Mining AB",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.1350, "longitude": 20.6550, "elevation": 420.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "pit-1",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Pit;1" },
+        "displayName": "North Pit",
+        "pitNumber": 1,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.1350, "longitude": 20.6550, "elevation": 420.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "pit-2",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Pit;1" },
+        "displayName": "South Pit",
+        "pitNumber": 2,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.1310, "longitude": 20.6620, "elevation": 435.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "building-101",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Building;1" },
+        "displayName": "North Truck Shop",
+        "buildingType": "workshop",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.13540, "longitude": 20.65420, "elevation": 420.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "building-102",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Building;1" },
+        "displayName": "North Fuel Bay",
+        "buildingType": "fuel station",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.13545, "longitude": 20.65520, "elevation": 420.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "building-201",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Building;1" },
+        "displayName": "South Truck Shop",
+        "buildingType": "workshop",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.13060, "longitude": 20.66120, "elevation": 435.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "building-202",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:Building;1" },
+        "displayName": "Primary Crusher",
+        "buildingType": "crusher",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.13055, "longitude": 20.66220, "elevation": 435.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "ht-101",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:HaulTruck;1" },
+        "displayName": "Haul Truck HT-101",
+        "fleetNumber": "HT-101",
+        "status": "in service",
+        "payloadCapacity": 220.0,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.135405, "longitude": 20.654205, "elevation": 420.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "mt-102",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:MaintenanceTruck;1" },
+        "displayName": "Maintenance Truck MT-102",
+        "fleetNumber": "MT-102",
+        "status": "refuelling",
+        "serviceType": "lube and fuel",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.135455, "longitude": 20.655205, "elevation": 420.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "ht-201",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:HaulTruck;1" },
+        "displayName": "Haul Truck HT-201",
+        "fleetNumber": "HT-201",
+        "status": "in maintenance",
+        "payloadCapacity": 240.0,
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.130605, "longitude": 20.661205, "elevation": 435.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      },
+      {
+        "$dtId": "mt-202",
+        "$metadata": { "$model": "dtmi:com:turbotwin:example:MaintenanceTruck;1" },
+        "displayName": "Maintenance Truck MT-202",
+        "fleetNumber": "MT-202",
+        "status": "standby",
+        "serviceType": "tyre service",
+        "$turboTwin": {
+          "locationMode": "Static",
+          "location": { "latitude": 67.130555, "longitude": 20.662205, "elevation": 435.0 },
+          "orientation": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 }
+        }
+      }
+    ],
+    "relationships": [
+      { "$sourceId": "norrberg-mine", "$targetId": "pit-1", "$relationshipName": "hasPit" },
+      { "$sourceId": "norrberg-mine", "$targetId": "pit-2", "$relationshipName": "hasPit" },
+      { "$sourceId": "pit-1", "$targetId": "building-101", "$relationshipName": "hasBuilding" },
+      { "$sourceId": "pit-1", "$targetId": "building-102", "$relationshipName": "hasBuilding" },
+      { "$sourceId": "pit-2", "$targetId": "building-201", "$relationshipName": "hasBuilding" },
+      { "$sourceId": "pit-2", "$targetId": "building-202", "$relationshipName": "hasBuilding" },
+      { "$sourceId": "building-101", "$targetId": "ht-101", "$relationshipName": "hasVehicle" },
+      { "$sourceId": "building-102", "$targetId": "mt-102", "$relationshipName": "hasVehicle" },
+      { "$sourceId": "building-201", "$targetId": "ht-201", "$relationshipName": "hasVehicle" },
+      { "$sourceId": "building-202", "$targetId": "mt-202", "$relationshipName": "hasVehicle" },
+      { "$sourceId": "ht-101", "$targetId": "building-202", "$relationshipName": "haulsTo" },
+      { "$sourceId": "ht-201", "$targetId": "building-202", "$relationshipName": "haulsTo" },
+      { "$sourceId": "mt-102", "$targetId": "building-101", "$relationshipName": "stationedAt" },
+      { "$sourceId": "mt-202", "$targetId": "building-201", "$relationshipName": "stationedAt" }
+    ]
+  }
+}

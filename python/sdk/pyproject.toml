@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "turbotwin"
+version = "0.14.0"
+description = "Runtime-dynamic Python client for TurboTwin over the SpacetimeDB HTTP API (no WebSocket, no codegen)."
+readme = "README.md"
+requires-python = ">=3.10"
+# Classic `{text = ...}` table form rather than a bare PEP 639 SPDX string:
+# `requires = ["hatchling"]` above has no version floor, and SPDX-string
+# `license = "Apache-2.0"` needs a hatchling new enough to emit Metadata 2.4 --
+# not worth gambling on for a first publish. The classifier below is the
+# belt-and-braces PyPI-search-facing declaration either form needs anyway.
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "TurboTwin" },
+]
+dependencies = [
+    "requests>=2.28",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+    "License :: OSI Approved :: Apache Software License",
+]
+
+[project.urls]
+# Repository: the SDK repo (this package is its python/sdk folder), public
+# from the release.
+# No Documentation link until the public docs host exists.
+Homepage = "https://www.turbotwin.cloud"
+Repository = "https://github.com/Arvikasoft/turbotwin-sdk"
+
+[project.optional-dependencies]
+pandas = [
+    "pandas>=1.5",
+]
+# BLAKE3 content hash for turbotwin.assets.upload_asset.
+assets = [
+    "blake3>=0.3",
+]
+
+[project.scripts]
+turbotwin = "turbotwin.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/turbotwin"]
+
+# Repo-only module, not shipped.
+[tool.hatch.build]
+exclude = ["src/turbotwin/smoke.py", "tests/test_smoke.py"]

@@ -1,0 +1,29 @@
+SpacetimeDB module crates
+Copyright 2025 Clockwork Labs, Inc
+
+This directory holds the crates of SpacetimeDB by Clockwork Labs, Inc.
+(https://github.com/clockworklabs/SpacetimeDB) that a TurboTwin Server
+Module needs to compile:
+  bindings, bindings-macro, bindings-sys, lib, primitives, query-builder, sats
+
+Each crate is licensed under the Apache License 2.0. The full text is in
+crates/<crate>/LICENSE. The SpacetimeDB server is not in this directory:
+these crates compile a module, they do not run a database.
+
+Arvika Software Services AB modified some of these crates for the
+TurboTwin platform:
+- bindings: temporal (point-in-time) reads from procedures
+  (src/temporal.rs), and the test helpers Table::delete, Table::clear and
+  TestAuth::without_jwt;
+- bindings-sys: two host calls for the temporal reads;
+- lib: the ReplayGrant type, read permission types (src/identity.rs) and
+  one error variant (src/environment.rs);
+- primitives: one error number, for a failed temporal query.
+bindings-macro, query-builder and sats are not modified.
+
+These modifications are licensed under the Apache License 2.0 too. The
+modified source is in this repository.
+
+The "test-utils" feature of the spacetimedb crate (crates/bindings) needs
+the crates spacetimedb-auth and spacetimedb-test-datastore, which are not
+in this subset. Build without that feature.

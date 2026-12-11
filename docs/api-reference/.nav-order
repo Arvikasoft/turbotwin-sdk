@@ -1,0 +1,8 @@
+# API Reference section ordering
+index.md
+twins-and-properties.md
+relationships.md
+telemetry.md
+graph.md
+metadata.md
+system.md

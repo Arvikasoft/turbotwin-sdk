@@ -1,0 +1,64 @@
+TurboTwin plugin for Unreal Engine
+Copyright 2025-2026 Arvika Software Services AB (Arvikasoft)
+
+This product includes third-party material, listed below with its licence.
+
+
+Material Icons (Content/Slate/Icons/)
+-------------------------------------
+Each SVG file there names its glyph in a comment on its first line. The glyphs
+are Google's Material Icons, Copyright Google LLC, licensed under the Apache
+License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The path data is
+taken from the @mui/icons-material package, Copyright (c) 2014 Call-Em-All,
+licensed under the MIT License:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+The two files marked "custom glyph" (action.snap.svg, view.cameraFreeLook.svg)
+are Arvikasoft's own work.
+
+
+Point cloud fade material (Content/Materials/M_PointCloudFade)
+---------------------------------------------------------------
+This material is derived from M_LidarPointCloud_Masked, a material of the
+LiDAR Point Cloud plugin of Unreal Engine, Copyright Epic Games, Inc.
+Arvika Software Services AB added a dither to it. It is Unreal Engine content
+under the Unreal Engine End User License Agreement and may be used only with
+Unreal Engine.
+
+
+SpacetimeDB Unreal SDK
+----------------------
+The plugin builds on the SpacetimeDB Unreal SDK by Clockwork Labs, Inc.
+(https://github.com/clockworklabs/SpacetimeDB, sdks/unreal), Copyright 2025
+Clockwork Labs, Inc, licensed under the Apache License 2.0.
+
+Arvika Software Services AB modified the SDK so that it builds with this
+plugin. The changes are build fixes only:
+- missing includes;
+- noexcept move constructors and destructors, defined where their types are
+  complete;
+- the field limit of the field expansion macros raised to 64;
+- a category on Blueprint-readable properties;
+- automation tests compiled only when automation tests are enabled.
+These modifications are licensed under the Apache License 2.0 too. The
+modified source ships with the SDK, next to its own LICENSE.txt and NOTICE.
+
+The generated module bindings in this plugin are produced by the SpacetimeDB
+code generator.

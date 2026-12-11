@@ -1,0 +1,11 @@
+This crate is provided by Arvika Software Services AB as part of the
+TurboTwin SDK and is licensed under the Apache License 2.0 (see the LICENSE
+file in this directory).
+
+It depends on the SpacetimeDB module crates in `rust/stdb/crates/`. Those
+are crates of SpacetimeDB by Clockwork Labs, Inc., licensed under the
+Apache License 2.0, with the changes that `rust/stdb/NOTICE` lists. The
+SpacetimeDB server is not in this SDK.
+
+`cargo build` finds those crates through the path dependency, so you need
+no other copy of SpacetimeDB.

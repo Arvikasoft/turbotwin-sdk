@@ -1,0 +1,16 @@
+[package]
+name = "shared-jwt-claims"
+version = "0.14.0"
+edition = "2021"
+description = "Single home for JWT claim extraction, issuer classification, and email-whitelist checks shared by TurboTwin SpacetimeDB modules"
+license = "Apache-2.0"
+
+[lib]
+# Regular library, not cdylib (this is shared code, not a SpacetimeDB module)
+
+[dependencies]
+# spacetimedb comes from the stdb/ subtree, which carries the temporal-access-tiers
+# procedure ABI + ReplayGrant — path dep so clean checkouts/CI resolve without the fork branch.
+spacetimedb = { path = "../stdb/crates/bindings" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

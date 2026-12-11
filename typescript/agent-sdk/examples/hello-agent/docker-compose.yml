@@ -1,0 +1,15 @@
+services:
+  hello-agent:
+    build:
+      context: .
+      # The SDK packages that package.json links with file: paths (see the Dockerfile).
+      additional_contexts:
+        agent-sdk: ../..
+        turbotwin-sdk: ../../../sdk
+        spacetimedb: ../../../spacetimedb-sdk
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    volumes:
+      - ./turbotwin-agent.json:/app/turbotwin-agent.json:ro

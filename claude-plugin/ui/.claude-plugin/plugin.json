@@ -1,0 +1,7 @@
+{
+  "name": "turbotwin",
+  "version": "0.0.0-dev",
+  "description": "TurboTwin status line, viewer band and target pane: the hooks module of the turbotwin plugin, loaded on its own by the TurboTwin source repo.",
+  "author": { "name": "Arvikasoft" },
+  "types": "./types/index.d.ts"
+}

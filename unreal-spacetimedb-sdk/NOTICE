@@ -1,0 +1,18 @@
+SpacetimeDB Unreal SDK
+Copyright 2025 Clockwork Labs, Inc
+
+This component is the SpacetimeDB Unreal SDK by Clockwork Labs, Inc.
+(https://github.com/clockworklabs/SpacetimeDB, sdks/unreal), licensed under
+the Apache License 2.0. The full text is in LICENSE.txt in this directory.
+
+Arvika Software Services AB modified this code so that it builds with the
+TurboTwin Unreal plugin. The changes are build fixes only:
+- missing includes;
+- noexcept move constructors and destructors, defined where their types
+  are complete;
+- the field limit of the field expansion macros raised to 64;
+- a category on Blueprint-readable properties;
+- automation tests compiled only when automation tests are enabled.
+
+These modifications are licensed under the Apache License 2.0 too. The
+modified source is in this repository.

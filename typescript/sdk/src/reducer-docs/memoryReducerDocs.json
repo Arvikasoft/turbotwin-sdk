@@ -1,0 +1,95 @@
+{
+  "_module": "Memory",
+  "_count": 7,
+  "reducers": {
+    "AddAdmin": {
+      "summary": "Add a module admin identity.",
+      "params": {
+        "new_admin": {
+          "type": "Identity",
+          "description": ""
+        }
+      }
+    },
+    "ClaimHandoffBundle": {
+      "summary": "Claim a bundle on resume (`/handoff <id>`): Pending → Claimed. Idempotent — re-running the skill on an already-claimed bundle succeeds. Only the human the bundle was created for (or a module admin) can claim.",
+      "params": {
+        "bundle_id": {
+          "type": "String",
+          "description": ""
+        }
+      }
+    },
+    "CloseHandoffBundle": {
+      "summary": "Gracefully close a bundle, optionally recording a one-line resolution. Callable by the recipient, the emitting agent, or a module admin. Idempotent — closing a closed bundle is a no-op.",
+      "params": {
+        "bundle_id": {
+          "type": "String",
+          "description": ""
+        },
+        "resolution": {
+          "type": "Option<String>",
+          "description": ""
+        }
+      }
+    },
+    "CreateHandoffBundle": {
+      "summary": "Agent-only: write a distilled handoff bundle for `created_by` (the human principal being escalated for). The caller supplies an unguessable `bundle_id` (UUID) so it can show the `/handoff <id>` resume line synchronously. Size-capped; payload contents are never logged.",
+      "params": {
+        "bundle_id": {
+          "type": "String",
+          "description": ""
+        },
+        "kind": {
+          "type": "String",
+          "description": ""
+        },
+        "summary": {
+          "type": "String",
+          "description": ""
+        },
+        "artifacts_json": {
+          "type": "String",
+          "description": ""
+        },
+        "source_session_id": {
+          "type": "Option<u64>",
+          "description": ""
+        },
+        "source_thread_id": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "target_org": {
+          "type": "String",
+          "description": ""
+        },
+        "target_project": {
+          "type": "Option<String>",
+          "description": ""
+        },
+        "created_by": {
+          "type": "Identity",
+          "description": ""
+        }
+      }
+    },
+    "Init": {
+      "summary": "Initialize the module once after the first deploy. Called by the platform. Not for application use.",
+      "params": {}
+    },
+    "RunHandoffGc": {
+      "summary": "Delete handoff bundles older than their time to live. Runs on a schedule inside the module. Not for application use.",
+      "params": {
+        "_schedule": {
+          "type": "HandoffGcSchedule",
+          "description": ""
+        }
+      }
+    },
+    "ScheduleNextHandoffGc": {
+      "summary": "Start the scheduled cleanup of expired handoff bundles. Idempotent.",
+      "params": {}
+    }
+  }
+}
