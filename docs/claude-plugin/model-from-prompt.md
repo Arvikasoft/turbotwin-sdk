@@ -1,55 +1,52 @@
 # Make a 3D Model from a Prompt in Claude Code
 
-With the TurboTwin plugin, Claude Code can make a simple 3D model from a description or a reference image, upload it to your project, link it to a twin and place the twin. You get a model in the 3D Viewer without a CAD file and without a modelling tool.
+Describe a tank, pump or building in Claude Code and preview it on your computer. When you're ready, Claude can upload the GLB to your project, link it to a twin and place it in the **3D Viewer**.
 
-This runs in Claude Code on your own machine. It is not a feature of the in-app assistant.
+Use the TurboTwin plugin for Claude Code for this workflow. The in-app assistant doesn't run the modelling tool.
 
 ## What you get
 
-A **placeholder model**: a clean solid model with the main parts, rough proportions and plain colours. Only the dimensions that you give are real; Claude estimates the rest. Typical subjects:
+Use these **placeholder models** to try a layout or give an empty twin a recognizable shape. Claude models the main parts in plain colours and estimates any dimensions you leave out. Good candidates include
 
 - tanks, silos, vessels and hoppers
 - pumps, valves, pipe spools and heat exchangers
 - platforms, stairs, racks, cabinets and enclosures
 - buildings as plain volumes
 
-It is not a copy of a real object, and it has no textures and no organic shapes. For real geometry, upload a BIM file (see [BIM and IFC](../guides/bim-ifc.md)) or a capture of the site (see [Reality Capture](../guides/reality-capture.md)).
+Expect simple solid shapes without textures. For measured geometry, use an existing [BIM or IFC file](../guides/bim-ifc.md) or a [site capture](../guides/reality-capture.md).
 
 ## What you need
 
-- The TurboTwin plugin, signed in, with a project selected. See [Claude Code Plugin Installation](installation.md).
-- Writer access to the project.
-- Node.js 18 or later, with `npx`.
+- [Install the TurboTwin plugin](installation.md) with Node.js 22 or later and `npx`.
+- For an upload, sign in, select your project and check that you have Writer access. You can preview a model locally before connecting to TurboTwin.
 
-Claude builds the model with [Sculta](https://github.com/wrong-nebula/sculta), an open-source modelling tool by a third party. Claude runs the npm package `sculta-3d` at the fixed version `0.4.6` with `npx` (`npx -y sculta-3d@0.4.6 ...`), as a separate program on your machine and with your user's rights. Claude Code asks before it runs the command, unless you allowed it. The first run downloads the package from the npm registry; after that it needs no network. Sculta is licensed under GPL-3.0-or-later. It is not part of TurboTwin and TurboTwin does not ship it.
+Claude runs [Sculta](https://github.com/wrong-nebula/sculta) as a separate program with your user permissions. It uses `npx -y sculta-3d@0.4.6`. Claude Code asks before running the command unless you've already allowed it. The first run downloads the package from npm. Once cached, Sculta can build and render locally.
+
+Sculta is a third-party tool licensed under GPL-3.0-or-later. TurboTwin doesn't distribute it.
 
 ## Ask for a model
 
-Say what you want, how large it is, and which twin gets it:
+Replace the two example IDs with a twin in your project and a nearby twin that already has a position.
 
+```text
+Model a vertical feed tank with a body 4 m high and 6 m across, on six
+legs, with one outlet nozzle on the east side. Show me a preview first.
+Wait for my approval before uploading. Then link it to feed-tank-01 and
+place it 8 m east of pump-01 if it doesn't already have a position.
 ```
-Model a vertical feed tank, 4 m high and 6 m across, on six legs, with one
-outlet nozzle on the east side. Link it to twin feed-tank-01 and put it
-8 m east of pump-01.
-```
 
-Claude then:
-
-1. writes a short model script and builds a GLB file and a preview picture from it
-2. checks that the parts touch, that nothing is below the ground and that the size is right, and corrects the script if not. After four failed tries Claude shows you the best picture and says what is still wrong
-3. checks the twin. A twin has one model link: if the twin already has a model that Claude did not generate, Claude tells you which asset the new model replaces and waits for your answer
-4. uploads the GLB as an asset of your project and links the asset to the twin
-5. places the twin, if it has no position yet
-
-At the end Claude gives you the asset id, the twin id, the paths of the preview pictures and the sizes that it chose itself. Open the **3D Viewer** of the project to see the model. If your viewer is already open, ask Claude to fly the camera to the twin.
+1. **Review the preview.** Claude builds a GLB from a short script and checks the dimensions, ground clearance and connections between parts. After four failed attempts it shows the best preview and explains what still needs work.
+2. **Confirm the target.** A twin has one visual asset link. Claude flags an existing asset it didn't generate and asks before replacing that link.
+3. **Approve the upload.** Claude uploads the GLB to your project, links it to the twin and sets the position if needed.
+4. **Open the 3D Viewer.** Search for the twin or ask Claude to fly your camera to it. Check the asset ID, twin ID, preview paths and estimated dimensions in Claude's reply.
 
 ### Give at least one real dimension
 
-Claude needs one real size in metres: a height, a length or a diameter. It scales the other parts from that. For details that you do not give (legs, nozzles, doors, rails) Claude takes typical sizes and lists them.
+Give a height, length or diameter in metres. Say “overall height” if the measurement includes the legs. Otherwise, Claude treats height as the height of the body and estimates details such as nozzles, doors and rails.
 
 ### Look before you upload
 
-To see the model first, say so ("show me the picture first, do not upload yet"). Claude builds the model and shows the pictures. Nothing goes to your project until you ask.
+For a local preview only, ask “Show the tank from the front and back. Save the script and pictures locally. Don't upload anything.” You can supply a twin ID and location later.
 
 ### Use a reference image
 
@@ -63,19 +60,19 @@ Claude models what the picture shows: the parts, their proportions and their col
 
 ### Say where the twin goes
 
-A twin's place is geographic: a latitude, a longitude and an elevation. You can give those values, or you can name a twin that is already placed and an offset in metres ("8 m east of pump-01"). Claude then computes the position.
-
-A twin that has no position is not shown in a project that has a location. A twin that is already placed keeps its place, unless you ask Claude to move it.
+Give a latitude, longitude and elevation, or name a nearby twin and an offset in metres. In a geolocated project, a linked model can remain invisible until its twin has a position. Claude keeps existing positions unless you ask it to move the twin.
 
 ## Change the model
 
-Ask for the change ("make the tank 1 m higher", "add a ladder on the north side"). Claude edits the script and publishes a new version of the same asset. The twin keeps its link. In a later conversation Claude writes the script again, so other details of the model can change too.
+Ask for a specific edit, such as “Raise the tank body by 1 m and add a ladder on the north side.” Claude edits the script and uploads a new version of the same asset. The twin keeps its link. Save the original script if you want to reproduce the model in a later conversation. Rebuilding it from a description may change other details.
 
-To turn the model, ask for a new heading ("turn it to face west"). The heading belongs to the twin, not to the model.
+To turn the tank, ask Claude to change the twin's heading, for example “Turn feed-tank-01 to face west.”
 
 ## Remove the model
 
-Ask Claude to remove it. Claude shows you the asset that it is about to delete and waits for your answer. Then it unlinks the twin and deletes the asset. Claude deletes only a model that it generated. A deleted asset cannot be restored.
+To keep the file, ask Claude to **unlink** the asset from the twin. To delete a generated model, ask Claude to show the asset ID and name before deleting it. An explicit deletion request can skip a separate confirmation.
+
+**Deletion is permanent.** The workflow only deletes assets marked `(generated)`. It unlinks other assets.
 
 ## Limits
 

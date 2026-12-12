@@ -55,7 +55,7 @@ void UTwinFunctionLibrary::ExtractTwinFromJSON(TSharedPtr<FJsonObject>& Object, 
         StringVal = "$dtId";
         TwinRef.TwinId = Object->GetStringField(*StringVal);
 
-        // TODO: FileTree system removed - need to get model from STDB cache instead
+        // TODO: FileTree system removed - need to get model from Spacetime cache instead
         // UFileTreeSubsystem* FileTreeSubsystem = GEngine->GetEngineSubsystem<UFileTreeSubsystem>();
         // if (FileTreeSubsystem != nullptr) {
         //     FDTDLModel Model;
@@ -357,7 +357,7 @@ void UTwinFunctionLibrary::LoadProperty(const TSharedPtr<FJsonObject> Object, FD
 
 void UTwinFunctionLibrary::LoadTwinComponentsByModel(TSharedPtr<FJsonObject>& Object, FDTDLTwin& TwinRef)
 {
-    // TODO: FileTree system removed - need to get models from STDB cache instead
+    // TODO: FileTree system removed - need to get models from Spacetime cache instead
     // EDataSource DataSource = ExtractDataSourceFromFilePath(TwinRef.FilePath);
     // UFileTreeSubsystem* FileTreeSubsystem = GEngine->GetEngineSubsystem<UFileTreeSubsystem>();
     // if (FileTreeSubsystem == nullptr) {
@@ -498,7 +498,7 @@ void UTwinFunctionLibrary::SetCoordinatesToDTDLTwin(FDTDLTwin& TwinRef, const FV
 
 bool UTwinFunctionLibrary::CheckTwinIdAvailable(FString TwinId)
 {
-    // TODO: FileTree system removed - need to implement using STDB cache
+    // TODO: FileTree system removed - need to implement using Spacetime cache
     // UFileTreeSubsystem* FileTreeSubsystem = nullptr;
     // if (GEngine)
     // {
@@ -569,14 +569,14 @@ void UTwinFunctionLibrary::AddParamToGeoLocationProperty(FDTDLTwin& TwinRef, con
 
 void UTwinFunctionLibrary::DuplicateTwin(const FString& SourceTwinId, FDTDLTwin& TargetTwinRef, ADigitalTwinManager* DTManagerRef)
 {
-    // Get source twin from STDB
+    // Get source twin from Spacetime
     FTTcDigitalTwinType SourceTwin = DTManagerRef->UpdateTwinByRef(SourceTwinId);
 
-    // Copy minimal data - Properties/Relationships come from STDB directly when needed
+    // Copy minimal data - Properties/Relationships come from Spacetime directly when needed
     TargetTwinRef.TwinId = SourceTwin.TwinId;
     TargetTwinRef.ModelId = SourceTwin.Dtmi;
 
-    // Clear legacy collections - data is in STDB, not in struct
+    // Clear legacy collections - data is in Spacetime, not in struct
     TargetTwinRef.Properties.Empty();
     TargetTwinRef.ExProperties.Empty();
     TargetTwinRef.IncomingRelationships.Empty();

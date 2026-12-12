@@ -7,6 +7,8 @@ description: Manage telemetry streams and send or view readings
 
 Create telemetry streams, send readings, and view telemetry data.
 
+A project may have no telemetry database: a new project has only Core. If telemetry tools fail with no telemetry connection, an org admin deploys Telemetry first (web console: Projects → ⋮ → Deploy Modules).
+
 ## Steps
 
 1. **Ask what the user wants to do:**

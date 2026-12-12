@@ -754,7 +754,7 @@ struct TURBOTWINCOMMON_API FSTDBTypeHolder
 };
 
 /**
- * Groups twins by their DTMI (model ID) using native STDB types.
+ * Groups twins by their DTMI (model ID) using native Spacetime types.
  * Replaces FDTDLTwinGroup for the STDB-only architecture.
  */
 USTRUCT(BlueprintType)
@@ -766,7 +766,7 @@ struct TURBOTWINCOMMON_API FTwinGroup
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TwinGroup")
 	FString Dtmi;
 
-	/** List of twins in this group, using native STDB types */
+	/** List of twins in this group, using native Spacetime types */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TwinGroup")
 	TArray<FTTcDigitalTwinType> Twins;
 

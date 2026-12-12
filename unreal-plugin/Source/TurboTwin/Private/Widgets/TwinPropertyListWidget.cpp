@@ -65,7 +65,7 @@
 #include "Widgets/Input/SNumericEntryBox.h"
 #include "Widgets/Views/SListView.h"
 
-// STDB integration for property updates
+// Spacetime integration for property updates
 #include "STDBFunctionLibrary.h"
 #include "STDBSubscriptionManager.h"
 #include "STDBConnectionManager.h"
@@ -683,7 +683,7 @@ TSharedRef<SWidget> UTwinPropertyListWidget::RebuildWidget()
  */
 void UTwinPropertyListWidget::ReleaseSlateResources(bool bReleaseChildren)
 {
-	// Unsubscribe from STDB property updates before releasing resources
+	// Unsubscribe from Spacetime property updates before releasing resources
 	UnsubscribeFromPropertyUpdates();
 
 	Super::ReleaseSlateResources(bReleaseChildren);
@@ -1503,7 +1503,7 @@ void UTwinPropertyListWidget::PopulatePropertiesInUi(const FSTDBTypeHolder& InPr
 		_ListView->RequestListRefresh();
 	}
 
-	// Subscribe to STDB property updates for real-time sync
+	// Subscribe to Spacetime property updates for real-time sync
 	// Only subscribes if TwinId is set (existing twin)
 	UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget::PopulatePropertiesInUi() end - TwinId='%s', calling SubscribeToPropertyUpdates if not empty"), *TwinId);
 	if (!TwinId.IsEmpty())
@@ -1518,17 +1518,17 @@ void UTwinPropertyListWidget::PopulatePropertiesInUi(const FSTDBTypeHolder& InPr
 
 /**
  * Handles property value commits from child widgets.
- * Sends the update to STDB and broadcasts OnPropertyCommitted delegate.
+ * Sends the update to Spacetime and broadcasts OnPropertyCommitted delegate.
  */
 void UTwinPropertyListWidget::HandleChildPropertyCommitted(const FString& PropertyName, ETTcPrimitiveSchemaTypeType Type, const FString& StringValue)
 {
 	UE_LOG(LogTemp, Warning, TEXT(">>> HandleChildPropertyCommitted CALLED - Property='%s', Type=%d, Value='%s', TwinId='%s', ConnectionName='%s', bIsNewTwin=%s"),
 		*PropertyName, static_cast<int32>(Type), *StringValue, *TwinId, *ConnectionName, bIsNewTwin ? TEXT("true") : TEXT("false"));
 
-	// Skip STDB update for new twins (they don't exist in database yet)
+	// Skip Spacetime update for new twins (they don't exist in database yet)
 	if (bIsNewTwin)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping property commit for new twin (not in STDB yet) - Property: '%s'"), *PropertyName);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping property commit for new twin (not in Spacetime yet) - Property: '%s'"), *PropertyName);
 		OnPropertyCommitted.Broadcast(PropertyName, Type, StringValue);
 		return;
 	}
@@ -1541,7 +1541,7 @@ void UTwinPropertyListWidget::HandleChildPropertyCommitted(const FString& Proper
 
 	bool bSuccess = false;
 
-	// Call appropriate STDB reducer based on property type
+	// Call appropriate Spacetime reducer based on property type
 	switch (Type)
 	{
 	case ETTcPrimitiveSchemaTypeType::String:
@@ -1595,7 +1595,7 @@ void UTwinPropertyListWidget::HandleChildPropertyCommitted(const FString& Proper
 		bSuccess = USTDBFunctionLibrary::UpdateTwinPropertyUuid(TwinId, PropertyName, StringValue, ConnectionName);
 		break;
 
-	// For types without direct STDB functions, log and skip for now
+	// For types without direct Spacetime functions, log and skip for now
 	case ETTcPrimitiveSchemaTypeType::Long:
 	case ETTcPrimitiveSchemaTypeType::Short:
 	case ETTcPrimitiveSchemaTypeType::UnsignedInteger:
@@ -1603,7 +1603,7 @@ void UTwinPropertyListWidget::HandleChildPropertyCommitted(const FString& Proper
 	case ETTcPrimitiveSchemaTypeType::UnsignedShort:
 	case ETTcPrimitiveSchemaTypeType::UnsignedByte:
 	case ETTcPrimitiveSchemaTypeType::Decimal:
-		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Property type '%d' not yet supported for STDB update. Property: '%s', Value: '%s'"),
+		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Property type '%d' not yet supported for Spacetime update. Property: '%s', Value: '%s'"),
 			static_cast<int32>(Type), *PropertyName, *StringValue);
 		break;
 
@@ -1615,23 +1615,23 @@ void UTwinPropertyListWidget::HandleChildPropertyCommitted(const FString& Proper
 
 	if (bSuccess)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Property '%s' updated in STDB for twin '%s'. Value: '%s'"), *PropertyName, *TwinId, *StringValue);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Property '%s' updated in Spacetime for twin '%s'. Value: '%s'"), *PropertyName, *TwinId, *StringValue);
 	}
 
-	// Broadcast delegate regardless of STDB success (for UI feedback)
+	// Broadcast delegate regardless of Spacetime success (for UI feedback)
 	OnPropertyCommitted.Broadcast(PropertyName, Type, StringValue);
 }
 
 /**
  * Handles map entry commits from map widgets.
- * Sends the complete map data update to STDB.
+ * Sends the complete map data update to Spacetime.
  */
 void UTwinPropertyListWidget::HandleChildMapCommitted(const FString& PropertyName, const FTTcMapValueType& MapData)
 {
-	// Skip STDB update for new twins (they don't exist in database yet)
+	// Skip Spacetime update for new twins (they don't exist in database yet)
 	if (bIsNewTwin)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping map property commit for new twin (not in STDB yet) - Property: '%s'"), *PropertyName);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping map property commit for new twin (not in Spacetime yet) - Property: '%s'"), *PropertyName);
 		return;
 	}
 
@@ -1641,29 +1641,29 @@ void UTwinPropertyListWidget::HandleChildMapCommitted(const FString& PropertyNam
 		return;
 	}
 
-	// Update the complex property in STDB
+	// Update the complex property in Spacetime
 	bool bSuccess = USTDBFunctionLibrary::UpdateTwinPropertyMap(TwinId, PropertyName, MapData, ConnectionName);
 
 	if (bSuccess)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Map property '%s' updated in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Map property '%s' updated in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update map property '%s' in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update map property '%s' in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 }
 
 /**
  * Handles array entry commits from array widgets.
- * Sends the complete array data update to STDB.
+ * Sends the complete array data update to Spacetime.
  */
 void UTwinPropertyListWidget::HandleChildArrayCommitted(const FString& PropertyName, const FTTcArrayValueType& ArrayData)
 {
-	// Skip STDB update for new twins (they don't exist in database yet)
+	// Skip Spacetime update for new twins (they don't exist in database yet)
 	if (bIsNewTwin)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping array property commit for new twin (not in STDB yet) - Property: '%s'"), *PropertyName);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping array property commit for new twin (not in Spacetime yet) - Property: '%s'"), *PropertyName);
 		return;
 	}
 
@@ -1673,29 +1673,29 @@ void UTwinPropertyListWidget::HandleChildArrayCommitted(const FString& PropertyN
 		return;
 	}
 
-	// Update the complex property in STDB
+	// Update the complex property in Spacetime
 	bool bSuccess = USTDBFunctionLibrary::UpdateTwinPropertyArray(TwinId, PropertyName, ArrayData, ConnectionName);
 
 	if (bSuccess)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Array property '%s' updated in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Array property '%s' updated in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update array property '%s' in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update array property '%s' in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 }
 
 /**
  * Handles enum selection changes from dropdown widgets.
- * Sends the selected enum value to STDB.
+ * Sends the selected enum value to Spacetime.
  */
 void UTwinPropertyListWidget::HandleChildEnumSelectionChanged(const FString& PropertyName, const FString& SelectedValue)
 {
-	// Skip STDB update for new twins (they don't exist in database yet)
+	// Skip Spacetime update for new twins (they don't exist in database yet)
 	if (bIsNewTwin)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping enum property commit for new twin (not in STDB yet) - Property: '%s'"), *PropertyName);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping enum property commit for new twin (not in Spacetime yet) - Property: '%s'"), *PropertyName);
 		return;
 	}
 
@@ -1712,16 +1712,16 @@ void UTwinPropertyListWidget::HandleChildEnumSelectionChanged(const FString& Pro
 	StringEnumValue.Value = SelectedValue;
 	FTTcEnumValueType EnumValue = FTTcEnumValueType::String(StringEnumValue);
 
-	// Update the complex property in STDB
+	// Update the complex property in Spacetime
 	bool bSuccess = USTDBFunctionLibrary::UpdateTwinPropertyEnum(TwinId, PropertyName, EnumValue, ConnectionName);
 
 	if (bSuccess)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Enum property '%s' updated to '%s' in STDB for twin '%s'"), *PropertyName, *SelectedValue, *TwinId);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Enum property '%s' updated to '%s' in Spacetime for twin '%s'"), *PropertyName, *SelectedValue, *TwinId);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update enum property '%s' in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update enum property '%s' in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 }
 
@@ -1731,10 +1731,10 @@ void UTwinPropertyListWidget::HandleChildEnumSelectionChanged(const FString& Pro
  */
 void UTwinPropertyListWidget::HandleChildEnumCommitted(const FString& PropertyName, const TArray<FTTcEnumValueType>& EnumData)
 {
-	// Skip STDB update for new twins (they don't exist in database yet)
+	// Skip Spacetime update for new twins (they don't exist in database yet)
 	if (bIsNewTwin)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping enum property commit for new twin (not in STDB yet) - Property: '%s'"), *PropertyName);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Skipping enum property commit for new twin (not in Spacetime yet) - Property: '%s'"), *PropertyName);
 		return;
 	}
 
@@ -1753,20 +1753,20 @@ void UTwinPropertyListWidget::HandleChildEnumCommitted(const FString& PropertyNa
 	// Use the first enum entry as the selected value
 	const FTTcEnumValueType& SelectedValue = EnumData[0];
 
-	// Update the complex property in STDB
+	// Update the complex property in Spacetime
 	bool bSuccess = USTDBFunctionLibrary::UpdateTwinPropertyEnum(TwinId, PropertyName, SelectedValue, ConnectionName);
 
 	if (bSuccess)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Enum property '%s' updated in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Enum property '%s' updated in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update enum property '%s' in STDB for twin '%s'"), *PropertyName, *TwinId);
+		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to update enum property '%s' in Spacetime for twin '%s'"), *PropertyName, *TwinId);
 	}
 }
 
-// ====== STDB Property Table Subscription ======
+// ====== Spacetime Property Table Subscription ======
 
 void UTwinPropertyListWidget::SubscribeToPropertyUpdates()
 {
@@ -1929,8 +1929,8 @@ void UTwinPropertyListWidget::SubscribeToPropertyUpdates()
 		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: ComplexProperty table not available for subscription"));
 	}
 
-	// Create STDB subscription query for complex_property table
-	// This ensures the STDB client receives updates for this twin's complex properties
+	// Create Spacetime subscription query for complex_property table
+	// This ensures the Spacetime client receives updates for this twin's complex properties
 	TArray<FString> SubscriptionQueries;
 	SubscriptionQueries.Add(FString::Printf(TEXT("SELECT * FROM complex_property WHERE twin_id = '%s'"), *TwinId));
 
@@ -1942,11 +1942,11 @@ void UTwinPropertyListWidget::SubscribeToPropertyUpdates()
 		->Subscribe(SubscriptionQueries);
 	if (ComplexPropertySubscriptionHandle)
 	{
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Created STDB subscription for complex_property WHERE twin_id='%s'"), *TwinId);
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Created Spacetime subscription for complex_property WHERE twin_id='%s'"), *TwinId);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to create STDB subscription for complex_property"));
+		UE_LOG(LogTemp, Warning, TEXT("TwinPropertyListWidget: Failed to create Spacetime subscription for complex_property"));
 	}
 
 	bSubscribedToPropertyUpdates = true;
@@ -2079,7 +2079,7 @@ void UTwinPropertyListWidget::UnsubscribeFromPropertyUpdates()
 		}
 	}
 
-	// Unsubscribe from STDB complex_property subscription
+	// Unsubscribe from Spacetime complex_property subscription
 	if (ComplexPropertySubscriptionHandle)
 	{
 		// The handle keeps a raw pointer to the connection it was made on: only
@@ -2089,7 +2089,7 @@ void UTwinPropertyListWidget::UnsubscribeFromPropertyUpdates()
 			ComplexPropertySubscriptionHandle->Unsubscribe();
 		}
 		ComplexPropertySubscriptionHandle = nullptr;
-		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Unsubscribed from STDB complex_property subscription"));
+		UE_LOG(LogTemp, Log, TEXT("TwinPropertyListWidget: Unsubscribed from Spacetime complex_property subscription"));
 	}
 
 	bSubscribedToPropertyUpdates = false;

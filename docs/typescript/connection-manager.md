@@ -1,20 +1,20 @@
 # ConnectionManager
 
-The `ConnectionManager` class handles all SpacetimeDB WebSocket connections with automatic reconnection using exponential backoff. It is config-injectable and does not read environment variables.
+Use `ConnectionManager` when you need live updates or want to keep several databases connected. It opens a WebSocket for each configured module and restores subscriptions after a disconnect.
 
 ## Overview
 
-TurboTwin uses multiple SpacetimeDB modules (databases), each handling a different domain: core digital twins, telemetry, agent memory, multiplayer presence, and more. The ConnectionManager creates and maintains typed connections to all of these modules simultaneously.
+Start with the modules you need. A dashboard might read twins from Core and values from Telemetry. An agent can also connect to memory and multiplayer. See the [read-only example](getting-started.md#quick-start) to connect to Core alone.
 
 ```typescript
-import { ConnectionManager, SdkConfig } from '@turbotwin/sdk';
+import { ConnectionManager, type SdkConfig } from '@turbotwin/sdk';
 
 const config: SdkConfig = {
   stdbUri: 'wss://your-instance.turbotwin.cloud',
-  stdbToken: 'your-auth-token',
+  stdbToken: sessionToken,
   stdbCoreModule: 'myorg-myproject-core',
-  stdbTelemetryModule: 'myorg-myproject-telemetry',
-  stdbMemoryModule: 'myorg-agents',
+  stdbTelemetryModule: '', // 'myorg-myproject-telemetry' once the project has Telemetry
+  stdbMemoryModule: '', // 'myorg-agents' for agent memory
   stdbMultiplayerModule: 'myorg-mp',
 };
 
@@ -24,9 +24,13 @@ const connections = await manager.connect();
 
 ## SdkConfig
 
-The `SdkConfig` interface defines all connection parameters. See the [Getting Started](getting-started.md) guide for the full field reference.
+Pass your server URL, token and database names in [SdkConfig](getting-started.md#sdkconfig-reference). Your app supplies these values. The SDK reads no environment variables.
 
-**Required modules** (always connected):
+**Built-in modules**
+
+The four module name fields are required in `SdkConfig`. An empty string skips that connection. For a Core-only project, supply the Core database name and set `stdbTelemetryModule`, `stdbMemoryModule` and `stdbMultiplayerModule` to `''`.
+
+Built-in and optional describe the `SdkConfig` fields, not what your project has. A new project has only Core. Org, Asset, Multiplayer and Memory exist in every organization.
 
 | Module | Config Field | Purpose |
 |--------|-------------|---------|
@@ -35,7 +39,7 @@ The `SdkConfig` interface defines all connection parameters. See the [Getting St
 | Memory | `stdbMemoryModule` | Agent memory and handoff bundles |
 | Multiplayer | `stdbMultiplayerModule` | Presence, cursors, collaboration, chat |
 
-**Optional modules** (connected only if configured):
+**Optional modules**
 
 | Module | Config Field | Purpose |
 |--------|-------------|---------|
@@ -48,15 +52,9 @@ The `SdkConfig` interface defines all connection parameters. See the [Getting St
 
 ### Choosing the subscribed tables
 
-By default each module subscribes every table of its generated bindings (less a few
-heavy or late-added ones). Each module has a key that replaces that list:
-`stdbCoreTables`, `stdbTelemetryTables`, `stdbMemoryTables`, `stdbMultiplayerTables`,
-`stdbOrgTables`, `stdbSimulatorTables`, `stdbConnectorTables`, `stdbLauncherTables`,
-`stdbAssetTables` and `stdbBugReportTables`. `[]` subscribes nothing, which is right
-for a module you only call reducers on. A module whose key you leave out keeps the full
-default list.
+Leave a module's table list out to accept its defaults. The default covers the generated tables except a few large or newer tables. To limit what you download, pass only the server table names you need. Use `{ table, where }` to filter rows or `[]` for a connection that only calls reducers.
 
-An entry is a table name, or `{ table, where }` for only some of its rows:
+For example, subscribe to your own presence and skip asset rows. Supply `stdbAssetModule` in `config` if you want to call asset reducers.
 
 ```typescript
 const manager = new ConnectionManager({
@@ -66,49 +64,41 @@ const manager = new ConnectionManager({
 });
 ```
 
-That entry subscribes `SELECT * FROM presence_state WHERE user_identity = :sender`.
-Both forms wait in `connect()` (except `edit_journal` and views, which subscribe in a
-batch of their own and do not hold it) and are subscribed again after a reconnect.
+The multiplayer subscription runs `SELECT * FROM presence_state WHERE user_identity = :sender`. Each table list replaces the defaults for that module.
 
-To subscribe a table only while you read it, use `onDemandTables((module) => connections[module])`:
-`await tables.ensure({ core: ['digital_twin'] })` subscribes each table once, shared
-by concurrent calls, and ends it 5 minutes after the last call. It answers per table
-with `ready`, `timeout` or `error`, so a refused view fails only itself. Read the cache
-only after `ready`: after `timeout` or `error` an empty table does not mean "no rows".
+| Scope | Table list settings |
+|---|---|
+| Built-in | `stdbCoreTables`, `stdbTelemetryTables`, `stdbMemoryTables`, `stdbMultiplayerTables` |
+| Optional | `stdbOrgTables`, `stdbSimulatorTables`, `stdbConnectorTables`, `stdbLauncherTables`, `stdbAssetTables`, `stdbBugReportTables` |
+
+For occasional reads, create one helper with `onDemandTables((module) => connections[module])`. Concurrent requests share a subscription. It expires five minutes after the last request.
+
+```typescript
+import { onDemandTables } from '@turbotwin/sdk';
+
+const tables = onDemandTables((module) => connections[module]);
+const [twins] = await tables.ensure({ core: ['digital_twin'] });
+if (twins.result === 'ready') {
+  console.log(connections.core.db.digitalTwin.count());
+} else {
+  console.warn(twins.result);
+}
+```
+
+Check the result for each table. After `timeout` or `error`, an empty cache tells you nothing about how many rows are on the server.
 
 ## Connection Lifecycle
 
 ### Connecting
 
-`connect()` establishes WebSocket connections to all configured modules in parallel. Each module connection:
+Call `connect()` once after configuring your modules. The manager authenticates each connection in parallel and requests the selected tables. It waits for the main subscription batch. Views and `edit_journal` subscribe separately and can still be loading when the call returns.
 
-1. Builds a typed `DbConnection` using the SpacetimeDB builder pattern
-2. Authenticates with the provided token
-3. Subscribes **per table**, one `SELECT * FROM <table>` derived from the module's
-   generated bindings
-4. Waits for subscriptions to be applied before resolving
+!!! note "Check the subscription before using the cache"
+    The manager requests specific tables to avoid downloading unknown data. Bindings can still be out of date. One missing table can cause the server to reject a whole batch. Check `subscriptionError` even when the socket is open.
 
-!!! warning "ConnectionManager never issues `SELECT * FROM *`"
-    A blanket subscription streams you rows for tables your pinned bindings don't
-    know (a warning per row) and BSATN-misaligned rows for known tables that gained
-    a column (a **fatal** `RangeError`). Deriving the query list per table from your
-    bindings makes that impossible.
+Each module has a 30-second connection timeout. A login refusal or early socket close can fail an attempt sooner. After the attempts settle, `connect()` rejects if any failed. Inspect `manager.getStatus()[name].connectionError` for a reason.
 
-    An **absent or empty** table list therefore means *subscribe to nothing* — not
-    *subscribe to everything*. That is the correct configuration for a module you
-    only call reducers on (reducer calls need no subscription), and it is the one
-    setup that no future schema change can break.
-
-```typescript
-const connections = await manager.connect();
-// All modules are now connected and subscribed
-```
-
-The method has a 30-second timeout per module. If a module fails to connect within that window, the promise rejects. If the module refuses the login, or the socket closes before the connection is ready, the promise rejects at once. When the module gave a reason, the error message and `getStatus()[name].connectionError` contain it (for example `myorg-agents refused this login: ...`).
-
-A module that fails its first connect still retries with backoff. After a rejected `connect()`, `getConnections()` returns the connections object: a failed module is absent until a retry connects it, and then `onReconnect` fires for it. You can call `connect()` again: it starts a new attempt for each module that is not connected, and replaces the retry that is pending. It does not start a second retry chain.
-
-Each connection uses `config.stdbToken` for its first connect (`withToken`) and reads it again for each reconnect (`withTokenProvider`). The first connect is therefore authenticated also with the upstream `spacetimedb` npm package, which asks a token provider only after one connect succeeded.
+After a rejection, `getConnections()` exposes any successful connections. Failed modules continue retrying unless they report a fatal error. A successful retry updates the connection object and triggers `onReconnect`. Call `connect()` again to retry disconnected modules now, replacing any pending retries.
 
 ### Checking Status
 
@@ -117,6 +107,7 @@ Each connection uses `config.stdbToken` for its first connect (`withToken`) and 
 if (manager.isFullyConnected()) {
   console.log('All modules online');
 }
+// A skipped built-in counts as not connected, so a Core-only setup reports false here.
 
 // Check individual modules
 if (manager.isModuleConnected('core')) {
@@ -132,6 +123,14 @@ const status = manager.getStatus();
 // }
 ```
 
+| Status field | What to check |
+|---|---|
+| `connectionError` | Check the database name, token and organization when a connection fails. |
+| `subscriptionError` | Verify the requested table names and permissions before relying on cached rows. |
+| `viewErrors` | Check which views the server refused because the database ran out of Credits. |
+| `schemaDrift` | Compare the generated bindings with the deployed schema. |
+| `fatalError` | The manager has stopped retrying this module. Resolve the cause before reconnecting. |
+
 ### Disconnecting
 
 ```typescript
@@ -141,7 +140,7 @@ manager.disconnect();
 
 ## Auto-Reconnect
 
-When a module disconnects unexpectedly, the ConnectionManager automatically schedules reconnection attempts with exponential backoff:
+After an unexpected disconnect, the manager schedules retries with exponential backoff.
 
 | Parameter | Value |
 |-----------|-------|
@@ -149,16 +148,18 @@ When a module disconnects unexpectedly, the ConnectionManager automatically sche
 | Maximum backoff | 30 minutes |
 | Backoff multiplier | 2x |
 
-An automatic reconnect resets the backoff to 1 second only after the connection stayed up for 30 seconds. A connection that closes sooner counts as a failed attempt. `connect()`, `manualReconnect()`, `manualReconnectAll()` and `switchModules()` reset the backoff to 1 second at once, and so does `updateToken()` for a module that is down.
+A connection must stay open for 30 seconds to reset the backoff. A shorter connection counts as another failed attempt. When the database itself reports HTTP 503 during startup, the manager can retry at shorter intervals of 2.5–5 seconds for up to 12 attempts before returning to exponential backoff.
+
+`connect()`, `manualReconnect()`, `manualReconnectAll()` and `switchModules()` reset the delay immediately for the affected connections. So does `updateToken()` for a disconnected module.
 
 ### Reconnect Notifications
 
-Register a callback to be notified when a module gets a new connection: after an automatic reconnect, `manualReconnect()`, `manualReconnectAll()`, `switchModules()`, or `updateToken()` for a module that was down. The old connection is closed, so attach your table listeners to the new one (`manager.getConnections()[moduleName]`):
+When a connection is replaced, attach your table listeners to the new connection. This applies to automatic retries, manual reconnects, module switches and token updates that bring a module back online.
 
 ```typescript
 manager.onReconnect((moduleName) => {
   console.log(`Module ${moduleName} reconnected`);
-  // Re-initialize any state that depends on this module
+  // Read the new connection from manager.getConnections()?.[moduleName].
 });
 ```
 
@@ -190,21 +191,22 @@ The server checks a token only when a connection opens, so an open connection ke
 
 ## SpacetimeConnections Interface
 
-The `connect()` method returns a `SpacetimeConnections` object with typed accessors for each module:
+The types include all four built-in keys, even when a connection is skipped. Check `manager.isModuleConnected('core')` before using Core and make the same check for any other module you use.
 
 ```typescript
 interface SpacetimeConnections {
-  // Required modules (always present)
+  // Built-in keys. A skipped module has no usable connection.
   core: CoreDbConnection;
   telemetry: TelemetryDbConnection;
   memory: MemoryDbConnection;
   multiplayer: MultiplayerDbConnection;
-  // Optional modules (present only if configured)
+  // Optional modules (present only once connected)
   org?: any;
   simulator?: any;
   connector?: any;
   launcher?: any;
   asset?: any;
+  bugReport?: any;
   // Externally-registered customer modules (see "External / Customer Modules")
   [externalModule: string]: any;
 }
@@ -212,52 +214,49 @@ interface SpacetimeConnections {
 
 ### Accessing Module Databases
 
-Each connection exposes a typed `db` accessor for reading table data, and a `reducers` accessor for calling write operations:
+Use `db` to read subscribed rows and `reducers` to write. The following example assumes both modules are connected and that the sensor model exists.
 
 ```typescript
 // Read from the core module
-const twins = Array.from(connections.core.db.digital_twin.iter());
-const properties = Array.from(connections.core.db.twin_property.iter());
+const twins = Array.from(connections.core.db.digitalTwin.iter());
+const properties = Array.from(connections.core.db.twinProperty.iter());
 
 // Read from the telemetry module
-const readings = Array.from(connections.telemetry.db.primitive_telemetry_double.iter());
+const readings = Array.from(connections.telemetry.db.primitiveTelemetryDouble.iter());
 
 // Call a reducer
-connections.core.reducers.addTwin({
-  twinId: 'sensor-001',
-  dtmi: 'dtmi:com:example:Sensor;1',
+await connections.core.reducers.addTwin({
+  twinData: { twinId: 'sensor-001', dtmi: 'dtmi:com:example:Sensor;1' },
 });
 ```
 
 ### Subscribing to Changes
 
 ```typescript
-// React to new data
-connections.core.db.digital_twin.onInsert((twin) => {
+const twins = connections.core.db.digitalTwin;
+const handleInsert: Parameters<typeof twins.onInsert>[0] = (_ctx, twin) => {
   console.log('Twin created:', twin.twinId);
+};
+twins.onInsert(handleInsert);
+twins.onUpdate((_ctx, oldTwin, newTwin) => {
+  console.log('Model changed:', oldTwin.dtmi, newTwin.dtmi);
 });
-
-connections.core.db.digital_twin.onUpdate((oldTwin, newTwin) => {
-  console.log('Twin updated:', newTwin.twinId);
-});
-
-connections.core.db.digital_twin.onDelete((twin) => {
+twins.onDelete((_ctx, twin) => {
   console.log('Twin deleted:', twin.twinId);
 });
+
+// When the view closes, remove each listener using its original function.
+twins.removeOnInsert(handleInsert);
 ```
+
+The first argument is the event context. For updates, the next two arguments are the old and new rows. Keep references to update and delete handlers as well if your view can close before the connection does.
 
 ## External / Customer Modules
 
-The builtin and optional modules above ship with the SDK. To connect to a **customer
-module** — one whose generated bindings live in your own project, not bundled in the
-SDK — register it with `registerExternalModule()`. The ConnectionManager then manages
-it exactly like a builtin: it connects, subscribes per-table, auto-reconnects with
-backoff, fires `onReconnect`, and surfaces it on the returned `SpacetimeConnections`
-object. The SDK stays customer-agnostic — you pass the bindings in by reference rather
-than the SDK bundling them.
+To connect a [server module](../guides/server-modules.md) you built, pass its generated bindings to `registerExternalModule()` before `connect()`. The manager handles subscriptions, retries and status just as it does for built-in modules.
 
 ```typescript
-import { ConnectionManager, onDemandTables, type ExternalModuleBinding } from '@turbotwin/sdk';
+import { ConnectionManager, onDemandTables } from '@turbotwin/sdk';
 // Your module's generated bindings (e.g. produced by `spacetime generate`)
 import { DbConnection as MyModuleConnection, tables as myModuleTables } from './generated/mymodule/index.js';
 
@@ -280,7 +279,7 @@ const [view] = await onDemandTables((m) => manager.getConnections()?.[m]).ensure
 const viewRows = view.result === 'ready' ? Array.from(my.db.someView.iter()) : null;
 ```
 
-The `ExternalModuleBinding` fields:
+Configure each external module with `ExternalModuleBinding`.
 
 | Field | Required | Description |
 |-------|----------|-------------|
@@ -288,16 +287,14 @@ The `ExternalModuleBinding` fields:
 | `DbConnectionClass` | Yes | The module's generated `DbConnection` class (must expose a static `builder()`). |
 | `moduleName` | Yes | Database name to connect to. Empty/missing → registered but not connected (matches builtin empty-name handling). |
 | `tables` | No | The generated `tables` object. The server-side name of each table (its `sourceName`, for example `agent_users`) becomes a subscription table name. The object keys are not used: they are camelCase accessors (`agentUsers`), which the server does not accept as table names. **Omit for a reducer-only module** — see below. |
-| `tableNames` | No | Explicit server-side table names, used instead of `tables`. Use it to subscribe to only some of the tables. |
+| `tableNames` | No | Select a subset of server table names. Keep `tables` as well so the manager can distinguish views from ordinary tables. |
 
 !!! tip "Reducer-only modules: omit `tables` and subscribe to nothing"
-    Reducer calls do **not** require a subscription. A service that connects to a
-    module purely to *call* it — e.g. `{org}-org` for `report_service_logs` and
-    `service_heartbeat` — should pass neither `tables` nor `tableNames`. It connects,
-    calls reducers, and subscribes to zero tables, so no future schema change on that
-    module can ever break it.
+    The example uses `OrgDbConnection` from SDK 0.15.0 or later. A service that calls `report_service_logs` or `service_heartbeat` can omit both `tables` and `tableNames`. It won't download rows it never uses.
 
     ```typescript
+    import { OrgDbConnection } from '@turbotwin/sdk';
+
     manager.registerExternalModule({
       name: 'orgControl',
       DbConnectionClass: OrgDbConnection,
@@ -306,26 +303,16 @@ The `ExternalModuleBinding` fields:
     });
     ```
 
-!!! note "Typing"
-    External slots on `SpacetimeConnections` are typed `any` (via an index signature), so
-    cast `connections.<name>` to your generated `DbConnection` type. The builtin slots
-    (`core`, `telemetry`, …) keep their strong types.
+An external connection has the type `any`. Cast it to your module's generated `DbConnection` before use. If you register a module after connecting, the manager starts it immediately and adds it to the existing connections object. Use its registered name with `getStatus()`, `onReconnect` and `manualReconnect()`.
 
-!!! tip "Lifecycle"
-    Call `registerExternalModule()` **before** `connect()` for the normal path. If you call
-    it after `connect()`, the module is brought up immediately and patched into the live
-    `connections` object. External modules participate fully in `getStatus()`, auto-reconnect,
-    `onReconnect`, and `manualReconnect('<name>')`.
-
-> Agents do not call this directly — `AgentRunner` exposes it through the
-> [`externalModules`](agent-sdk.md#connecting-to-a-customer-module) option.
+For an agent, use the [`externalModules` option](agent-sdk.md#connecting-to-a-customer-module) on `AgentRunner`.
 
 ## Logger Integration
 
 Provide a custom logger to control SDK log output:
 
 ```typescript
-import { ConnectionManager, SdkLogger } from '@turbotwin/sdk';
+import { ConnectionManager, type SdkLogger } from '@turbotwin/sdk';
 
 const logger: SdkLogger = {
   info: (msg, data) => myLogger.info(msg, data),
@@ -345,11 +332,11 @@ The SDK defines constants for module name validation:
 ```typescript
 import { MODULE_NAMES, ALL_MODULE_NAMES } from '@turbotwin/sdk';
 
-// Required modules: ['core', 'telemetry', 'memory', 'multiplayer']
+// Built-in modules: ['core', 'telemetry', 'memory', 'multiplayer']
 console.log(MODULE_NAMES);
 
-// All modules: ['core', 'telemetry', 'memory', 'multiplayer', 'org', 'simulator', 'connector', 'launcher', 'asset']
+// All modules: ['core', 'telemetry', 'memory', 'multiplayer', 'org', 'simulator', 'connector', 'launcher', 'asset', 'bugReport']
 console.log(ALL_MODULE_NAMES);
 ```
 
-The `ModuleName` type is the union of the 4 required modules. The `AllModuleName` type is the union of all 9 modules.
+`ModuleName` covers the four built-in keys. `AllModuleName` includes the six optional ones. `ModuleKey` also accepts the names of modules you register yourself.

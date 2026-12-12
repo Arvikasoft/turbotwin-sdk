@@ -1,6 +1,6 @@
 # STDBIntegration
 
-SpacetimeDB connectivity for the Unreal client: connection management,
+Spacetime connectivity for the Unreal client: connection management,
 subscriptions, and event handling for the Core, Telemetry, and Multiplayer
 modules. Auth lives in the separate **WorkOSAuth** module
 (`Source/WorkOSAuth/`).

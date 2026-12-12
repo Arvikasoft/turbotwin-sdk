@@ -29,11 +29,11 @@ public class STDBIntegration : ModuleRules
             "HTTP",
             "Projects",
             "SpacetimeDbSdk",
-            "STDBCoreModuleBindings", // Generated SpacetimeDB bindings
-            "STDBTelemetryModuleBindings", // Generated SpacetimeDB Telemetry bindings
-            "STDBOrgModuleBindings", // Generated SpacetimeDB Org bindings
-            "STDBMultiplayerModuleBindings", // Generated SpacetimeDB Multiplayer bindings
-            "STDBAssetModuleBindings", // Generated SpacetimeDB Asset bindings
+            "STDBCoreModuleBindings", // Generated Spacetime bindings
+            "STDBTelemetryModuleBindings", // Generated Spacetime Telemetry bindings
+            "STDBOrgModuleBindings", // Generated Spacetime Org bindings
+            "STDBMultiplayerModuleBindings", // Generated Spacetime Multiplayer bindings
+            "STDBAssetModuleBindings", // Generated Spacetime Asset bindings
             "TurboTwinCommon", //Common functionality
             "UMG",
             "WorkOSAuth" // OAuth 2.0 authentication module

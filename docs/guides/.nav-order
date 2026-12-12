@@ -1,28 +1,41 @@
-# Guides section ordering
-dashboards.md
+# A group changes the sidebar only. URLs stay flat.
+[group] Build a project
+coding-agent.md
 import-studio.md
+import-export.md
+relationships.md
+telemetry.md
+rest-api-polling.md
+dashboards.md
+edit-history.md
+cascade-rules.md
+[group] Import CAD and BIM
 cad-survey-import.md
-cad-update-drawing.md
-cad-change-coordinate-system.md
 cad-placement.md
+cad-change-coordinate-system.md
+cad-update-drawing.md
 cad-reference.md
 cad-troubleshooting.md
 bim-ifc.md
-telemetry.md
-rigged-assets.md
-relationships.md
+[group] Work in 3D
+unreal-app-project-setup.md
 geospatial-properties.md
-import-export.md
+survey-control-points.md
+terrain-surfaces.md
+background-layers.md
 3d-tiles.md
 reality-capture.md
-background-layers.md
-terrain-surfaces.md
-survey-control-points.md
+rigged-assets.md
 measuring.md
-edit-history.md
+saved-views.md
 display-units.md
-feedback-and-bug-reports.md
+[group] Run apps and services
+services.md
+service-containers.md
 server-modules.md
 server-module-operations.md
 players-and-identities.md
 hosted-web-apps.md
+module-updates.md
+custom-branding.md
+feedback-and-bug-reports.md

@@ -1,6 +1,8 @@
 # TurboTwin Extension
 
-The TurboTwin extension adds spatial metadata to digital twins, enabling 3D visualization, geographic mapping, and spatial awareness. It uses a `$turboTwin` block on twins and models to store geolocation, orientation, and visual asset data.
+Use `$turboTwin` to place a twin on the map and choose what appears in the 3D viewer. For a pump, set the default mesh on the **model** and the coordinates on each **twin**. For a moving vehicle, link the twin to a position stream.
+
+Start with the [twin examples](#the-turbotwin-block) if your project already has an origin. Otherwise, set one in [project configuration](#project-configuration).
 
 ## System Configuration
 
@@ -68,7 +70,7 @@ Use a specific twin's geo-location as the project origin:
 
 ### None (Default)
 
-No explicit origin configured. When combined with `useFirstTwinFallback: true`, the system uses the first twin with a non-zero geo-location as the project origin:
+Leave the origin unset to use [first twin fallback](#first-twin-fallback) or the origin in your level.
 
 ```json
 {
@@ -89,9 +91,9 @@ No explicit origin configured. When combined with `useFirstTwinFallback: true`, 
 
 ### First Twin Fallback
 
-When `useFirstTwinFallback` is `true` (the default) and the project location mode is `None` or resolution fails, the Unreal client defers geo-referencing setup until the first twin with a non-zero geo-location arrives. That twin's location becomes the project origin.
+With `useFirstTwinFallback: true` (the default) and no configured origin, Unreal waits for a placed static twin. At that point it uses the mean position of the placed static twins already in the cache. With one twin, that twin's position becomes the origin.
 
-If all resolution fails (no config, no twin fallback), the level's `GeoReferencingSystem` actor is left untouched.
+In `TwinReference` mode, Unreal waits for the selected twin to sync. If no origin resolves, Unreal leaves the level's `GeoReferencingSystem` actor unchanged.
 
 ### Reducers
 
@@ -255,7 +257,8 @@ Visual assets define what 3D model to render for a twin in visualization clients
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `assetPath` | string | Yes | — | Asset name/path **without extension** (e.g., `"pump"`). For `"Disk"` assets this is the file stem; for `"AssetModule"` assets it is a display name |
-| `assetId` | number | No | — | Asset-library asset id. This is the load-bearing link for `"AssetModule"` assets: clients resolve the asset's renditions by this id, and export/import round-trips preserve it |
+| `assetId` | number | For `AssetModule` | — | Asset library ID used to look up renditions. Exports preserve this ID. |
+| `assetScope` | string | With `assetId` on import | — | Owning project name or `turbotwin` for Organization. Exports omit this field. |
 | `assetSource` | enum | No | `"Disk"` | `"Disk"` (file resolved by path) or `"AssetModule"` (asset-library asset resolved by `assetId`) |
 | `assetTypes` | array | No | — | **Legacy, accepted on import for backward compatibility and no longer exported.** Per-format entries (`format`, `scaleFactor`); `scaleFactor` is ignored — rendering scale lives on the asset's rendition correction transform |
 
@@ -306,18 +309,24 @@ Each binding is one format-free row carrying `assetPath`, `assetSource`, and (fo
 
 ### Which assets a project can bind
 
-Every asset in the org's asset library has one scope: a project, or **Organization** (shared with every project in the org). A project binds its own assets, the Organization ones, and the assets of the projects on its asset read list. The core refuses an asset of any other project.
+A project can use its own assets, assets shared with the whole organization, and assets owned by projects on its read list.
 
-The core cannot read the asset library, so a `visualAsset` that carries an `assetId` also states the asset's scope as `assetScope`: the project's name, or `turbotwin` for Organization. The same goes for a `projectSurfaces` entry. A graph import binds the asset only when that scope is one the project may bind. Otherwise it leaves the twin's or model's binding as it was, skips the surface, and reports an `import_warning`; the rest of the import goes through. `update_twin_from_json` refuses the whole update instead. An export does not carry the scope: the web app's graph import and the Import Studio fill it in from the assets you can see before they send the file, so a script that imports an export does the same.
+| If you want to… | In the web client | In a script |
+|---|---|---|
+| Give one project read access | As an org admin, open the receiving project's **Project Config > Assets > Reads assets from** and add the owner project. | Call `set_project_asset_read_scopes(project_name, scopes)` on the org module. |
+| Share an asset with every project | Open the organization asset library at `/org/assets` and choose **Move > Organization**. | Call `update_asset` on the asset module with `scope` set to `turbotwin`. |
 
-There are two ways to use one project's asset in other projects:
+Read access lets members see and link assets. Only the owning project can edit them. You can list active projects in the same organization. Access applies only to the projects you name. To see which projects read yours, check **Read by**. Each project edits its own list.
 
-1. **Add the project to the read list (the asset does not move).** In **Project Config > Assets**, under **Reads assets from**, an org admin adds the project that owns the asset. Members of the reading project can then see and link that project's assets, but cannot change them: writes stay with the owning project. The list names other active projects of the same org, and it is not transitive: a project reads only the projects on its own list. Under **Read by**, the same page shows which projects have this project on their list (read only there: each project changes its own list). A script sets the list with the org module's `set_project_asset_read_scopes` reducer (`project_name`, `scopes`).
-2. **Move the asset to Organization (every project gets it).** In the org asset library (`/org/assets`), use the asset's **Move** action and choose Organization. A move to another project takes the asset out of the first project instead. Only asset admins and uploaders see Move, because a move needs write access to both the old and the new scope. A script makes the same move with the asset module's `update_asset` reducer and the new `scope` (`turbotwin` is Organization).
+**Move** is available to asset admins and uploaders with write access to both scopes. Moving an asset to another project removes it from the original project.
+
+**When importing an export**, supply `assetScope` alongside each `assetId` in `visualAsset` and `projectSurfaces`. Exports omit the scope. The web client and Import Studio look it up in the asset library before import. Scripts must do the same.
+
+If the scope isn't allowed, a graph import keeps the existing binding or skips the surface, records an `import_warning` and continues. The `update_twin_from_json` reducer rejects the entire update.
 
 ## UE Class Override
 
-The `$turboTwin` block also supports Unreal Engine actor class overrides via `ueClass`. This allows the database to drive which Blueprint or C++ actor class is spawned for a twin, instead of using the default `ATwinActor`.
+Set `ueClass` to spawn a specific Blueprint or C++ actor for a twin. Set it on the model if every twin of that type should use the class.
 
 ### Schema
 
@@ -331,7 +340,7 @@ When spawning a twin actor, the UE class is resolved in this order:
 
 1. **`twin_ue_class` table** — per-twin override (highest priority)
 2. **`model_ue_class` table** — model-level default for all twins of that type
-3. **Unreal project settings** — default `ATwinActor` class
+3. **Unreal project settings** — configured default twin actor class
 
 ### Examples
 
@@ -384,6 +393,8 @@ When spawning a twin actor, the UE class is resolved in this order:
 | `roll` | Longitudinal (X) | Positive = right side down, Negative = left side down |
 
 ## Available Reducers
+
+The tables use server names. The JSON snippets illustrate argument values. In TypeScript, use the generated camelCase names and tagged objects for enums, as in [Importing Models](modeling-guide.md#importing-models).
 
 ### Metadata Reducers
 
@@ -478,7 +489,7 @@ Valid modes: `"Static"`, `"Dynamic"`, `"None"`.
 }
 ```
 
-> **Note:** The twin must already be in `Dynamic` mode, or this reducer will create metadata with `Dynamic` mode automatically.
+If the twin already has metadata, switch it to `Dynamic` before assigning the stream. If it has no metadata, this call creates it in `Dynamic` mode.
 
 #### delete_turbotwin_metadata
 
@@ -490,13 +501,13 @@ Valid modes: `"Static"`, `"Dynamic"`, `"None"`.
 
 ### Asset Reducers
 
-Visual assets are bound to a model or a twin by a single binding row; the
-binding names the asset by path and source, and scale lives on the asset's
-rendition (`AssetRendition.correction_scale_*`), not on the binding.
+A binding links a model or twin to an asset. For an asset from the library, use a scoped reducer and provide the [owning scope](#which-assets-a-project-can-bind). Set scale on the rendition with `AssetRendition.correction_scale_*`.
 
 | Reducer | Parameters | Description |
 |---------|-----------|-------------|
 | `set_model_asset_binding` | `dtmi`, `asset_path`, `asset_source`, `asset_module_asset_id?` | Bind a visual asset to a model (upserts by dtmi) |
+| `set_model_asset_binding_scoped` | `dtmi`, `asset_path`, `asset_module_asset_id`, `asset_scope` | Bind a library asset to a model using its scope |
+| `set_twin_asset_binding_scoped` | `twin_id`, `asset_path`, `asset_module_asset_id`, `asset_scope` | Override a twin's asset using its scope |
 | `remove_model_asset_binding` | `dtmi` | Remove a model's visual asset binding |
 | `set_twin_asset_binding` | `twin_id`, `asset_path`, `asset_source`, `asset_module_asset_id?` | Bind a visual asset to a twin (overrides the model binding) |
 | `remove_twin_asset_binding` | `twin_id` | Remove a twin's visual asset binding |
@@ -568,43 +579,39 @@ rendition (`AssetRendition.correction_scale_*`), not on the binding.
 
 ### Import/Export Reducers
 
+For exports, listen for `ExportResultEvent` and match the result to your `request_id` (`u128`).
+
 | Reducer | Parameters | Description |
 |---------|-----------|-------------|
 | `import_dtdl_graph_from_json` | `graph_json`, `conflict_mode`, `config_mode` | Import a full DTDL graph with TurboTwin extensions |
-| `export_graph` | *(none)* | Export the entire graph including all `$turboTwin` data |
-| `export_twin` | `twin_id` | Export a single twin with its `$turboTwin` block |
-| `export_model` | `dtmi` | Export a single model with its `$turboTwin` block |
+| `export_graph` | `request_id` | Export the entire graph including all `$turboTwin` data |
+| `export_twin` | `request_id`, `twin_id` | Export a single twin with its `$turboTwin` block |
+| `export_model` | `request_id`, `dtmi` | Export a single model with its `$turboTwin` block |
 
 #### import_dtdl_graph_from_json
 
 ```json
 {
   "graph_json": "<stringified JSON>",
-  "conflict_mode": "UpdateExisting",
-  "config_mode": "UpdateExisting"
+  "conflict_mode": "FailOnConflict",
+  "config_mode": "SkipExisting"
 }
 ```
 
-**Conflict modes** (how to handle existing twins/models):
-- `SkipExisting` — skip items that already exist
-- `UpdateExisting` — replace existing items: a twin keeps only the imported
-  properties, position, location stream and outgoing relationships and loses
-  its geometry, rig and mesh-section bindings, and a model keeps only the
-  imported contents. The string-mode reducer
-  `import_dtdl_graph_from_json_with_string_modes` also takes `MergeExisting`,
-  which keeps a twin's other properties, position and relationships. It replaces
-  an existing model the same way: properties the imported model lacks are
-  deleted with their values on every twin
-- `FailOnConflict` — fail the entire import if any item already exists
+> **Check the model diff before replacing existing data.** Both `UpdateExisting` and `MergeExisting` replace a model's contents. Removing a property from a model deletes its values on every twin of that type.
 
-**Config modes** (how to handle system config):
-- `SkipExisting` — keep existing config, only add new keys
-- `UpdateExisting` — merge imported keys into existing config
-- `ReplaceAll` — replace all config with the imported config
+| Conflict mode | Effect |
+|---|---|
+| `FailOnConflict` | Stop the whole import if an item already exists. |
+| `SkipExisting` | Add new items and leave existing ones alone. |
+| `UpdateExisting` | Replace existing items. A twin keeps only the imported properties, position, location stream and outgoing relationships. It loses its geometry, rig and mesh-section bindings. |
+| `MergeExisting` | Only available through `import_dtdl_graph_from_json_with_string_modes`. Keep other twin properties, position and relationships. Models are still replaced. |
+
+Choose a separate mode for system configuration. `SkipExisting` adds only new keys, `UpdateExisting` merges imported keys into the current settings and `ReplaceAll` replaces all settings.
 
 ## Graph Import/Export Format
 
-A full graph export includes `$systemConfig`, models, twins (with `$turboTwin` blocks), and relationships:
+This graph is ready for import once you replace the example asset IDs, scopes, class paths and stream name with your own. The model supplies the default building asset. Building A overrides it.
 
 ```json
 {
@@ -614,6 +621,12 @@ A full graph export includes `$systemConfig`, models, twins (with `$turboTwin` b
     "elevationUnit": "meters"
   },
   "digitalTwinsModels": [
+    {
+      "@id": "dtmi:example:Vehicle;1",
+      "@type": "Interface",
+      "@context": "dtmi:dtdl:context;4",
+      "contents": []
+    },
     {
       "@id": "dtmi:example:Building;1",
       "@type": "Interface",
@@ -651,7 +664,7 @@ A full graph export includes `$systemConfig`, models, twins (with `$turboTwin` b
           },
           "visualAsset": {
             "assetPath": "custom-building-a",
-            "assetId": 42,
+            "assetId": 43,
             "assetScope": "turbotwin",
             "assetSource": "AssetModule"
           },
@@ -690,19 +703,19 @@ Visual assets and UE class associations are automatically included in import/exp
 
 ### Building Management
 
-Fixed assets with known geographic positions use **static location mode**. Set the latitude, longitude, elevation, and orientation once — they persist until explicitly updated. Ideal for buildings, floors, rooms, and mounted equipment.
+Set the building's coordinates and orientation once in `Static` mode. Use the same approach for its floors and rooms.
 
 ### Asset Tracking
 
-Moving assets like vehicles, robots, and drones use **dynamic location mode**. Link the twin to a telemetry stream that receives GPS or positioning data. The twin's position updates in real time as new telemetry arrives.
+Give each vehicle a `Dynamic` location and point `streamName` at its GPS stream. Check the twin's position as readings arrive.
 
 ### Sensor Networks
 
-Deploy many sensors at fixed positions by creating each twin with metadata in a single call using `add_twin_with_metadata`. All sensors share the same model, and each gets its own static location.
+Call `add_twin_with_metadata` once per mounted sensor. Reuse a single model ID and give each twin its own coordinates.
 
 ### 3D Visualization
 
-Combine location, orientation, and visual assets to render twins in 3D. Set a default visual asset on the model (applies to all twins), then override individual twins as needed. The lookup priority (twin > model > default) lets you customize rendering per instance.
+Set the standard pump mesh on the model. If one pump looks different, override its visual asset on the twin. Removing the override restores the model default.
 
 ## Next Steps
 

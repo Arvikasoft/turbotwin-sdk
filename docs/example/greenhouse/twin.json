@@ -1,0 +1,33 @@
+{
+  "digitalTwinsModels": [
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:glasshouse:Greenhouse;1",
+      "contents": [
+        {"@type": "Property", "name": "name", "schema": "string"},
+        {"@type": "Relationship", "name": "contains", "target": "dtmi:glasshouse:Zone;1"}
+      ]
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
+      "@id": "dtmi:glasshouse:Zone;1",
+      "contents": [
+        {"@type": "Property", "name": "crop", "schema": "string"},
+        {"@type": "Property", "name": "temperatureC", "schema": "double"}
+      ]
+    }
+  ],
+  "digitalTwinsGraph": {
+    "digitalTwins": [
+      {"$dtId": "greenhouse", "$metadata": {"$model": "dtmi:glasshouse:Greenhouse;1"}, "name": "Glasshouse"},
+      {"$dtId": "zone-a", "$metadata": {"$model": "dtmi:glasshouse:Zone;1"}, "crop": "Tomatoes", "temperatureC": 24.6},
+      {"$dtId": "zone-b", "$metadata": {"$model": "dtmi:glasshouse:Zone;1"}, "crop": "Lettuce", "temperatureC": 21.3}
+    ],
+    "relationships": [
+      {"$sourceId": "greenhouse", "$relationshipName": "contains", "$targetId": "zone-a"},
+      {"$sourceId": "greenhouse", "$relationshipName": "contains", "$targetId": "zone-b"}
+    ]
+  }
+}

@@ -7,6 +7,7 @@ import { type Infer as __Infer } from "spacetimedb";
 
 // Import all procedure arg schemas
 import * as ReplayTelemetryProcedure from "../replay_telemetry_procedure";
+import * as ReplayTelemetryValuesProcedure from "../replay_telemetry_values_procedure";
 import * as ReplayTransformsProcedure from "../replay_transforms_procedure";
 import * as TelemetryWindowProcedure from "../telemetry_window_procedure";
 import * as TestRestEndpointProcedure from "../test_rest_endpoint_procedure";
@@ -16,6 +17,8 @@ import * as UndoEditGroupProcedure from "../undo_edit_group_procedure";
 
 export type ReplayTelemetryArgs = __Infer<typeof ReplayTelemetryProcedure.params>;
 export type ReplayTelemetryResult = __Infer<typeof ReplayTelemetryProcedure.returnType>;
+export type ReplayTelemetryValuesArgs = __Infer<typeof ReplayTelemetryValuesProcedure.params>;
+export type ReplayTelemetryValuesResult = __Infer<typeof ReplayTelemetryValuesProcedure.returnType>;
 export type ReplayTransformsArgs = __Infer<typeof ReplayTransformsProcedure.params>;
 export type ReplayTransformsResult = __Infer<typeof ReplayTransformsProcedure.returnType>;
 export type TelemetryWindowArgs = __Infer<typeof TelemetryWindowProcedure.params>;

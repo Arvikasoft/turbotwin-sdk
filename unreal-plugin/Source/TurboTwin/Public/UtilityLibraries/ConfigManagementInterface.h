@@ -30,7 +30,7 @@ public:
 	 * Updates the Digital Twin Backend name in the dependent systems.
 	 *
 	 * @param DigitalTwinBackendName - The name of the Digital Twin Backend as specified in the configuration
-	 *                                 (e.g., "STDB" for SpacetimeDB).
+	 *                                 (e.g., "Spacetime" for Spacetime).
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Config Management Interface")
 	void UpdateDigitalTwinBackendName(const FString& DigitalTwinBackendName);

@@ -54,7 +54,7 @@ export interface ManagerLike {
 }
 
 export interface ProjectPoolOptions {
-  /** SpacetimeDB server URI (same for every user). */
+  /** Spacetime server URI (same for every user). */
   stdbUri: string;
   /**
    * The core tables each entry subscribes: the tables its callers read from the

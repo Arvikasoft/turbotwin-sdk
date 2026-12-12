@@ -449,7 +449,7 @@ bool UTurboTwinAssetMountSubsystem::TryGetBounds(int64 AssetId, FVector& OutMin,
 	if (const TOptional<FTTaAssetRenditionType> RenditionRow = FindRendition(AssetId, Format))
 	{
 		// The optional struct wrapper is named `FStdbAssetModuleBindingsOptionalDouble`.
-		// `bHasValue` + `Value` mirror the standard SpacetimeDB optional shape.
+		// `bHasValue` + `Value` mirror the standard Spacetime optional shape.
 		const bool bRenditionHasAll =
 			RenditionRow->BoundsMinX.bHasValue && RenditionRow->BoundsMinY.bHasValue && RenditionRow->BoundsMinZ.bHasValue &&
 			RenditionRow->BoundsMaxX.bHasValue && RenditionRow->BoundsMaxY.bHasValue && RenditionRow->BoundsMaxZ.bHasValue;
@@ -1358,7 +1358,7 @@ void UTurboTwinAssetMountSubsystem::RequestMount(int64 AssetId, FOnAssetMountRea
 	}
 #endif
 
-	UE_LOG(LogTurboTwinAssetMount, Log, TEXT("RequestMount(%lld): resolving pak rendition from STDB."), AssetId);
+	UE_LOG(LogTurboTwinAssetMount, Log, TEXT("RequestMount(%lld): resolving pak rendition from Spacetime."), AssetId);
 	TryResolveAndDownload(AssetId, ResolveMaxAttempts);
 }
 
@@ -1505,7 +1505,7 @@ void UTurboTwinAssetMountSubsystem::BeginRenditionRequest(int64 AssetId, const F
 	Slot.VersionId = GetCurrentVersionId(AssetId, Format);
 	Slot.Waiters.Add(MoveTemp(Callback));
 
-	UE_LOG(LogTurboTwinAssetMount, Log, TEXT("Rendition request (%lld): resolving %s rendition from STDB."), AssetId, *Format);
+	UE_LOG(LogTurboTwinAssetMount, Log, TEXT("Rendition request (%lld): resolving %s rendition from Spacetime."), AssetId, *Format);
 	TryResolveAndDownload(AssetId, ResolveMaxAttempts);
 }
 
@@ -2719,7 +2719,7 @@ void UTurboTwinAssetMountSubsystem::HandleUnmountablePak(int64 AssetId, const FS
 void UTurboTwinAssetMountSubsystem::VerifyCachedFile(int64 AssetId, const FString& CachePath, TFunction<void(ECachedPakIntegrity)> OnVerdict)
 {
 	// The leaf name IS the expected BLAKE3 (ResolveCachePath builds it from
-	// AssetFile.hash), so the comparison needs no STDB read — which matters, because
+	// AssetFile.hash), so the comparison needs no Spacetime read — which matters, because
 	// the rows can be gone by the time a mount fails.
 	const FString ExpectedHash = FPaths::GetBaseFilename(CachePath);
 	if (!IsBlake3Hex(ExpectedHash))

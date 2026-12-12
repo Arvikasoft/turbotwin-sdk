@@ -39,12 +39,12 @@ public:
 	// These are fallback defaults: the launcher overrides them via command-line arguments
 	// when launching through the webclient. See TurboTwinConfigOverrides.h for resolution order.
 
-	/** Fallback SpacetimeDB server URL. Overridden by -TurboTwinServerURL= launch argument. */
+	/** Fallback Spacetime server URL. Overridden by -TurboTwinServerURL= launch argument. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Connection|Fallback Defaults",
 		meta = (DisplayName = "Server URL (-TurboTwinServerURL=)"))
 	FString DefaultServerURL;
 
-	/** Local SpacetimeDB server URL for development. */
+	/** Local Spacetime server URL for development. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Connection|Fallback Defaults")
 	FString LocalServerURL;
 
@@ -91,7 +91,7 @@ public:
 	 * Local fallback: override twin actor class by DTDL model.
 	 * Key: DTMI string (e.g., "dtmi:acme:UserTwin;1")
 	 * Value: ATwinActor subclass to use for all twins of that model.
-	 * Only used when SpacetimeDB has no model_ue_class or twin_ue_class entry.
+	 * Only used when Spacetime has no model_ue_class or twin_ue_class entry.
 	 * Prefer setting UE class in the DTDL $turboTwin.ueClass extension instead.
 	 */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Spawning|Local Fallbacks",
@@ -102,7 +102,7 @@ public:
 	 * Local fallback: override twin actor class by specific twin ID.
 	 * Key: TwinId string (e.g., "USER-a1b2c3d4")
 	 * Value: ATwinActor subclass to use for that twin.
-	 * Only used when SpacetimeDB has no twin_ue_class entry for this twin.
+	 * Only used when Spacetime has no twin_ue_class entry for this twin.
 	 * Prefer setting UE class in the DTDL $turboTwin.ueClass extension instead.
 	 */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Spawning|Local Fallbacks",

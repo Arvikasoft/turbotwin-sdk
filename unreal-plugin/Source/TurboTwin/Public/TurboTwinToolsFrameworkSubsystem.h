@@ -82,10 +82,10 @@ public:
 	UFUNCTION()
 	void RestoreAllHighlight();
 
-	/** Start the main interaction tool. Called when STDB session is established. */
+	/** Start the main interaction tool. Called when Spacetime session is established. */
 	void StartMainTool();
 
-	/** Shutdown the active tool and clear selection. Called when STDB session ends. */
+	/** Shutdown the active tool and clear selection. Called when Spacetime session ends. */
 	void ShutdownMainToolOnSessionEnd();
 
 	UFUNCTION(BlueprintCallable, Category = "TurboTwinToolsFrameworkSubsystem")

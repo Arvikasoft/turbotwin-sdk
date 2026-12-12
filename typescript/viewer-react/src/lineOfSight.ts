@@ -6,7 +6,9 @@
  * driven once around and back to its start; a MultiLineString part is just
  * that part's vertex list.
  */
-import { R_EARTH_M } from '@turbotwin/sdk/src/geo/haversine';
+// The mean Earth radius (IUGG), the value of the SDK's haversine. Kept here so
+// that this package does not load the SDK root at run time for one number.
+const R_EARTH_M = 6371008.8;
 import type { GeoPathPoint } from './protocol';
 import type { GeoVertex } from './map/geoValue';
 

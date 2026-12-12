@@ -35,7 +35,7 @@ FString UGeoVisualComponent::GetOwnerTwinId() const
 
 void UGeoVisualComponent::HandleGeospatialProperty(FName PropertyName, const FTTcGeospatialValueType& Value)
 {
-	// Change-detection early-out. STDB re-delivers geospatial properties on every
+	// Change-detection early-out. Spacetime re-delivers geospatial properties on every
 	// re-sync, frequently with identical coordinates. A rebuild destroys and
 	// recreates every spline-mesh segment of the shape (thousands of
 	// USplineMeshComponents for a long line-string), so when the value is

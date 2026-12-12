@@ -3,7 +3,7 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   // `vp lint` (Oxlint). The ESLint config it replaced enabled no rule, and
   // Oxlint's default `correctness` category stays off to match. One rule is on:
-  // an un-awaited SpacetimeDB reducer call drops its rejection silently, so
+  // an un-awaited Spacetime reducer call drops its rejection silently, so
   // await every promise, or `void` it when it has its own .catch.
   lint: {
     plugins: ['typescript'],

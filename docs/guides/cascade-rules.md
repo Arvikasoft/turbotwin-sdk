@@ -1,17 +1,21 @@
-# Cascade Rules
+# Change what you see when you select a twin
 
-Cascade rules let you define how visual effects spread across related twins when a twin is selected or highlighted in the 3D scene. For example, selecting a building can automatically fade all equipment located inside it, or highlighting a sensor can wireframe every asset it feeds. A rule can also act on the selected twin itself: select a plant building and it turns transparent, so you see what is inside.
+Use a cascade rule to see through a building or highlight the equipment
+inside it. Set the rule once for the project. Both the web viewer and
+Unreal receive the rule, though they [render some effects differently](#acting-on-the-selected-twin).
 
 ## How It Works
 
-When a user selects or highlights a twin, the cascade system:
+For example, to highlight a pump when you select its room, first check
+that the pump has a `locatedIn` [relationship](relationships.md) to the room.
 
-1. Checks all configured rules to find which ones apply
-2. Walks the twin's DTDL relationships in the configured direction
-3. Applies the specified visual effect to every related twin found
-4. Restores the original appearance when the twin is deselected or the highlight clears
+1. Open **Project → Config → Cascade Rules → Add Rule**.
+2. Choose `locatedIn`, **Incoming**, **Select** and **Highlight**. Leave
+   **Max Depth** at `0` to affect only direct links.
+3. Save, then select the room. Check that the pump lights up. Deselect
+   the room to restore the original appearance.
 
-Rules are stored per project in SpacetimeDB and sync live to every connected client, the Unreal application and the web 3D viewer alike, with no rebuild or restart needed. Both clients evaluate the same rules the same way, so a rule authored once behaves identically in each.
+For a rule that changes the selected building itself, choose [Self only](#acting-on-the-selected-twin).
 
 ## Rule Fields
 
@@ -42,8 +46,8 @@ flowchart LR
     Pump -->|locatedIn| Room
     Valve -->|locatedIn| Room
     Sensor -->|locatedIn| Room
-    
-    style Room fill:#f96,stroke:#333
+
+    style Room fill:#e07012,stroke:#161616,color:#0a0a0a
 ```
 
 In this example, selecting **Room** with a rule `locatedIn / Incoming` would cascade to Pump, Valve, and Sensor — because they all have `locatedIn` pointing **at** the Room.
@@ -78,27 +82,24 @@ add_relationship_cascade_rule(
 )
 ```
 
-What is different for a SelfOnly rule:
-
-- `relationship_name` must be empty, and `max_depth` is ignored.
-- The **Hide** effect is refused: hiding the twin you just selected would leave nothing to see or click.
-- `trigger_dtmi` works as for any rule. Leave it empty to make every twin react, or set it so only one model does. A model-specific SelfOnly rule takes priority over a global one, see [Model Specificity](#model-specificity).
-- SelfOnly rules and relationship rules combine. Selecting a building can fade the building (a SelfOnly rule) and highlight the equipment located in it (a `locatedIn / Incoming` rule) at the same time.
+Leave `relationship_name` empty. TurboTwin ignores `max_depth` and rejects
+**Hide** for this direction. Use `trigger_dtmi` to restrict the effect to a
+model and its descendants. A specific model takes priority over a global
+rule. You can combine rules to fade a building and highlight its contents.
 
 !!! note "Web 3D viewer"
-    The limits listed for the web viewer apply here too. A SelfOnly Transparent rule fades a model loaded as a whole GLB file; a model delivered as streamed 3D Tiles keeps its normal appearance for now. Wireframe shows as the highlight glow, so it does not reveal what is inside: use Transparent for that. When the twin is highlighted by an AI agent (the Highlight trigger), the agent's own highlight glow stays on the twin and a SelfOnly Transparent rule does not fade it; the Select trigger is the one to use for seeing inside.
-
-!!! note "Web 3D viewer differences"
-    The web viewer renders the same four effects with two differences from the Unreal application. **Wireframe** is shown as the pulsing highlight glow, because browser graphics APIs offer no wireframe rendering mode. **Transparent** applies to models loaded as whole GLB files; a model delivered as streamed 3D Tiles (large models are converted automatically) keeps its normal appearance under a Transparent rule for now, while Highlight and Hide work on both kinds. The Transparent effect's color override is not applied in the web viewer; the opacity override is.
+    **Transparent** fades whole GLB models. Streamed 3D Tiles retain their
+    normal appearance. **Highlight** and **Hide** work with both formats.
+    **Wireframe** appears as a pulsing glow. To see inside a GLB, use
+    **Transparent** with **Select**. An AI agent's highlight glow takes
+    precedence over a **SelfOnly** fade triggered by **Highlight**.
 
 ### Color and Opacity Overrides
 
-Each rule has independent flags for overriding the effect material's default color and opacity:
-
-- **`use_override_color = false`** — the effect material uses its authored default color. Set to `true` and provide `override_color` to tint.
-- **`use_override_opacity = false`** — the effect material uses its authored default opacity. Set to `true` and provide `opacity` to control fade level. Only meaningful for the Transparent effect.
-
-You can override just color, just opacity, both, or neither.
+To tint an effect, set `use_override_color` and supply `override_color`.
+For **Transparent**, set `use_override_opacity` and supply `opacity` between
+0 and 1. Leave a flag off to keep the corresponding material default.
+The web viewer honors opacity but ignores the **Transparent** color override.
 
 ## Model Specificity
 
@@ -108,7 +109,7 @@ When multiple rules match the same relationship and direction, the system picks 
 |------|---------------|-----------------|
 | Global | `null` | Any twin |
 | Base model | `"dtmi:com:example:Asset;1"` | Twins of this model or any child model |
-| Specific model | `"dtmi:com:example:Pump;1"` | Only twins of this exact model |
+| Specific model | `"dtmi:com:example:Pump;1"` | Pump or a descendant without a more specific rule |
 
 If all three exist for the same `locatedIn / Incoming` rule, selecting a Pump uses the Pump-specific rule. Selecting a Valve (which extends Asset but isn't a Pump) uses the Asset rule. Selecting an unrelated twin uses the global rule.
 
@@ -116,7 +117,7 @@ Rules targeting **different** relationships are independent and all fire simulta
 
 ## Managing Rules in the Webclient
 
-The webclient provides two complementary places to manage cascade rules:
+Manage project-wide rules from **Config** or focus on a single model in **Model Details**.
 
 ### Project Config — Cascade Rules tab (full editor)
 
@@ -134,42 +135,35 @@ This is the primary editor — a full table of every rule in the project with ad
 | Depth | `0` for the direct relationship only, `N` for N extra hops beyond it, `∞` for unlimited |
 | Actions | Edit (pencil) and Delete (trash) icons per row |
 
-Click **Add Rule** in the toolbar to open the rule dialog. The dialog fields:
+Choose **Add Rule** to open the editor. Select an existing relationship,
+then choose a trigger, direction and effect. For a global rule leave
+**Trigger DTMI** empty. To scope it to a model and its descendants, choose
+the model's DTMI.
 
-- **Relationship Name** — strict dropdown populated from the DTDL relationships in this project. You can only pick from existing relationships, not type free-form names. Prevents typos that would cause a rule to silently never fire.
-- **Trigger DTMI** — optional autocomplete populated from the project's DTMIs. Leave empty for a global rule that fires for any selected twin. Pick a specific DTMI to limit the rule to that model and its descendants.
-- **Direction** — Incoming, Outgoing, All, or Self only. Choosing Self only hides the Relationship Name and Max Depth fields and removes Hide from the effects, because the rule acts on the selected twin itself.
-- **Triggers** — multi-select chips for Select and Highlight.
-- **Effect** — Transparent, Wireframe, Highlight, or Hide.
-- **Override material's default opacity** — checkbox. Only shown when Effect is Transparent. When checked, exposes an opacity slider (0–1).
-- **Override material's default color** — checkbox. When checked, exposes a native color picker plus an alpha slider.
-- **Max Depth** — number input. Extra hops beyond the direct relationship: `0` = direct only, `1` = two hops, `-1` = unlimited.
-
-Saving the dialog calls the appropriate reducer. The success/error result is reported back as a snackbar at the bottom of the screen.
+**Self only** hides the relationship and depth controls and removes **Hide**
+from the effects. For a color override, choose a color and alpha. The opacity
+slider appears only for **Transparent**. Save and check the status message.
 
 ### Model Details — Relationships tab (per-relationship view)
 
-`Project → Models → (open a model) → Relationships`
+Open **Project → Models**, select a model, then choose **Relationships**.
+Each row shows rules for that relationship, including global rules and rules
+from ancestor models. **Add Rule** fills in the name and model for you.
+Use the pencil to edit a rule or the trash icon to delete it. Manage
+**SelfOnly** rules in **Project → Config → Cascade Rules**.
 
-Each relationship row on the Relationships tab now shows the cascade rules that apply to it (filtered to rules whose `relationship_name` matches AND whose `trigger_dtmi` is empty/global, the model's own DTMI, or one of its DTDL ancestors). SelfOnly rules belong to no relationship, so they are not listed here: find and edit them on the Project Config page.
-
-For each relationship row:
-- **Add Rule** icon (➕) opens the same dialog with the relationship name and the model's DTMI pre-filled. Quick way to scope a rule to "this model selecting via this relationship."
-- Each existing rule shows its direction, effect, and trigger chips inline, plus:
-  - **Edit** (pencil) — opens the dialog to modify the rule.
-  - **Delete** (trash) — confirms then removes the rule.
-
-This view is contextual — you see only the rules relevant to the model you're inspecting. To see *all* rules in the project, use the Project Config → Cascade Rules tab.
-
-When you delete a relationship from a model and that leaves its cascade rules with nothing to fire on (no other model declares the relationship and no relationship of that name remains), the confirm dialog offers a checkbox to delete those rules too; leave it unticked to keep them.
+If you remove the last declaration of a relationship and no instances
+remain, the confirmation dialog offers to remove its rules too. Leave the
+box unchecked to keep them.
 
 ### Live sync
 
-All edits propagate immediately to every connected client, Unreal and web viewer. The next selection or highlight event uses the updated rules — no rebuild, no client restart, no page reload, no Unreal Editor reload.
+Connected clients receive edits immediately. Select or highlight the twin
+again to test the change.
 
 ### Direct reducer calls (advanced)
 
-If you prefer to script changes, the underlying reducers are:
+These examples show reducer arguments in order. Use the generated bindings for your language.
 
 ```
 add_relationship_cascade_rule(
@@ -188,8 +182,6 @@ add_relationship_cascade_rule(
 update_relationship_cascade_rule(rule_id, ...)  -- same fields plus rule_id
 delete_relationship_cascade_rule(rule_id)
 ```
-
-The webclient just calls these on your behalf.
 
 ## Traversal Depth
 
@@ -233,17 +225,17 @@ add_relationship_cascade_rule(
 
 Selecting **Processing Area** → Crusher-01, Conveyor-01, and Screen-01 become transparent. Deselecting restores them.
 
-**Adding a model-specific override:** When the user selects a *Crusher* specifically, hide the equipment instead of fading it.
+To hide equipment in stockpile areas only, add a more specific rule. This example assumes **Stockpile Area** uses the `StockpileArea` model.
 
 ```
 add_relationship_cascade_rule(
-    "locatedIn", "dtmi:mining:Crusher;1", "Incoming", ["Select"],
+    "locatedIn", "dtmi:mining:StockpileArea;1", "Incoming", ["Select"],
     "Hide", 0.0, false,
     { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, false, 0
 )
 ```
 
-Now selecting a Crusher hides its children, while selecting any other area type still fades them (the global rule applies).
+Select **Stockpile Area** to hide Loader-01. The global fade still applies when you select **Processing Area**.
 
 ## Related
 

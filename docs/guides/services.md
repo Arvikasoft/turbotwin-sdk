@@ -1,53 +1,46 @@
-# Create, register and deploy a service
+# Register and run a service
 
-A **service** is a non-human identity in your org: an agent, a connector, a
-simulator driver, an MCP server, an external reader or your own worker. You
-register it to get its token, and you can then run it yourself with that token,
-or let the platform run it as a container.
+A service gives a connector, bot or other program its own identity in
+your organization. You can run it on your own infrastructure with its
+token or deploy a container on TurboTwin.
 
-You need to be an **org admin** to register a service. A project admin sees the
-**Register Service** button, but has to ask an org admin to register it.
+You need an **organization administrator** to register a service. Project
+administrators can see **Register Service** but need an organization
+administrator to complete the registration.
+
+## Choose a service type
+
+The type determines what the token can access.
+
+| Type | When to use it |
+|---|---|
+| **Agent** | An AI agent that reads twins and telemetry, joins multiplayer and keeps its own memory. |
+| **Connector** | A program that sends external data to the Connector and Telemetry modules. |
+| **MCP Server** | An AI client needs access to a project. The server has the same access as an Agent. |
+| **Simulator driver** | An external container generates telemetry from the project's simulator settings. The built-in simulator module works without a driver. |
+| **Asset Service** | Convert 3D files. Each organization can have one Asset Service. |
+| **Server Module** | [Publish and host a Spacetime module](server-modules.md). |
+| **External reader** | A notebook, BI tool or data job needs read-only HTTP SQL access to one database. The token expires after 90 days. |
+| **Custom** | Choose individual modules for other workloads. |
 
 ## Register a service
 
-1. In the web client, open org admin and choose **Services** (`/org/services`).
-2. Click **Register Service**. The **Add Service** panel opens.
-3. Fill in:
-    - **Name**: a short id, such as `data-connector`.
-    - **Display name** (optional): the name people see.
-    - **Type**: what the service is. The type decides what the token can reach,
-      so pick the one that matches:
-        - **Agent**: an AI agent. Reads twins and telemetry, joins multiplayer,
-          keeps its own memory.
-        - **Connector**: brings data in from an outside system, into the
-          Connector and Telemetry modules.
-        - **MCP Server**: exposes the project to an AI client. The same access
-          as an Agent.
-        - **Simulator driver**: an outside container that generates telemetry
-          from the project's simulator settings. A project's own simulator
-          module does not need one.
-        - **Asset Service**: 3D file conversion. One per org; its token is
-          delivered for you.
-        - **Server Module**: a SpacetimeDB module you publish and host here
-          ([Server Modules](server-modules.md)).
-        - **External reader**: a read-only token for one database over HTTP
-          SQL, for a notebook, a BI tool or a data job. It expires after 90 days.
-        - **Custom**: anything else. Pick the modules it needs.
-    - **Project**: the project the service works in.
-    - **Target Modules**: the databases the service needs (for example Core and
-      Telemetry). A service can write to the multiplayer and agent-memory
-      modules only when you pick **Multiplayer** and **AgentMemory**; an agent
-      needs both.
-    - **Description** (optional).
-4. Click **Register**.
-5. The **Connection Details** dialog shows the values your service needs:
-   `SERVICE_CONFIG_JSON` and a `.env` block. Copy them into your service's
-   configuration. You can see the token again later: open the service and click
-   **Show Token**. Simulator and Asset Service tokens have no **Show Token**,
-   because the platform hands them to the module that uses them.
+1. In the web client, open **Organization → Services** (`/org/services`).
+2. Choose **Register Service** to open **Add Service**.
+3. Enter a short **Name** such as `data-connector`. Optionally add a **Display name** and **Description**.
+4. Choose the **Type** and **Project**.
+5. Under **Target Modules**, select the databases your service needs. For an agent, include **Multiplayer** and **AgentMemory** so it can write to both.
+6. Click **Register**.
 
-If you run the service yourself, you are done: start it with those values. How
-tokens expire and how to renew them: [Authentication](../authentication.md#service-tokens-headless-apps-and-agents).
+## Run it yourself
+
+Copy `SERVICE_CONFIG_JSON` and the `.env` block from **Connection Details**
+into your service configuration, then start the service. To retrieve a
+token later, open the service and choose **Show Token**.
+
+TurboTwin delivers Simulator and Asset Service tokens directly to their
+modules, so these services have no **Show Token** button. For expiration
+and renewal, see [service tokens](../authentication.md#service-tokens-headless-apps-and-agents).
 
 ## Let the platform run it as a container
 
@@ -63,5 +56,5 @@ tokens expire and how to renew them: [Authentication](../authentication.md#servi
 6. To read its logs, open the service and choose its **Deployment** tab
    (**Service Logs**).
 
-What your container has to do once it starts (configuration, heartbeat,
-health, logs): [Service Containers](service-containers.md).
+See [Service containers](service-containers.md) to configure startup,
+heartbeats, health checks and logging.

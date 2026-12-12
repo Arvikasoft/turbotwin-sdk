@@ -2,16 +2,16 @@
 
 The TypeScript client library for TurboTwin. It bundles the generated bindings
 for each TurboTwin module plus the connection, query and temporal helpers that
-build on SpacetimeDB.
+build on the Spacetime database.
 
 TurboTwin is invite-only. To connect you need a TurboTwin platform account
 (request access) and its instance URL.
 
-## SpacetimeDB dependency
+## Spacetime dependency
 
 The `spacetimedb` runtime comes from `@turbotwin/spacetimedb`, TurboTwin's
-redistribution of the SpacetimeDB TypeScript client. That keeps this client on
-the same SpacetimeDB line as the TurboTwin server modules.
+redistribution of the Spacetime TypeScript client. That keeps this client on
+the same Spacetime line as the TurboTwin server modules.
 
 ## Generated bindings
 

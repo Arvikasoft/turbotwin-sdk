@@ -7,7 +7,7 @@
 #include "WorkOSAuthSaveGame.generated.h"
 
 /**
- * Save game object for persisting SpacetimeDB authentication tokens
+ * Save game object for persisting Spacetime authentication tokens
  * between sessions. Tokens are stored encrypted using platform-native
  * security (DPAPI on Windows, Keychain on Mac, etc.)
  */
@@ -19,7 +19,7 @@ class WORKOSAUTH_API UWorkOSAuthSaveGame : public USaveGame
 public:
 	UWorkOSAuthSaveGame();
 
-	/** The encrypted identity token from SpacetimeDB authentication */
+	/** The encrypted identity token from Spacetime authentication */
 	UPROPERTY()
 	FString EncryptedIdentityToken;
 

@@ -1,7 +1,7 @@
 {
   "name": "@turbotwin/sdk",
-  "version": "0.14.0",
-  "description": "Shared SpacetimeDB client library for TurboTwin",
+  "version": "0.15.0",
+  "description": "Shared Spacetime client library for TurboTwin",
   "license": "Apache-2.0",
   "type": "module",
   "files": [
@@ -33,6 +33,10 @@
     "./bug-report-args": {
       "types": "./src/tool-handlers/bug-report-args.ts",
       "default": "./dist/tool-handlers/bug-report-args.js"
+    },
+    "./generated/*": {
+      "types": "./src/modules/*.ts",
+      "default": "./dist/generated/*/index.js"
     },
     "./package.json": "./package.json",
     "./dist/*": "./dist/*",

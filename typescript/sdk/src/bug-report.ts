@@ -85,7 +85,7 @@ function fmtArg(arg: unknown): string {
  * Render console arguments the way devtools would: `%s %d %i %f %o %O %j` in
  * a leading format string consume the next argument, `%c` consumes its CSS
  * argument and prints nothing, `%%` is a literal percent. Leftover arguments
- * follow, space-separated. Without this the SpacetimeDB SDK's styled logger
+ * follow, space-separated. Without this the Spacetime SDK's styled logger
  * lands in session.log as `%cINFO%c Connecting... color: #fff; ...`.
  */
 export function formatConsoleArgs(args: unknown[]): string {

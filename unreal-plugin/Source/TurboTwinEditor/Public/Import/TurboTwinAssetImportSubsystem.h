@@ -433,7 +433,7 @@ public:
 	 * when available, falling back to a direct on-disk scan for an existing
 	 * `"<slug>_<AssetId>"` folder under `UTurboTwinImportSettings::DestinationRoot` — the
 	 * fallback is what actually fires for this task's only caller,
-	 * `UTurboTwinPakExportCommandlet`: it runs in its own process with no live STDB
+	 * `UTurboTwinPakExportCommandlet`: it runs in its own process with no live Spacetime
 	 * connection (see that class's doc comment), so `ResolveDestinationPath`'s Name lookup
 	 * always misses and would otherwise resolve the wrong ("Asset_{id}") folder.
 	 *
@@ -557,7 +557,7 @@ private:
 	 */
 	bool FindCurrentCachedFile(uint64 AssetId, const FString& Format, FString& OutPath) const;
 
-	/** Outcome of resolving a rendition's download info from the STDB subscription. */
+	/** Outcome of resolving a rendition's download info from the Spacetime subscription. */
 	enum class EResolve : uint8
 	{
 		/** Found a usable rendition + primary file with a persisted download_url. */

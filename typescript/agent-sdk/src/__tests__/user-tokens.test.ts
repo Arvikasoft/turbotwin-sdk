@@ -144,7 +144,7 @@ describe('UserTokenManager', () => {
   });
 
   it('times out even when the request reducer never settles (socket died mid-call)', async () => {
-    // The STDB SDK neither answers nor rejects a reducer call whose socket
+    // The Spacetime SDK neither answers nor rejects a reducer call whose socket
     // closes. Awaiting it hung the chat turn past this timeout, and the turn
     // held Turbot's per-session queue, so every later chat in that session
     // was silently dropped until a replica restart.

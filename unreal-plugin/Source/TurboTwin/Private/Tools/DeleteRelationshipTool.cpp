@@ -56,19 +56,19 @@ void UDeleteRelationshipTool::ExecuteDeletion(bool bDeleteAllRelationships)
 		return;
 	}
 
-	// Only execute in PIE/Game mode (runtime with STDB connection)
+	// Only execute in PIE/Game mode (runtime with Spacetime connection)
 	if (World->WorldType != EWorldType::PIE && World->WorldType != EWorldType::Game)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("DeleteRelationshipTool: Not in runtime mode (PIE/Game). STDB operations skipped."));
-		// TODO: For editor mode, you might want to delete locally without STDB
+		UE_LOG(LogTemp, Warning, TEXT("DeleteRelationshipTool: Not in runtime mode (PIE/Game). Spacetime operations skipped."));
+		// TODO: For editor mode, you might want to delete locally without Spacetime
 		return;
 	}
 
-	// Get STDB connection using helper (auto-resolves to current connection)
+	// Get Spacetime connection using helper (auto-resolves to current connection)
 	UTTcDbConnection* Connection = FSTDBHelperUtilities::GetCoreConnection(FString());
 	if (!Connection)
 	{
-		UE_LOG(LogTemp, Error, TEXT("DeleteRelationshipTool: No STDB connection available"));
+		UE_LOG(LogTemp, Error, TEXT("DeleteRelationshipTool: No Spacetime connection available"));
 		return;
 	}
 

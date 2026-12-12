@@ -62,7 +62,7 @@ struct FTwinInfoPanelEntry
  * Each panel is positioned by projecting its twin's marker world location to the
  * screen each paint (via its host SConstraintCanvas slot's offset attribute), so
  * it tracks the twin as the camera moves. Property values are seeded from the
- * twin's STDB cache and kept live via ATwinActor::OnPropertyUpdated; telemetry
+ * twin's Spacetime cache and kept live via ATwinActor::OnPropertyUpdated; telemetry
  * values arrive via ATwinActor::OnTelemetryUpdated.
  *
  * Driven by the PlayerCommandDispatcher ShowTwinInfo case and, locally, by

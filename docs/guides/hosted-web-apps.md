@@ -1,41 +1,31 @@
-# Hosted Web Apps
+# Host a web app
 
-A **web app** is a static site that the platform hosts for your organization:
-the built files of a TypeScript app on the SDK, a portal, a dashboard. The
-platform creates the site and gives it an address. Your own CI builds the app
-and uploads the files with a deploy token. We run no build for you and keep
-no copy of your source.
+Publish a static site, portal or SDK dashboard for your organization.
+TurboTwin provides the address and hosting. Your CI builds the app and
+uploads the finished files. Your source stays in your repository.
 
-Each web app gets its own address on `azurestaticapps.net`, so the browser
-treats it as its own site, apart from your instance URL. You can add up to
-two custom domains of your own.
+!!! warning "Anyone with the URL can open the site"
+    Set up [sign-in](../typescript/browser-client.md) separately for your
+    app. Keep tokens out of files you publish.
 
-| | |
+| Setting | Details |
 |---|---|
-| Who | An org admin creates, deploys and deletes. An org viewer sees the list. |
-| Where | Org console, **Web Apps** in the sidebar |
-| Limits | 3 web apps per organization, 2 custom domains per web app |
-| Content | Public: anyone with the address can open it. Sign-in for your app is set up separately (see [Browser Client](../typescript/browser-client.md)). |
+| Access | Organization administrators create, deploy and delete apps. Organization viewers can see the list. |
+| Location | **Web Apps** in the organization console |
+| Limits | Three apps per organization, two custom domains per app |
+| Address | Each app has its own `azurestaticapps.net` site, separate from your instance URL. |
 
 ## Create a web app
 
-1. In the org console, open **Web Apps** and press **Create web app**.
-2. Give it a name: 2 to 24 lower-case letters, digits or inner hyphens, for
-   example `portal`. You cannot rename a web app later.
-3. Press **Create**. The platform creates the site, which takes up to a
-   minute. The web app then shows its address, for example
-   `https://red-sea-0a1b2c3d4.4.azurestaticapps.net`.
+1. In the organization console, choose **Web Apps → Create web app**.
+2. Enter a permanent name of 2 to 24 lowercase letters, digits or internal hyphens, such as `portal`.
+3. Choose **Create**. Within about a minute, open the assigned address, such as `https://red-sea-0a1b2c3d4.4.azurestaticapps.net`. You'll see a placeholder until your first deployment.
 
-The address shows a placeholder page until your first deploy.
-
-If the create fails and the web app is not in the list, press **Create**
-again with the same name. That is safe: you get the same site back, never a
-second one. A web app that shows **Creating** is still being made: wait a
-minute. If it stays **Creating**, delete it and create it again with the
-same name.
-
-If the page says that web app hosting is not set up on this platform
-account, the platform administrator has not turned the feature on. Ask them.
+If hosting is unavailable for your platform account, ask a platform
+administrator to enable it. If creation fails and the app is missing
+from the list, retry with the same name to recover the same site.
+If **Creating** persists beyond a minute, delete the unfinished app
+and create it again with the same name.
 
 ## Deploy from GitHub Actions
 
@@ -76,25 +66,26 @@ jobs:
           skip_api_build: true
 ```
 
-`skip_app_build: true` uploads the folder as it is: your own build step runs
-before it, with your Node version and your lock file. Each push to `main`
-replaces the content of the site.
+With `skip_app_build: true`, each push to `main` replaces the site with
+the output of your own build step, using your Node version and lockfile.
 
-This upload step belongs to the hosting that a web app uses today. It can
-change later. This guide then gives the new step before the old one stops.
+### Other CI systems
 
-Another CI system can deploy too. Today the token is an Azure Static Web Apps
-deployment token, so the Static Web Apps command-line tool uploads with it:
-`npx @azure/static-web-apps-cli deploy ./dist --deployment-token
-"$WEB_APP_DEPLOY_TOKEN" --env production`. This command belongs to the
-hosting of today as well.
+The current host accepts an Azure Static Web Apps deployment token.
+After building, run this upload step with the token in your CI environment.
+
+```sh
+npx @azure/static-web-apps-cli deploy ./dist --deployment-token "$WEB_APP_DEPLOY_TOKEN" --env production
+```
+
+If the hosting provider changes, check this guide for the new upload step.
 
 ## Single-page app fallback
 
-An app with client-side routes (React Router, Vue Router) needs every
-unknown path to serve `index.html`, or a reload on `/settings` answers 404.
-Put this file in the build folder as `staticwebapp.config.json`. With Vite,
-put it in `public/`, which Vite copies into `dist/`.
+If a reload on `/settings` returns 404, configure the site to serve
+`index.html` for client-side routes. Save the following file as
+`staticwebapp.config.json` in your build output. In Vite, place it in
+`public/` so the build copies it into `dist/`.
 
 ```json
 {
@@ -105,17 +96,14 @@ put it in `public/`, which Vite copies into `dist/`.
 }
 ```
 
-The `exclude` list keeps a missing file a real 404, so a broken asset link
-shows in the browser console instead of returning your page as a script.
-
-Use only `navigationFallback` in this file. The file format has more keys
-(routes, sign-in, headers), and we do not support them: they can stop
-working when the hosting changes. Preview environments are not supported.
+The `exclude` list keeps missing assets visible as 404 errors. TurboTwin
+supports only `navigationFallback` in this file. Custom routes, sign-in
+settings, headers and preview environments are unsupported.
 
 ## Custom domain
 
-A custom domain must be a subdomain, for example `app.example.com`. Most DNS
-providers cannot put a CNAME record on a bare domain (`example.com`).
+Use a subdomain such as `app.example.com`. The bare domain `example.com`
+is unsupported.
 
 1. In the console, open the web app, enter the domain under **Custom
    domains** and press **Add**.
@@ -128,10 +116,9 @@ providers cannot put a CNAME record on a bare domain (`example.com`).
     | TXT | `_dnsauth.app.example.com` | the token that the console shows |
     | CNAME | `app.example.com` | `red-sea-0a1b2c3d4.4.azurestaticapps.net` |
 
-   This is an example, not a promise: the records can change with the
-   hosting, so always create the ones that the console lists. The console
-   gives each name in full. Some DNS providers want only the part before
-   the zone, for example `_dnsauth.app` in the zone `example.com`.
+    Use the values from the console for your own app. If your DNS provider
+    adds the zone name, enter just `_dnsauth.app` for the TXT record in the
+    `example.com` zone.
 
    The TXT record can take a minute to appear in the list. If the list has
    only the CNAME record, press **Check**.
@@ -151,11 +138,11 @@ afterwards.
 
 ## Reset a leaked token
 
-The deploy token does not expire. Anyone who has it can publish to your web
-app. If it leaks (a log, a screenshot, a former colleague's laptop):
+Deploy tokens never expire. Anyone with a copy can publish to the site.
+If a token leaks, replace it immediately.
 
-1. Open the web app and press **Reset token**. The confirm says it: the old
-   token stops working at once.
+1. Open the web app and press **Reset token**. Confirm to invalidate
+   the old token immediately.
 2. Save the new token in the `WEB_APP_DEPLOY_TOKEN` secret of every
    repository that deploys this web app.
 3. Run the workflow again to deploy a known good build.

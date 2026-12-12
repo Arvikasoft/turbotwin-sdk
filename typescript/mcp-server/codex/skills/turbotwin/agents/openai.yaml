@@ -1,0 +1,5 @@
+interface:
+  display_name: 'TurboTwin'
+  short_description: 'Build and verify a 3D twin with real readings'
+  brand_color: '#E07012'
+  default_prompt: 'Use $turbotwin to inspect my project and propose a connected 3D twin.'

@@ -392,7 +392,7 @@ class ScheduleAtTests(unittest.TestCase):
         self.assertEqual(decoded, {"Time": dt})
 
     def test_tag_casing_is_pascal_not_option_style(self):
-        # SpacetimeDB's ScheduleAt tags are "Interval"/"Time", unlike
+        # Spacetime's ScheduleAt tags are "Interval"/"Time", unlike
         # Option's lowercase "some"/"none".
         ty = AlgebraicType.schedule_at()
         with self.assertRaises(SatsCodecError):

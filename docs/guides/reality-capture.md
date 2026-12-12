@@ -1,27 +1,18 @@
-# Bringing Reality-Capture Data into TurboTwin
+# Import a drone survey or laser scan
 
-TurboTwin ingests reality-capture **products** — meshes, point clouds, and
-Gaussian splats produced from drone photos, laser scans, or any other
-capture method. Reconstruction itself (turning raw photos into a 3D model)
-runs in your own tooling, on your own hardware or cloud. That openness is
-deliberate: any reconstruction tool that emits a standard format — glTF/GLB,
-LAS/LAZ, or a 3D Gaussian Splatting `.ply` — feeds straight into TurboTwin.
-Once uploaded, the platform takes over: converting, tiling, and streaming the
-result as [3D Tiles](3d-tiles.md) alongside the rest of your twin.
+Process raw photos and scans in your reconstruction tool first. Upload a
+GLB or glTF mesh, LAS or LAZ point cloud, or 3D Gaussian splat (`.ply`)
+to **Assets → New Asset**. TurboTwin can then stream the result as
+[3D Tiles](3d-tiles.md).
 
 ## Drone and aerial photos
 
 Process your photo set with [OpenDroneMap](https://www.opendronemap.org/)
 (ODM) on your own hardware or in the cloud, then upload the outputs.
 
-Two of ODM's outputs map directly onto TurboTwin's ingest paths:
-
-| ODM output | Upload as | TurboTwin does |
-|---|---|---|
-| Textured mesh (`--gltf`, a GLB) | mesh asset | tiles it into streamable 3D Tiles 1.1 |
-| Georeferenced point cloud (LAS/LAZ) | point-cloud asset | tiles it into streamable 3D Tiles 1.1 |
-
-A minimal run that produces both:
+To generate a textured model and a point cloud, place the photos under
+`my-site/images` inside your datasets directory. Replace `/path/to/datasets`
+with its absolute path and run the following command.
 
 ```bash
 docker run -ti --rm \
@@ -30,20 +21,15 @@ docker run -ti --rm \
   --gltf
 ```
 
-The textured model lands in `odm_texturing/` as a `.glb`, and the
-georeferenced point cloud lands in `odm_georeferencing/` as `.laz` — ODM
-produces the point cloud by default, no extra flag needed. Upload either (or
-both) through **Assets → New Asset**.
+| File to upload | Where to look |
+| --- | --- |
+| Textured mesh (`.glb`) | `odm_texturing/`. TurboTwin accepts the default Draco compression. |
+| Georeferenced point cloud (`.laz`) | `odm_georeferencing/`. ODM generates the point cloud by default. |
 
-!!! warning "Don't use ODM's `--3d-tiles` flag"
-    ODM can also emit a `--3d-tiles` output directly, but it's the legacy 3D
-    Tiles 1.0 format (`b3dm`/`pnts`), which TurboTwin's viewer does not load.
-    Upload the GLB or LAS/LAZ instead and let TurboTwin's own tiling produce
-    a 3D Tiles 1.1 tileset — that's the supported path.
-
-One more detail worth knowing: ODM's `--gltf` output is Draco-compressed by
-default. TurboTwin ingests that fine — no extra flag or pre-processing
-needed.
+!!! warning "Use the mesh or point cloud as your source"
+    Avoid legacy 3D Tiles 1.0 output (`b3dm` or `pnts`) from `--3d-tiles`.
+    TurboTwin's viewer needs 3D Tiles 1.1. Upload the GLB or LAS/LAZ
+    and [build tiles in TurboTwin](3d-tiles.md).
 
 ## Laser scans
 
@@ -62,28 +48,19 @@ file as you would any other laser scan.
 
 ## Gaussian splats
 
-Train a 3D Gaussian Splatting model on a workstation with whatever trainer
-you prefer — for example, an Apache-licensed toolkit such as nerfstudio's
-`splatfacto` — then upload the standard 3DGS `.ply` output. TurboTwin
-detects the 3DGS header on upload and ingests it as a splat asset, which
-tiles into 3D Tiles with the standard vertex-colour fallback for renderers
-without Gaussian-splat support.
+Train a model in your preferred tool, such as nerfstudio's `splatfacto`.
+Export a 3DGS `.ply` and upload it. TurboTwin checks the 3DGS header.
+For an ordinary mesh, export GLB instead. A mesh `.ply` will fail this check.
 
-A plain mesh `.ply` is **not** the same thing: TurboTwin only accepts `.ply`
-files carrying the 3DGS training header, and rejects a mesh `.ply` with a
-clear message rather than silently mis-ingesting it. Export mesh data as GLB
-instead.
+Choose **Build 3D Tiles** on the `gsplat` rendition. The tiles include vertex
+colors so viewers without Gaussian splat support can show a point cloud.
 
 ## Where to upload
 
-Two surfaces accept these uploads:
-
-- **The webclient** — **Assets → New Asset** accepts GLB/glTF, LAS/LAZ,
-  and 3DGS `.ply` alongside the other supported asset formats.
-- **AI assistants** — the MCP `upload_asset` tool uploads a local file the
-  same way; see the [MCP server tools reference](../mcp-server/setup.md).
-
-Either path produces the same asset, with the same automatic tiling.
+Use **Assets → New Asset** in the web client. If you're working with an AI
+assistant, see [`upload_asset` in the MCP guide](../mcp-server/setup.md)
+for local file uploads. Check **Renditions** after import to see which
+formats are available.
 
 ## Related
 

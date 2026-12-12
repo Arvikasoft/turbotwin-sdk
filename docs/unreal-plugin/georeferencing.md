@@ -1,18 +1,12 @@
 # Georeferencing in Unreal
 
-Twins carry real-world coordinates (WGS84 latitude, longitude and altitude). The plugin turns
-them into Unreal world positions through a georeferencing actor in the level. This page says
-what the level needs, which actor the plugin uses, and how to add Cesium for Unreal to your own
-level.
+If your twins appear together at the world origin, check the project location and the level’s georeferencing actor. The plugin uses both to convert WGS84 latitude, longitude and altitude into Unreal positions.
 
-For the C++ and Blueprint conversion functions, see
-[Geospatial Setup with Cesium](integration-guide.md#geospatial-setup-with-cesium) in the
-Integration Guide.
+For C++ and Blueprint examples, see [coordinate conversion](integration-guide.md#geospatial-setup-with-cesium).
 
 ## Where the origin comes from
 
-The world origin (Unreal X=0, Y=0) is the project's origin. An organization admin sets it in the
-web client under **Project Config > Project Location**, in the **Project origin** setting:
+An organization admin can set the Unreal world origin in the web console under **Project Config > Project Location > Project origin**.
 
 | Project origin | The plugin uses |
 |---|---|
@@ -20,33 +14,12 @@ web client under **Project Config > Project Location**, in the **Project origin*
 | **Twin** | The position of the chosen twin. The plugin waits until that twin's location has arrived |
 | **None** | With **Fall back to the first located twin** on: the mean position of the project's placed static twins, taken when the first one is placed. With it off: no origin, so twins land on the world origin, and the log says `No geo-referencing configured and first-twin fallback disabled` |
 
-When the session is ready, the plugin writes that origin into the georeferencing actor of the
-level, replacing the origin the actor had in the editor. A later change of the project location
-in the web client is applied while the session runs.
-
-To turn this off and set the origin yourself, clear **Project Settings > Plugins > TurboTwin >
-Spawning > Auto Setup Geo Referencing on Session Ready**.
+By default the plugin replaces the actor’s saved origin when the session starts and applies later changes from the web console. To manage the origin yourself, clear **Project Settings > Plugins > TurboTwin > Spawning > Auto Setup Geo Referencing on Session Ready**.
 
 ## What a level needs
 
-One of these:
-
-- **Unreal's `GeoReferencingSystem` actor**, from Epic's GeoReferencing plugin. The TurboTwin
-  plugin enables GeoReferencing for you. Add the actor from **Place Actors** (search for
-  "GeoReferencingSystem"). Its origin fields can stay as they are: the plugin overwrites them.
-- **A Cesium georeference** (`CesiumGeoreference` actor), when Cesium for Unreal is installed and
-  enabled in your project and the plugin was built with it. See
-  [Adding Cesium to your level](#adding-cesium-to-your-level).
-
-When the project has an origin, a level that has neither still works while the game runs (Play In Editor or a packaged app): the
-plugin adds a `GeoReferencingSystem` actor, sets it to the project origin, and logs
-`the level has no georeferencing actor, spawned a GeoReferencingSystem`. The added actor is not
-saved with the level.
-
-Outside a running game, in the level you edit, the plugin adds nothing. A coordinate converted
-there with no georeferencing actor lands on the world origin (X=0, Y=0, Z=0), so twins placed that
-way stack on one spot, and the log says `No georeferencing system available`. Add a
-`GeoReferencingSystem` actor to the level to fix it.
+- **While editing**, add a `GeoReferencingSystem` from **Place Actors**, or use a [Cesium georeference](#adding-cesium-to-your-level) in a build with Cesium support. Without either actor, coordinate conversions return the world origin and the log reports `No georeferencing system available`.
+- **During play**, a project with an origin can start without either actor. The plugin creates a temporary `GeoReferencingSystem` in Play In Editor or the packaged app. Look for `the level has no georeferencing actor, spawned a GeoReferencingSystem` in the log. This actor disappears when you stop playing.
 
 ## When the level has both
 
@@ -64,12 +37,11 @@ other at the origin.
 
 ## Without Cesium
 
-The plugin works without Cesium for Unreal. Twins sit at their real positions relative to each
-other and to the project origin, but there is no terrain, imagery or globe under them: the rest
-of the world is whatever your level holds. `3dtiles` renditions are skipped (see
-[Asset Formats](asset-formats.md)).
+Unreal’s native georeference keeps the twins in their correct relative positions. Add your own landscape, imagery or meshes for context. Without Cesium, Unreal skips [3D Tiles renditions](asset-formats.md).
 
 ## Adding Cesium to your level
+
+Use a [source build](integration-guide.md#plugin-installation). The [Fab build](limits.md) has no Cesium support.
 
 1. Install Cesium for Unreal for your engine version from the
    [Cesium website](https://cesium.com/platform/cesium-for-unreal/).
@@ -94,27 +66,15 @@ Twins are placed against your Cesium georeference. The terrain clamp of twins tr
 
 ### How the plugin detects Cesium
 
-Cesium support is compiled in, not detected while the game runs. When the plugin's
-`GeoreferencingHelper` module is built, it reads your project's `.uproject` and compiles the
-Cesium code only when Cesium for Unreal is installed and the `.uproject` enables it. So:
+At build time, `GeoreferencingHelper` checks that Cesium for Unreal is installed and enabled in your `.uproject`. Rebuild after changing that setting. The same build-time check applies to LiDAR Point Cloud (`laz` and `las`).
 
-- After you enable or disable Cesium for Unreal, rebuild. Until you do, the plugin behaves as it
-  did before.
-- A build made with Cesium enabled checks again at startup that the Cesium plugin is enabled, and
-  ignores Cesium actors when it is not.
-- When Cesium is enabled but the plugin was built without it, the plugin ignores Cesium actors, and
-  the log can say `If you have enabled Cesium/Georef plugin in the project Please Compile from Source!`.
-
-The same build-time rule applies to the LiDAR Point Cloud plugin (`laz` and `las` renditions).
+If the app starts with Cesium disabled, TurboTwin ignores Cesium actors even when compiled with support. If the project enables Cesium after compilation, look for `If you have enabled Cesium/Georef plugin in the project Please Compile from Source!` and rebuild.
 
 ## Orientation and the scene yaw offset
 
-Positions come from latitude, longitude and altitude only. The heading of a static twin turns it
-about the vertical axis, plus the project's **Scene yaw offset** (web client, **Project Config >
-Unreal Client**, default 90 degrees). The offset rotates every twin and never moves one. The
-default suits imported models; use 0 only for Unreal actors modelled facing +X. The terrain
-clamps for static and dynamic twins are under **Project Config > Project Location**, in the
-**Twin heights** group.
+If a model stands in the right place but faces the wrong way, check **Project Config > Unreal Client > Scene yaw offset**. The plugin adds this angle to the static twin’s heading. The offset rotates models in place.
+
+Keep the default 90° for imported models. For Unreal actors modeled facing +X, use 0°. To change how static and dynamic twins sit on terrain, use **Project Config > Project Location > Twin heights**.
 
 ## Troubleshooting
 

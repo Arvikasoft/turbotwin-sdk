@@ -3,6 +3,20 @@
 
 # Viewer PostMessage Protocol
 
+Use `postMessage` to control the 3D viewer from your page and respond to events in the scene.
+The host and viewer each subscribe to project data through the Spacetime database.
+
+## Connect the viewer
+
+1. Listen for messages before loading the viewer iframe. Check that the source is your viewer window and the origin matches your instance.
+2. Wait for [`ready`](#ready). Check its [feature level](#feature-levels) before using optional messages.
+3. Send [`auth`](#auth) to the exact viewer origin. Send it again whenever the access token refreshes.
+4. To track a command on level 14 or later, include a unique `requestId` and wait for [`requestDone`](#requestdone). A completed UI action does not confirm a database write. Check the subscribed row for that.
+
+[Host commands](#host-to-viewer-messages) · [Viewer events](#viewer-to-host-messages) · [Shared types](#shared-types)
+
+## Protocol rules
+
 PostMessage protocol between an embedding host (the TurboTwin webclient, or
 any third-party page) and the TurboTwin 3D viewer iframe (WASM guest).
 
@@ -31,7 +45,7 @@ Correlation: every inbound message may carry an optional `requestId` (level
 naming that id and how the action ended. What "done" means is fixed by what
 this channel is. The bridge is the IMPERATIVE channel — a host's intent to a
 per-session UI process — and DATA never travels on it: twins and telemetry
-reach the viewer and the host alike by SpacetimeDB subscription, and a write
+reach the viewer and the host alike by Spacetime subscription, and a write
 goes viewer intent → host reducer → row → subscription. So a `completed`
 outcome means THE VIEWER FINISHED THE UI ACTION. It never means anything was
 persisted.
@@ -48,10 +62,9 @@ verify, and log that instead of scraping `index.html`.
 
 ## Feature levels
 
-The level is monotonic and bumped on every contract change, additive included,
-so a host gates optional behaviour with `protocolVersion >= N` rather than
-defensive no-ops. Where an exact answer beats a threshold, a viewer that lists
-`describe` below will name every message it actually speaks.
+Each contract change increases the feature level, even when it only adds a message.
+Test `protocolVersion >= N` for features introduced at level N. If the viewer
+supports `describe`, use it to check exactly which messages are available.
 
 | Level | What it added |
 | --- | --- |
@@ -1960,7 +1973,7 @@ these per tagged message, whichever way it ends (level 14).
 **`'completed'` means THE VIEWER FINISHED THE UI ACTION. It never means data
 was persisted.** The bridge is the imperative channel — host intent to a
 per-session UI process — and data does not travel on it: twins and telemetry
-reach the viewer and the host alike by SpacetimeDB subscription, and a write
+reach the viewer and the host alike by Spacetime subscription, and a write
 goes viewer intent → host reducer → row → subscription. A host that reads
 `'completed'` as "saved" is reading the wrong channel.
 

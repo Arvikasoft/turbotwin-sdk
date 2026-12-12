@@ -1,56 +1,60 @@
 # Authentication
 
-TurboTwin uses [WorkOS AuthKit](https://workos.com/docs/user-management/authkit) for authentication. All SpacetimeDB connections require a JWT token. How you obtain that token depends on your use case.
+Choose who will connect before you create credentials. People sign in through [WorkOS AuthKit](https://workos.com/docs/user-management/authkit). A background service uses its own identity. Both send a token when opening a Spacetime connection.
+
+| I want to… | Start here |
+| --- | --- |
+| Open a project in the web app | [Sign in with an invitation](getting-access.md) |
+| Sign people in to my own app | [Register a browser client](typescript/browser-client.md) |
+| Use a coding assistant as myself | [Create a login profile](#login-profiles) |
+| Run a worker without a browser | [Register a service](#service-tokens-headless-apps-and-agents) |
+| Replace a token that may have leaked | [Rotate or revoke it](#revocation) |
+| Restore a connection | [Troubleshooting](#troubleshooting) |
 
 ## Browser Login (Interactive Apps)
 
-For browser-based apps and interactive tools, use the WorkOS PKCE flow:
+The web app uses `@workos-inc/authkit-react` to handle the PKCE sign-in flow. The browser redirects to WorkOS, where you sign in with email, SSO or a social account. WorkOS sends an authorization code back to the app. The app exchanges it for an access token and a refresh token.
 
-1. The app redirects to the WorkOS sign-in page
-2. The user authenticates (email, SSO, or social login)
-3. WorkOS redirects back with an authorization code
-4. The code is exchanged for access and refresh tokens
+For Claude Code, run the following command with the address you use to sign in.
 
-The **web client** handles this automatically via `@workos-inc/authkit-react`.
-
-The **MCP server** and **Claude Code plugin** use the `/tt-login` command. By default it signs you in with a WorkOS device code: it prints a sign-in URL and a code, opens your browser on a confirmation page, and continues once you confirm the code (it expires after 5 minutes). `--browser` uses a localhost callback on port 9876 instead. The first login to your platform account names your instance URL:
-
-```
+```text
 /tt-login --url <your instance URL>
 ```
 
-The login is saved as a **login profile** (see [Login Profiles](#login-profiles)). Files, all `chmod 600` in a `chmod 700` directory:
+Your browser opens a confirmation page. Check the device code and confirm it within five minutes. If the browser doesn’t open, use the URL the command prints. Use `--browser` for a loopback callback on port 9876 instead. For other MCP clients, see [MCP setup](mcp-server/setup.md).
 
-| File | Contents |
-|------|----------|
-| `~/.turbotwin/profiles.json` | Every login profile, including its **refresh token**. Secret: never copy or share it. |
-| `~/.turbotwin/credentials.json` | A read-only copy of the **active** profile for scripts run outside Claude Code: `access_token`, `expires_at`, `profile`, `server_url`, `platform_db`. No refresh token. |
-| `~/.turbotwin/sessions/` | Which profile the MCP servers of each Claude Code session use, so the session's scripts, and its MCP server after a restart or `--resume`, find the session's profile. No token. |
+The tools share [login profiles](#login-profiles). Treat the directory as private. On Unix, use mode `700` for directories and `600` for files.
 
-A script that a Claude Code session runs gets that session's token from `tt-token`. With the Claude Code plugin it is `TT_TOKEN=$(node "${CLAUDE_PLUGIN_ROOT}/server/token.js")`. The npm form, `TT_TOKEN=$(npx -y -p @turbotwin/mcp-server tt-token)`, works after the package's first npm release. `--json` adds `server_url` and `platform_db`, and `--profile <name>` picks another profile. It never reads another session's profile, and it refreshes the token when needed.
+| Location | Contents |
+| --- | --- |
+| `~/.turbotwin/profiles.json` | All login profiles, including **refresh tokens**. Never share this file. |
+| `~/.turbotwin/credentials.json` | A copy of the active profile for scripts outside Claude Code. It includes `access_token`, `expires_at`, `profile`, `server_url` and `platform_db`. It omits the refresh token. |
+| `~/.turbotwin/sessions/` | Profile names for Claude Code sessions. These let scripts and restarted or resumed MCP servers find the right login. The files contain no tokens. |
 
-WorkOS refresh tokens rotate and are single-use. Only the TurboTwin tools refresh them, one process at a time under a lock, so any number of MCP servers and scripts can share the same logins.
+Scripts running inside Claude Code can use `TT_TOKEN=$(node "${CLAUDE_PLUGIN_ROOT}/server/token.js")` to get the session’s token. With the MCP package installed, use `tt-token`. Add `--profile <name>` to select a profile or `--json` to include `server_url` and `platform_db`. Send tokens only to the matching platform account.
+
+Let the tools refresh the session. WorkOS refresh tokens are single-use, and the tools coordinate access so two clients don’t try to refresh the same token at once.
 
 ## Service Tokens (Headless Apps and Agents)
 
-For headless applications, CI pipelines, and AI agents that cannot open a browser, use a **service token**. Service tokens are provisioned by your organization admin through the web UI.
+For a worker, unattended agent or CI pipeline, ask an organization administrator to register a service. Keep its credentials on the server.
 
 ### Creating a Service Token
 
-Register a service in **Organization → Services** with **Register Service**. The steps, each field and service type, and how to deploy it as a container: [Create, register and deploy a service](guides/services.md). After you click **Register**, a **Connection Details** dialog shows ready-to-use environment variables.
+Open **Organization → Services → Register Service**. [Choose a service type](guides/services.md) and grant only the project roles the service needs.
 
 ### Connection Details
 
-The dialog provides all the values your service needs. For Docker deployments, the recommended approach is the unified `SERVICE_CONFIG_JSON` environment variable (version 2 format):
+For a container, copy `SERVICE_CONFIG_JSON` from **Connection Details**. Version 2 replaces the older `AGENT_CONFIG_JSON` and `CONNECTOR_CONFIG_JSON`. This example uses placeholder values.
 
 ```json
 {
   "version": 2,
-  "org": "my-org",
-  "service": { "name": "My Service", "token": "eyJhbGciOi...", "id": 42 },
+  "org": "myorg",
+  "service": { "name": "My Service", "token": "replace-with-service-token", "id": 42 },
   "connection": {
     "uri": "wss://your-instance.turbotwin.cloud",
-    "projects": ["my-project"],
+    "projects": ["myproject"],
     "modules": {
       "connector": "myorg-myproject-connector",
       "telemetry": "myorg-myproject-telemetry",
@@ -61,134 +65,95 @@ The dialog provides all the values your service needs. For Docker deployments, t
 }
 ```
 
-`SERVICE_CONFIG_JSON` is the unified config format for all service containers (agents, connectors, MCP servers). It replaced the older `AGENT_CONFIG_JSON` and `CONNECTOR_CONFIG_JSON` variables.
-
-Alternatively, the dialog also provides individual environment variables as a `.env` block:
+For a self-hosted process, the dialog also offers individual environment variables. Store the real values in your secret manager. Keep them out of source control, browser bundles and logs.
 
 ```bash
 STDB_URI=wss://your-instance.turbotwin.cloud
-STDB_TOKEN=eyJhbGciOi...
+STDB_TOKEN=replace-with-service-token
 STDB_ORG=myorg
 STDB_PROJECT=myproject
 ```
 
-- **`STDB_URI`** — WebSocket URI, derived from your deployment (not hardcoded)
-- **`STDB_TOKEN`** — the service identity token
-- **`STDB_ORG` / `STDB_PROJECT`** — org and project identifiers. The
-  database names derive from them: `{org}-{project}-core`,
-  `{org}-{project}-telemetry`, `{org}-org`, `{org}-mp`, etc. (see the
-  [database naming convention](getting-access.md#database-naming-convention)).
-
-The MCP server (and with it the Claude Code plugin) reads this block as is.
-For a service that belongs to no project, `STDB_PROJECT` is empty, and the MCP
-server connects to your organization's modules only.
-The TypeScript SDK and the agent SDK take database names instead: build them
-from `STDB_ORG` and `STDB_PROJECT`, or set `STDB_CORE_MODULE` and
-`STDB_TELEMETRY_MODULE`, which the agent SDK and the MCP server read from the
-environment.
-
-Each value has a **copy button**, and there is a **Copy All** button for the entire block.
+The MCP server reads this block directly. Leave `STDB_PROJECT` empty only for an organization-level service. The TypeScript SDK expects [database names](getting-access.md#database-naming-convention). The Agent SDK and MCP server also accept `STDB_CORE_MODULE` and `STDB_TELEMETRY_MODULE` overrides.
 
 ### Re-revealing a Token
 
-Tokens can be viewed again at any time — they are not one-time-only. Open the service in **Organization → Services** and click **Show Token**. Simulator and Asset Service tokens have no **Show Token**: the platform hands them to the module that uses them.
+Open the service and choose **Show Token** to retrieve the stored value. This does not extend its lifetime. Simulator and asset-processing tokens go directly to their modules, so those services have no **Show Token** button.
 
 ### Using the Token
 
-Set the `STDB_TOKEN` environment variable:
-
-```bash
-export STDB_TOKEN="your-service-token-here"
-```
-
-When `STDB_TOKEN` is set, all SDK components use it directly and skip the credential file entirely.
+Set `STDB_TOKEN` in the process environment. The MCP server uses it in preference to a personal login. For the TypeScript SDK, pass the token explicitly.
 
 #### TypeScript SDK Example
 
-```typescript
-import { ConnectionManager, type SdkConfig } from '@turbotwin/sdk';
+This Node.js example reads the four values above and connects only to Core. Use a project service with read access.
 
-const config: SdkConfig = {
-  stdbUri: process.env.STDB_URI ?? 'wss://your-instance.turbotwin.cloud',
-  stdbToken: process.env.STDB_TOKEN ?? '',
-  stdbCoreModule: process.env.STDB_CORE_MODULE ?? 'myorg-myproject-core',
-  stdbTelemetryModule: process.env.STDB_TELEMETRY_MODULE ?? 'myorg-myproject-telemetry',
-  stdbOrgModule: '',
+```typescript
+import { ConnectionManager } from '@turbotwin/sdk';
+
+const { STDB_URI, STDB_TOKEN, STDB_ORG, STDB_PROJECT } = process.env;
+if (!STDB_URI || !STDB_TOKEN || !STDB_ORG || !STDB_PROJECT) {
+  throw new Error('Check the service connection details.');
+}
+
+const manager = new ConnectionManager({
+  stdbUri: STDB_URI,
+  stdbToken: STDB_TOKEN,
+  stdbCoreModule: `${STDB_ORG}-${STDB_PROJECT}-core`,
+  stdbCoreTables: ['digital_twin'],
+  stdbTelemetryModule: '',
   stdbMemoryModule: '',
   stdbMultiplayerModule: '',
-};
-
-const connections = new ConnectionManager(config);
-// ConnectionManager connects to each module using DbConnection.builder().withToken().withTokenProvider()
-// and subscribes to tables automatically.
+});
+const connections = await manager.connect();
+if (!manager.isModuleConnected('core')) throw new Error('Core is unavailable.');
 ```
 
-For HTTP API calls (e.g., temporal queries), use the same token as a Bearer token:
-
-```bash
-curl -X POST https://your-instance.turbotwin.cloud/v1/database/myorg-myproject-telemetry/sql \
-  -H "Authorization: Bearer $STDB_TOKEN" \
-  -H "Content-Type: text/plain" \
-  -d "SELECT * FROM primitive_telemetry_double AS OF '2025-12-01T10:00:00Z'"
-```
+For HTTP calls, supply the service token as a Bearer token over HTTPS. A successful connection alone does not grant access to raw SQL. For a project member, start with [typed procedures](typescript/temporal-queries.md).
 
 ### Service Secrets
 
-Services (agents, connectors, MCP servers) often need additional secrets such as API keys. These are stored as persistent secrets on the `RegisteredService` record via the `update_service_secrets` reducer, accessible in the web app: **Organization → Services**, open the service, its **Secrets** tab.
-
-Service secrets (e.g., `OPENAI_API_KEY`) are injected into the service container at runtime. Store secrets here rather than as CI or GitHub secrets -- the deployment lifecycle is managed through the org module, not through CI workflows.
+Open the service’s **Secrets** tab to store additional credentials, such as a connector’s API key. The `update_service_secrets` reducer stores values in the private `service_secret` table. Only the key names appear on `RegisteredService`. The platform passes the values to the container when it deploys the service.
 
 ### Rotating and Revoking
 
-- **Renew (same identity)** — issues a fresh token for the same service identity. The copy you handed out keeps working until its own expiry, so you can replace it at your own pace. This is the routine way to renew a token you copied out. See [Renewing a token you copied out](#renewing-a-token-you-copied-out).
-- **Rotate Token** — issues a new token, with a new service identity, and retires the old one: once the new token is issued, the old identity loses the access your organization granted it, and the old token stops working about a minute later. Use it when a token may have leaked. Containers the platform runs for the service are redeployed with the new token; any copy you made yourself must be replaced at once. Use the service detail dialog, which asks you to confirm first. If the platform cannot issue the new token, the old one keeps working: rotate again, or deregister the service to cut it off. If the platform cannot hand a **Simulator** its new token straight away, the old token still loses its access: the simulator stops sending telemetry until the platform delivers the new token, which it retries within seconds and then daily. See [Token Lifetimes and Renewal](#token-lifetimes-and-renewal).
-- **Deregister** — permanently revokes the service and its token. See [Revocation](#revocation).
+| Situation | Action |
+| --- | --- |
+| A copied token is nearing expiry | [Renew with the same identity](#renewing-a-token-you-copied-out) and replace your copy. |
+| A token may have leaked | Select **Rotate Token** and confirm. Replace external copies immediately. Check [revocation](#revocation) for timing and exceptions. |
+| The service is retired | **Deregister** the service. Server Module publish tokens require [a separate procedure](#revocation). |
 
-> **Note:** All service containers (agents, connectors, MCP servers) use the `SERVICE_CONFIG_JSON` environment variable for connection configuration. This replaced the older `AGENT_CONFIG_JSON` and `CONNECTOR_CONFIG_JSON` variables.
+Rotation creates a new identity and redeploys managed containers. If issuance fails, the old token still works. Retry rotation or deregister the service. If a Simulator cannot receive its new token, it stops sending readings. The platform retries delivery within seconds and then daily.
 
 ## Module Access Control
 
-Every SpacetimeDB module in TurboTwin enforces connection-level access control. Unauthorized identities are rejected before they can subscribe to any data.
+Check both the identity on the token and its access to the target database. A connection can succeed while a particular write still fails.
 
 ### Per-Project Modules (Core, Telemetry, Simulator, Connector)
 
-Access is managed via the org module's role propagation system:
-- **Reader** — can subscribe to tables
-- **Writer** — can subscribe and call reducers
-
-Users are added to modules by the org admin. Connections without a registered role are rejected.
+A Reader can read project data. A Writer can also edit it. The organization propagates these grants to the project’s modules. Administrators, members reading a public project and users with a short-lived token issued for that database may also have access. See [roles and permissions](concepts.md#roles-and-permissions).
 
 ### Per-Org Modules (Multiplayer, Asset, Agent Memory)
 
-Access is verified at connection time:
-- A sign-in token (WorkOS JWT) whose `org_id` matches your organization → allowed
-- A sign-in token with another `org_id`, or with none → rejected
-- A service token your organization issued (**Organization → Services**) → allowed.
-  The roles your organization granted the service and the token's scope decide
-  what it can do there.
-- A token scoped to one other database (an External reader token, for example)
-  → rejected
-- Any other server-minted token → rejected, whatever claims it carries
+Sign in with the correct organization. A personal token must have the matching `org_id`. An organization-issued service token uses the service’s grants. Tokens scoped to another database, including External reader tokens, cannot be used here. Other server-issued tokens are rejected.
 
-### Launcher Module (Global, Multi-Tenant)
+### Launcher Module (Global, Shared by All Organizations)
 
-The launcher is shared across all organizations. Access is scoped by org_id:
-- **PlatformAdmin** — manages platform-wide apps
-- **Admin** — manages apps for their org
-- **Uploader** — CI tokens, can upload versions for their org
-- **User** — can download and launch apps for their org
+The Launcher uses one database across organizations. It grants new signed-in users the User role in their organization. An unregistered service starts as a User without an organization and cannot upload.
 
-Launcher roles themselves are assigned by a PlatformAdmin (an Admin can grant Uploader and User within its own organization). Platform apps have two more ways in. Members of the platform admin organization
-(any launcher role but NoRole) can create platform apps, maintain them and set
-their maintainer organizations. An Admin of a maintainer organization can
-manage the app and an Uploader of one can upload versions, each for the
-organization they are signed into.
+| Role | Access |
+| --- | --- |
+| User | Download and launch apps for the organization |
+| Uploader | Upload versions for the organization, including from CI |
+| Admin | Manage the organization’s apps and grant Uploader or User |
+| PlatformAdmin | Assign launcher roles and manage platform-wide apps |
 
-Anyone who connects with a valid token is registered with the User role on first connect, scoped to the organization in their sign-in token. A service token gets its launcher role (for example Uploader) when your organization registers it; a service token the launcher does not know is only a User with no organization and no upload rights.
+Members of the platform admin organization with any launcher role except NoRole can create and maintain platform apps and choose maintainer organizations. A maintainer’s Admin can manage the app. Its Uploader can upload versions. Both act for the organization they signed in to.
 
 ### Platform Module
 
-Requires either:
+The platform module accepts these identities.
+
 - Valid OIDC JWT with platform org membership
 - Pre-registered service identity
 - Platform service identity (bootstrap)
@@ -197,7 +162,7 @@ Requires either:
 
 ### Checked when a connection opens
 
-A token is checked when a connection opens and when a request is sent. A connection that is already open keeps working after its token expires; the next reconnect needs a current token. An expired token therefore often shows up later, when an unrelated network drop or restart makes the client reconnect.
+An open connection can keep working after its token expires. A reconnect or a new request needs a valid token. If the first failure appears after a network interruption or restart, check the expiry time.
 
 ### Your sign-in (people)
 
@@ -233,7 +198,7 @@ If **Renew** answers that the token could not be renewed for the same identity, 
 
 ### A renewal can change the service's identity
 
-Each token belongs to a SpacetimeDB identity. Whether a new token keeps it:
+Each token belongs to a Spacetime identity. Whether a new token keeps it:
 
 - **Renew (same identity)** keeps the identity.
 - **Rotate Token** always issues a token for a **new identity**.
@@ -254,21 +219,15 @@ An agent keeps its memory notes under a new identity: they belong to your organi
 
 ### Revocation
 
-**Deregister**, revoking a token, and **Rotate Token** once the new token is issued take away the access your organization granted the old identity: its project module roles, its multiplayer and agent-memory access (including an agent's presence), its launcher upload role and its project chat memberships. The removal runs in the background within moments and is retried if a module is briefly unavailable.
+If a service token leaks, **rotate it or deregister the service immediately**. Check **Audit** to confirm the ban. If the audit calls for operator action, TurboTwin handles that step. Contact support if you need confirmation.
 
-The token itself is also banned on the server, usually within a minute: it stops working everywhere, its open connections are closed, and tokens it created stop working with it. Until then it remains a valid sign-in without the access it had:
+1. Once rotation succeeds, or after deregistration or revocation, the platform removes project roles, multiplayer and memory access, agent presence, upload rights and chat memberships in the background. It retries unavailable modules.
+2. The server usually bans the token within a minute, closes its open connections and invalidates tokens it created. Until then, a service can retain basic asset and memory access. An External reader keeps its database read access until the ban.
+3. Signed file links issued earlier remain valid until they expire, for up to six hours.
 
-- Project modules reject its new connections, and so does the multiplayer module. The launcher still admits it, but only as an ordinary user with no organization and no upload role.
-- It can still connect to your organization's agent-memory and asset modules with the access any connected service has there.
-- An **External reader** token carries its read access in the token: it keeps it until the ban.
+**Database owners need a separate step.** The server waits until the identity owns no databases before banning it. A Server Module publish token owns its database and has no expiry. If that token leaks, follow [Revoke a Server Module](guides/server-modules.md#revoke-a-server-module). An organization administrator must use the org module’s `revoke_server_module` reducer over HTTP. The MCP `call_reducer` tool refuses this operation.
 
-Signed file links obtained with the token before the ban keep working until they expire, at most 6 hours.
-
-A token whose identity owns a database is banned only once it owns none, so that its owner is never locked out of a database:
-
-- A **Server Module** publish token does not expire and owns the database it published. If one leaks, revoke the Server Module: as an org admin, call the org module's `revoke_server_module` reducer with the Server Module's id over HTTP (see [Revoke a Server Module](guides/server-modules.md#revoke-a-server-module); the MCP server's `call_reducer` tool refuses it). **Deregister** alone leaves it registered, and with membership updates on it keeps receiving them. Register a new Server Module (a new token and a new database) and move your clients to it. Then delete the old database or transfer it to a new owner: the leaked token is banned within a day of owning no database, and until then it can still republish it.
-
-If a token leaks, rotate it (or deregister the service) straight away. The service's **Audit** tab shows when the token was banned. If it says an operator must revoke the token, TurboTwin does that for you; nothing is needed on your side. Contact TurboTwin support if you need to confirm that a leaked token is cut off.
+Deregistering the service alone leaves the Server Module registered and can leave membership updates running. Register a replacement, move the clients and arrange a transfer or retirement of the old database. Until ownership ends, the leaked token can still republish it. The ban follows within a day of giving up the last database.
 
 ### Custom JWT Claims
 
@@ -284,9 +243,9 @@ Service tokens carry custom claims embedded in the JWT:
 
 **Scope values:** `launcher:upload` for the **Launcher** target module, `asset:upload` for **Asset**, and `project:<module>` for every other one (`project:core`, `project:telemetry`, `project:multiplayer`, …).
 
-Scopes are labels, not permissions. The one that has an effect is `asset:upload`, which lets the service upload to your organization's asset store; it counts only on a token your organization issued. Everything else a service token can do comes from the roles your organization grants the service, and no module refuses a connection because of its `scope`. What admits a connection ([Module Access Control](#module-access-control)): on a project module, a role your organization granted the identity (or, for a person, an admin sign-in, a public project, or a short-lived database token the platform mints for that database); on the shared modules, a sign-in of your organization or a service token your organization issued; on the launcher, any valid token (a service token your organization has not registered there gets in only as an ordinary user with no organization).
+Check the service’s roles before deciding what it can do. Most scope values describe the intended target. The `asset:upload` scope also grants uploads when your organization issued the token. See [module access control](#module-access-control) for connection rules.
 
-An **External reader** token carries different claims: the one database it reads (`db`) and the scope `temporal:read`. The server checks those on every read.
+An External reader token identifies one database (`db`) and has the scope `temporal:read`. The server checks both on every read.
 
 ## Unreal Engine
 
@@ -307,20 +266,13 @@ Your display name in TurboTwin (shown in the player list, chat, and multiplayer 
 
 ### Why You Might See `User-<hex>`
 
-If you see a name like `User-a1b2c3d4` in the player list or chat, it means the Unreal client could not retrieve a display name from the authentication token at the time it connected to the multiplayer session. This can happen when:
-
-- The authentication token hasn't fully loaded before the multiplayer session starts
-- Your WorkOS profile does not have a name or email set
-
-To fix this, ensure your WorkOS profile has a display name configured. Your admin can verify this in the WorkOS dashboard.
+Unreal uses a name such as `User-a1b2c3d4` if it connects before your profile loads or can’t find a name or email in it. Check your profile and ask your administrator to verify the display name in WorkOS.
 
 ## Token Resolution Order
 
-The MCP server resolves its token in this order:
-
-1. **`STDB_TOKEN` environment variable** — if set, takes priority
-2. **A login profile** — the one named by `TT_PROFILE`, else the active profile; refreshed automatically before it expires
-3. **Error** — every tool answers with the `tt-login` command to run
+1. If `STDB_TOKEN` is set, the MCP server uses that token. Set `STDB_URI` to the matching server.
+2. Otherwise, the server uses `TT_PROFILE` if set. It falls back to the profile bound to this Claude Code session, then to the active profile. It refreshes the selected login automatically.
+3. If you have no valid login, tools that need one return a sign-in command. You can still use `read_guide`.
 
 The Python SDK uses `TT_TOKEN`, then its own login (see [Python SDK](python/getting-started.md)).
 
@@ -337,30 +289,32 @@ A login profile is one saved login for one platform account (and one org at a ti
 /tt-logout [profile]                              # remove one profile (default: this session's)
 ```
 
-- A profile keeps its platform account and WorkOS client. `tt-login` refuses to re-point one, and a new profile name needs `--url`.
-- **One profile per Claude Code session.** A session starts on the **active** profile (the last one `/tt-login` signed in to) and keeps it: another session's `/tt-login` or switch never moves it, nor the scripts it runs (`tt-token`). The `switch_login_profile` tool moves one session to another saved profile.
-- Start a session on a chosen profile with `TT_PROFILE=<name> claude`: its MCP servers and its scripts stay on that profile, so two platform accounts can be used side by side.
-- **Two windows, two orgs, two profiles.** A profile holds one org, and `switch_org` changes that org for every session on the profile. A session that was already connected refuses to follow a switch it did not make, and so does a restarted or resumed one. Windows that work in different orgs each need their own profile: `/tt-login <name> --org <org_id>`, then start each window with `TT_PROFILE=<name> claude`.
-- `credentials.json` mirrors the active profile for scripts outside Claude Code. A token's `server_url` and `platform_db` name the platform account it belongs to: send it nowhere else.
-- A running MCP server refreshes its profile before the access token expires, keeps the active profile fresh, and refreshes any profile idle for more than 12 hours so its login outlives the inactivity timeout.
+Each profile belongs to one platform account and WorkOS client. Choose a new name and supply `--url` for another platform account.
+
+- **One session.** A new Claude Code session starts with `TT_PROFILE` if set, or the active profile. It keeps that choice when you resume it. Use `switch_login_profile` to move that session to another saved login.
+- **Two organizations at once.** Use a separate profile per organization. Run `/tt-login <name> --org <org_id>` for each saved profile, then open each window with `TT_PROFILE=<name> claude`. The `switch_org` tool changes the organization for the whole profile. Other sessions keep their original organization until their tokens expire. To follow the switch, call `switch_login_profile` with the same profile name in each session.
+- **Outside Claude Code.** The active profile supplies `credentials.json`. Check the destination against `server_url` and `platform_db` before connecting.
+
+A running MCP server refreshes its own profile, the active profile and profiles idle for more than 12 hours. If your WorkOS session expires, sign in again.
 
 ## Redirect URIs
 
-Different components use different redirect URIs for the PKCE flow:
+TurboTwin configures redirects for its built-in clients. The default device-code login needs no redirect URI. For your own browser app, [register the origin and redirect URI](typescript/browser-client.md).
 
 | Component | Redirect URI | Port |
-|-----------|-------------|------|
-| Web client | `http://localhost:5173/callback` | 5173 |
-| MCP server / CLI login with `--browser` | `http://127.0.0.1:9876/callback` (and `:9877`) | 9876, 9877 |
-| Unreal plugin | `http://127.0.0.1:<port>/auth/callback` | the first free port from 4000 to 4010 |
+|---|---|---|
+| Hosted web client | The configured redirect URI, normally the web app’s origin followed by `/callback` | Usually 443 (HTTPS) |
+| Web client in local development | For example, `http://localhost:5173/callback` | 5173 in this example |
+| MCP server / CLI login with `--browser` | `http://127.0.0.1:9876/callback` or `http://127.0.0.1:9877/callback` | 9876, 9877 |
+| Unreal plugin | `http://127.0.0.1:<port>/auth/callback` | First free port from 4000 to 4010 |
 
-TurboTwin registers these URIs for your instance: you register nothing. The default device-code login needs no redirect URI. A WorkOS production environment accepts plain `http` only on `127.0.0.1`, never on `localhost`. Older plugin releases send `localhost`, so a staging environment keeps the `localhost` entries too until every client has updated.
+For a production WorkOS environment, use `127.0.0.1` for plain HTTP loopback redirects. Older plugins use `localhost`, so staging environments can keep those entries during an upgrade.
 
 ## Logging Out
 
-To remove one login profile (default: the active one):
+To remove a specific login, pass its name. If you omit the name, the command checks `TT_PROFILE`, then this Claude Code session’s profile, then the active profile.
 
-```
+```text
 /tt-logout [profile]
 ```
 
@@ -368,52 +322,37 @@ Logging out of the active profile leaves no active profile until you run `/tt-lo
 
 ## Organization Switching
 
-If you belong to multiple organizations, you can switch between them without signing out.
+Use the organization switcher in the breadcrumb bar. WorkOS issues a token for the selected organization. The web app closes the previous connections, connects to the new organization and reloads open views.
 
-The **org switcher** is located in the breadcrumb bar at the top of the web client. Click it to see a list of organizations you have access to.
-
-When you switch organizations:
-
-1. You are briefly redirected to WorkOS to re-authenticate with the new organization
-2. WorkOS issues a new token scoped to the selected organization
-3. You are redirected back to the TurboTwin web client
-
-During the switch, the app disconnects from all SpacetimeDB modules belonging to your previous organization and reconnects to the new organization's modules. This means any in-progress views (dashboards, twin explorers, etc.) will reload with data from the new org.
-
-Your **project selection is remembered per organization**. If you were working on "factory-floor" in Org A and switch to Org B, you'll see Org B's last-used project. Switching back to Org A restores "factory-floor" automatically.
+Your last project is saved separately for each organization. Check the project name after switching, especially before importing data.
 
 ## Session Lifecycle
 
-Understanding how sessions work helps you know what to expect during normal usage.
+### Token refresh
 
-### Token Refresh
+The web app renews the access token in the background while your session is active.
 
-Access tokens are short-lived and **refresh automatically** in the background shortly before they expire. You do not need to do anything — the app handles this silently.
+### Page refresh (F5)
 
-### Page Refresh (F5)
+A refresh reconnects to the Spacetime database and restores the current organization if the session is still valid.
 
-Refreshing the page re-establishes all SpacetimeDB connections automatically. The app remembers which organization you were on and restores your session without requiring you to sign in again.
+### Session expiry
 
-### Session Expiry
+An open connection may keep working after expiry. To open another connection or switch organization, choose **Re-authenticate** on the expiry banner. After sign-in the app restores your previous organization and URL.
 
-If your session expires (e.g., after being away for an extended period), a "Your session has expired" banner appears. Connections that are already open keep working; connecting to anything new, or switching organizations, needs a new sign-in. Click **Re-authenticate** on the banner to sign in again. After signing back in:
+### Closing the tab
 
-- The app detects which organization you were previously using and switches back to it automatically
-- Your last-visited URL is restored so you return to where you left off
+Closing a tab disconnects that tab. The browser can cache organization details for up to 24 hours to speed up the next connection.
 
-### Closing the Tab
+## Connection recovery
 
-Closing the browser tab closes its connections. Your organization data stays cached for up to 24 hours, so reopening the app in a new tab reconnects quickly without re-resolving your organization from scratch.
+Unreal retries dropped connections automatically. If you launched without a project, read the warning in the startup menu and select **Try again**. In a project, use the action shown in the connection panel.
 
-## Connection Recovery
-
-If the Unreal client loses its connection to TurboTwin, it will attempt to reconnect automatically. In an app launched without a project, a failed sign-in or connect shows a warning card with the reason and **Try again** in the bootstrap menu. In an app launched with a project, when automatic recovery is not possible, the connect panel shows contextual recovery options:
-
-- **"Re-authenticate" button** — appears when the connection failure is due to an authentication or permissions issue (for example, the signed-in account does not have access to the selected project). Clicking it clears your cached credentials and opens a fresh browser sign-in, allowing you to sign in with a different account.
-- **"Retry" button** — appears for general connection failures (server unreachable, network interruption). Clicking it retries the connection with your existing credentials.
-- **"Connect" button** — appears when you are in a disconnected state (for example, after the session was intentionally ended). Clicking it initiates a new connection.
-
-These buttons appear automatically based on the type of failure. No manual diagnosis is required.
+| Action | When to use it |
+| --- | --- |
+| **Re-authenticate** | Sign-in or permissions failed. This clears cached credentials and opens a fresh browser sign-in. Check your account and project access. |
+| **Retry** | The network or server was unavailable. Reuse your current credentials. |
+| **Connect** | The previous connection ended. Open a new one. |
 
 ## Troubleshooting
 

@@ -2272,6 +2272,52 @@ bool UTmpRemoteReducers::InvokePurgeAgentPresencesWithArgs(const FTmpReducerEven
     return true;
 }
 
+void UTmpRemoteReducers::QuitSession(const uint64 PresenceId, const uint64 SessionId)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+	FTmpQuitSessionArgs ReducerArgs(PresenceId, SessionId);
+	const uint32 ReducerRequestId_ = Conn->CallReducerTyped(TEXT("quit_session"), ReducerArgs);
+	if (ReducerRequestId_ != 0) { Conn->RegisterPendingTypedReducer(ReducerRequestId_, FTmpReducer::QuitSession(ReducerArgs)); }
+}
+
+bool UTmpRemoteReducers::InvokeQuitSession(const FTmpReducerEventContext& Context, const UTmpQuitSessionReducer* Args)
+{
+    if (!OnQuitSession.IsBound())
+    {
+        // Handle unhandled reducer error
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            // TODO: Check Context.Event.Status for Failed/OutOfEnergy cases
+            // For now, just broadcast any error
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for QuitSession"));
+        }
+        return false;
+    }
+
+    OnQuitSession.Broadcast(Context, Args->PresenceId, Args->SessionId);
+    return true;
+}
+
+bool UTmpRemoteReducers::InvokeQuitSessionWithArgs(const FTmpReducerEventContext& Context, const FTmpQuitSessionArgs& Args)
+{
+    if (!OnQuitSession.IsBound())
+    {
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for QuitSession"));
+        }
+        return false;
+    }
+
+    OnQuitSession.Broadcast(Context, Args.PresenceId, Args.SessionId);
+    return true;
+}
+
 void UTmpRemoteReducers::RegisterOrgAdminService()
 {
     if (!Conn)
@@ -4212,6 +4258,35 @@ void UTmpRemoteProcedures::CreateManagedSession(const FStdbMultiplayerModuleBind
 	Conn->CallProcedureTyped(TEXT("create_managed_session"), FTmpCreateManagedSessionArgs(Scope, SessionType, Access, Title, ParticipantIdentities, MetadataJson), Wrapper);
 }
 
+void UTmpRemoteProcedures::FindOrCreateManagedSession(const FString& ExternalKey, const FStdbMultiplayerModuleBindingsOptionalString& Scope, const ETmpSessionTypeType& SessionType, const ETmpSessionAccessType& Access, const FStdbMultiplayerModuleBindingsOptionalString& Title, const TArray<FSpacetimeDBIdentity>& ParticipantIdentities, const FStdbMultiplayerModuleBindingsOptionalString& MetadataJson, FTmpOnFindOrCreateManagedSessionComplete Callback)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+    FOnProcedureCompleteDelegate Wrapper;
+    Wrapper.BindLambda(
+        [Callback = MoveTemp(Callback), Conn = this->Conn]
+        (const FSpacetimeDBEvent& Event,
+            const TArray<uint8>& ResultData,
+            bool bSuccess) mutable
+        {
+            FString ResultValue{};
+
+            if (bSuccess) {
+                ResultValue = UE::SpacetimeDB::Deserialize<FString>(ResultData);
+            }
+
+            FStdbMultiplayerModuleBindingsProcedureEvent ProcedureEvent = FStdbMultiplayerModuleBindingsProcedureEvent(Event.GetAsProcedure());
+            FTmpProcedureEventContext Context = FTmpProcedureEventContext(Conn, ProcedureEvent);
+            // Fire the user's typed delegate
+            Callback.ExecuteIfBound(Context, ResultValue, bSuccess);
+        });
+	Conn->CallProcedureTyped(TEXT("find_or_create_managed_session"), FTmpFindOrCreateManagedSessionArgs(ExternalKey, Scope, SessionType, Access, Title, ParticipantIdentities, MetadataJson), Wrapper);
+}
+
 void UTmpRemoteProcedures::GetTtsDownloadUrl(const uint64 PresenceId, const FString& CacheKey, FTmpOnGetTtsDownloadUrlComplete Callback)
 {
     if (!Conn)
@@ -4326,6 +4401,35 @@ void UTmpRemoteProcedures::GetVoiceUploadUrl(const uint64 PresenceId, const uint
             Callback.ExecuteIfBound(Context, ResultValue, bSuccess);
         });
 	Conn->CallProcedureTyped(TEXT("get_voice_upload_url"), FTmpGetVoiceUploadUrlArgs(PresenceId, SessionId, MimeType), Wrapper);
+}
+
+void UTmpRemoteProcedures::ListMyManagedSessions(const uint64 AfterSessionId, const uint32 Limit, FTmpOnListMyManagedSessionsComplete Callback)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+    FOnProcedureCompleteDelegate Wrapper;
+    Wrapper.BindLambda(
+        [Callback = MoveTemp(Callback), Conn = this->Conn]
+        (const FSpacetimeDBEvent& Event,
+            const TArray<uint8>& ResultData,
+            bool bSuccess) mutable
+        {
+            FString ResultValue{};
+
+            if (bSuccess) {
+                ResultValue = UE::SpacetimeDB::Deserialize<FString>(ResultData);
+            }
+
+            FStdbMultiplayerModuleBindingsProcedureEvent ProcedureEvent = FStdbMultiplayerModuleBindingsProcedureEvent(Event.GetAsProcedure());
+            FTmpProcedureEventContext Context = FTmpProcedureEventContext(Conn, ProcedureEvent);
+            // Fire the user's typed delegate
+            Callback.ExecuteIfBound(Context, ResultValue, bSuccess);
+        });
+	Conn->CallProcedureTyped(TEXT("list_my_managed_sessions"), FTmpListMyManagedSessionsArgs(AfterSessionId, Limit), Wrapper);
 }
 
 void UTmpRemoteProcedures::RemoveManagedSessionParticipant(const uint64 SessionId, const FSpacetimeDBIdentity& ParticipantIdentity, FTmpOnRemoveManagedSessionParticipantComplete Callback)
@@ -4771,6 +4875,12 @@ void UTmpDbConnection::ReducerEvent(const FReducerEvent& Event)
     {
         FTmpPurgeAgentPresencesArgs Args = ReducerEvent.Reducer.GetAsPurgeAgentPresences();
         Reducers->InvokePurgeAgentPresencesWithArgs(Context, Args);
+        return;
+    }
+    if (ReducerName == TEXT("quit_session"))
+    {
+        FTmpQuitSessionArgs Args = ReducerEvent.Reducer.GetAsQuitSession();
+        Reducers->InvokeQuitSessionWithArgs(Context, Args);
         return;
     }
     if (ReducerName == TEXT("register_org_admin_service"))

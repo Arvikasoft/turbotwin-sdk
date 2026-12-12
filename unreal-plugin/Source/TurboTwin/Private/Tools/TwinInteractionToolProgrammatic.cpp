@@ -256,10 +256,10 @@ void UTwinInteractionToolProgrammatic::HandlePropertiesButtonClicked(AActor* Act
 	// Set as overlay widget FIRST (widget tree must be built before FillParamsById)
 	SetOverlayWidget(EditWidget);
 
-	// Set connection name before filling params (required for STDB data lookup)
+	// Set connection name before filling params (required for Spacetime data lookup)
 	EditWidget->SetConnectionName(EffectiveConnectionName);
 
-	// Fill params using TwinId - the dialog will fetch data from STDB cache
+	// Fill params using TwinId - the dialog will fetch data from Spacetime cache
 	EditWidget->FillParamsById(TwinId, 0);
 
 	// Set tracked twin actor for real-time telemetry/property updates
@@ -364,11 +364,11 @@ void UTwinInteractionToolProgrammatic::HandleDeleteDialogOkClicked(UWidget* Call
 		FString TwinId = TwinActorToDelete->GetTwinId();
 		UE_LOG(LogTemp, Log, TEXT("Deleting twin: %s"), *TwinId);
 
-		// TODO: Call STDB DeleteTwin reducer
-		// The actual deletion should happen via STDB callback which destroys the actor
+		// TODO: Call Spacetime DeleteTwin reducer
+		// The actual deletion should happen via Spacetime callback which destroys the actor
 
 		// For now, just destroy the actor directly
-		// In production, this would be triggered by the STDB callback
+		// In production, this would be triggered by the Spacetime callback
 		TwinActorToDelete->Destroy();
 	}
 

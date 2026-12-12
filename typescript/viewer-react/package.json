@@ -1,6 +1,6 @@
 {
   "name": "@turbotwin/viewer-react",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "license": "Apache-2.0",
   "description": "React UI for the TurboTwin 3D viewer: iframe/postMessage host, tool panels, and a composed page with extension slots",
   "type": "module",

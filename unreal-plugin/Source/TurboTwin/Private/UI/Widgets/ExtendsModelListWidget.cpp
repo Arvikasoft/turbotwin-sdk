@@ -118,7 +118,7 @@ void UExtendsModelListWidget::HandleVisibilityChanged(ESlateVisibility InVisibil
 {
 	// JSON: Switch on ESlateVisibility
 	// When Visible: Set bShowEditButtons = false on WB_FileTreeBase, then refresh from database
-	// NOTE: Using RefreshFromDatabase() for STDB models
+	// NOTE: Using RefreshFromDatabase() for Spacetime models
 	if (InVisibility == ESlateVisibility::Visible)
 	{
 		if (WB_FileTreeBase)
@@ -203,7 +203,7 @@ void UExtendsModelListWidget::PopulateList()
 {
 	// JSON: Populate List custom event
 	// Sets bShowEditButtons = false on WB_FileTreeBase, then refreshes from database
-	// NOTE: Using RefreshFromDatabase() instead of FullRefresh() because this is for STDB models,
+	// NOTE: Using RefreshFromDatabase() instead of FullRefresh() because this is for Spacetime models,
 	// not FileTree mode. FullRefresh() uses FileTreeSubsystem which doesn't have the database models.
 	if (WB_FileTreeBase)
 	{

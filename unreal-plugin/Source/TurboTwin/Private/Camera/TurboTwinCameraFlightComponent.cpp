@@ -269,6 +269,11 @@ void UTurboTwinCameraFlightComponent::FlyToTwin(const FString& TwinId, float InD
 	};
 
 	// Helper: check if camera position has clear line of sight to twin
+	// The twin's meshes live in actors attached to it (USD instances, payloads). The trace ends at
+	// their centre, so unless they are ignored it hits the twin itself and every side reads as
+	// blocked.
+	TArray<AActor*> TwinParts;
+	TwinActor->GetAttachedActors(TwinParts, /*bResetArray=*/true, /*bRecursivelyIncludeAttachedActors=*/true);
 	UWorld* World = Pawn->GetWorld();
 	auto IsClearLineOfSight = [&](const FVector& CamPos) -> bool
 	{
@@ -277,6 +282,7 @@ void UTurboTwinCameraFlightComponent::FlyToTwin(const FString& TwinId, float InD
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(CameraFocusValidation), true);
 		Params.AddIgnoredActor(GetOwner());
 		Params.AddIgnoredActor(TwinActor);
+		Params.AddIgnoredActors(TwinParts);
 		return !World->LineTraceSingleByChannel(Hit, CamPos, TwinLocation, ECC_Visibility, Params);
 	};
 
@@ -311,21 +317,16 @@ void UTurboTwinCameraFlightComponent::FlyToTwin(const FString& TwinId, float InD
 		// Validate: check if destination has clear line of sight to twin
 		if (!IsClearLineOfSight(Destination))
 		{
-			// Try 8 cardinal/ordinal directions around the twin
-			static const FVector Directions[8] = {
-				FVector(1, 0, 0),                    // East (+X)
-				FVector(0.707f, 0.707f, 0),          // NE
-				FVector(0, 1, 0),                    // North (+Y)
-				FVector(-0.707f, 0.707f, 0),         // NW
-				FVector(-1, 0, 0),                   // West (-X)
-				FVector(-0.707f, -0.707f, 0),        // SW
-				FVector(0, -1, 0),                   // South (-Y)
-				FVector(0.707f, -0.707f, 0),         // SE
-			};
+			// Try the approach directions nearest the camera's own first, so a blocked near
+			// side lands on the closest clear side (a fixed East-first compass order parked
+			// the camera on the far side of the twin).
+			static const float YawOffsets[7] = { 45.0f, -45.0f, 90.0f, -90.0f, 135.0f, -135.0f, 180.0f };
 
+			const FVector PrimaryDir = HorizontalDir;
 			bool bFoundClear = false;
-			for (const FVector& Dir : Directions)
+			for (const float Offset : YawOffsets)
 			{
+				const FVector Dir = PrimaryDir.RotateAngleAxis(Offset, FVector::UpVector);
 				FVector CandidateDest = ComputeDestination(Dir);
 				if (IsClearLineOfSight(CandidateDest))
 				{
@@ -699,10 +700,10 @@ float UTurboTwinCameraFlightComponent::ResolveTwinStopDistance(const ATwinActor&
 
 	// No StopDistance was resolved upstream: fall back to the twin's visual-model bounding box
 	// instead of centering on the twin. A consumer may resolve StopDistance from the twin's DTDL
-	// "radius" property, but that syncs asynchronously from the STDB tables and may not be
+	// "radius" property, but that syncs asynchronously from the Spacetime tables and may not be
 	// populated on the first focus after connect (or the DTDL has none) — in which case
 	// StopDistance arrives as 0 and the camera ends inside the mesh. The bounding box is available
-	// as soon as the mesh is in the scene, independent of STDB sync. Shares one bounds definition
+	// as soon as the mesh is in the scene, independent of Spacetime sync. Shares one bounds definition
 	// with GetGeometryCentreWorldLocation, so the radius and the point it is measured around can
 	// never disagree.
 	const FBox MeshBounds = Twin.GetGeometryWorldBounds();

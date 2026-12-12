@@ -79,7 +79,7 @@ struct TURBOTWIN_API FModelContentItem
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
     EModelContentType ContentType;
 
-    /** Position of this item in its backing STDB array, used to address it on edit/delete. */
+    /** Position of this item in its backing Spacetime array, used to address it on edit/delete. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
     int32 Index;
 
@@ -122,8 +122,8 @@ struct TURBOTWIN_API FModelContentItem
 * that hover-dependent edit/delete buttons work correctly.
 *
 * Typical usage:
-*   - Add mode  : call ResetModel(), ClearUI(), SetModelMode(Add), then populate STDB arrays.
-*   - Edit mode : call LoadModel(ConnectionName, Dtmi) which fills all arrays from STDB.
+*   - Add mode  : call ResetModel(), ClearUI(), SetModelMode(Add), then populate Spacetime arrays.
+*   - Edit mode : call LoadModel(ConnectionName, Dtmi) which fills all arrays from Spacetime.
 *   - Read-only : call LoadModel() followed by SetModelMode(ReadOnly).
 *
 * On Save the widget calls USTDBFunctionLibrary::AddSTDBModel or UpdateSTDBModel and
@@ -176,7 +176,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
     bool bIsNew = false;
 
-    /** True when the in-memory STDBModel has not yet been committed to SpacetimeDB. Used by SaveModel() to choose Add vs Update reducer. */
+    /** True when the in-memory STDBModel has not yet been committed to Spacetime. Used by SaveModel() to choose Add vs Update reducer. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
     bool bIsNewSTDBModel = false;
 
@@ -223,7 +223,7 @@ public:
     /**
      * Read-only content pulled from parent models via the Extends chain.
      * Populated by LoadModel() or HandleExtendsModelSelected().
-     * Never written to STDB; used only to render the Inherited section.
+     * Never written to Spacetime; used only to render the Inherited section.
      */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
     TArray<FTTcDtdlPropertyType> InheritedSTDBGeospatials;
@@ -338,11 +338,11 @@ public:
     void AddTelemetryToList(const FTTcDtdlTelemetryType& TelemetryRef, int32 Index, const UScrollBox* ListRef, bool bIsInherited);
     virtual void AddTelemetryToList_Implementation(const FTTcDtdlTelemetryType& TelemetryRef, int32 Index, const UScrollBox* ListRef, bool bIsInherited);
 
-    /** SpacetimeDB reducer callback bound when SaveModel() calls AddSTDBModel. Fires OnAddModelSuccess or OnAddModelFailed. */
+    /** Spacetime reducer callback bound when SaveModel() calls AddSTDBModel. Fires OnAddModelSuccess or OnAddModelFailed. */
     UFUNCTION()
     void OnAddModelHandler(const FTTcReducerEventContext& Context, const FTTcDtdlModelType& ModelData);
 
-    /** SpacetimeDB reducer callback bound when SaveModel() calls UpdateSTDBModel. Fires OnUpdateModelSuccess or OnUpdateModelFailed. */
+    /** Spacetime reducer callback bound when SaveModel() calls UpdateSTDBModel. Fires OnUpdateModelSuccess or OnUpdateModelFailed. */
     UFUNCTION()
     void OnUpdateModelHandler(
         const FTTcReducerEventContext& Context,
@@ -368,10 +368,10 @@ public:
     virtual void OnUpdateModelFailed_Implementation(const FString& Error);
 
     /**
-     * @brief Populate the widget from an existing STDB model.
-     * Fetches the interface, local and inherited content from SpacetimeDB and fills all arrays and list views.
+     * @brief Populate the widget from an existing Spacetime model.
+     * Fetches the interface, local and inherited content from Spacetime and fills all arrays and list views.
      * Also locks ID_Edit and disables the Add-content combo (editing an existing model does not allow structural adds).
-     * @param ConnectionName  Named SpacetimeDB connection to query.
+     * @param ConnectionName  Named Spacetime connection to query.
      * @param Dtmi            DTMI of the model to load.
      */
     UFUNCTION(BlueprintCallable, Category = "EditModel")
@@ -450,7 +450,7 @@ UScrollBox* PropertyListRef;
     UPROPERTY()
     UScrollBox* GeospatialListInheritedRef;
 
-    /** In-progress model being built or edited. Assembled from the STDB arrays by UpdateModelInternal() before each save. */
+    /** In-progress model being built or edited. Assembled from the Spacetime arrays by UpdateModelInternal() before each save. */
     UPROPERTY()
     FTTcDtdlModelType STDBModel;
 
@@ -643,7 +643,7 @@ private:
     void HandleRelationshipEditButtonClicked(const FTTcDtdlRelationshipType& RelationshipRef, int32 Index);
 
     // Delete handlers - invoked from inline lambdas in GenerateContentListRow().
-    // Each removes the item at Index from its backing STDB array and refreshes the list.
+    // Each removes the item at Index from its backing Spacetime array and refreshes the list.
 
     /** Removes STDBProperties[Index] and refreshes the Properties list. */
     UFUNCTION()
@@ -665,7 +665,7 @@ private:
     UFUNCTION()
     void HandleComponentDeleteButtonClicked(int32 Index);
 
-    // Rebuild the FModelContentItem arrays from the corresponding STDB arrays and
+    // Rebuild the FModelContentItem arrays from the corresponding Spacetime arrays and
     // call RequestListRefresh() on the Slate view. Also shows/hides the relevant tab.
     void RefreshPropertyListUI();
     void RefreshTelemetryListUI();
@@ -959,17 +959,17 @@ private:
     UPROPERTY()
     TObjectPtr<UExtendsModelListWidget> ExtendsModelListRef;
 
-    // Current connection name for STDB operations
+    // Current connection name for Spacetime operations
     UPROPERTY()
     FString CurrentConnectionName;
 
     /** Legacy FDTDLProperty geospatial array mirrored alongside STDBGeospatials. Used only by HandleEditGeospatialApplyClicked() for backwards-compat JSON export. */
     TArray<FDTDLProperty> Geospatials;
 
-    /** Save the model to STDB. Returns true on success. */
+    /** Save the model to Spacetime. Returns true on success. */
     bool SaveModel();
 
-    /** Reads all UI fields and STDB arrays and assembles them into STDBModel ready for the save reducer call. */
+    /** Reads all UI fields and Spacetime arrays and assembles them into STDBModel ready for the save reducer call. */
     void UpdateModelInternal();
 
     /** Appends to STDBProperties and calls RefreshPropertyListUI(). */
@@ -986,7 +986,7 @@ private:
 
 private:
 // ItemsSource arrays passed directly to each SListView as the backing data store.
-// Rebuilt in bulk by the Refresh*ListUI() helpers whenever the STDB arrays change.
+// Rebuilt in bulk by the Refresh*ListUI() helpers whenever the Spacetime arrays change.
 TArray<TSharedPtr<FModelContentItem>> PropertyContentItems;
 TArray<TSharedPtr<FModelContentItem>> RelationshipContentItems;
 TArray<TSharedPtr<FModelContentItem>> ComponentContentItems;

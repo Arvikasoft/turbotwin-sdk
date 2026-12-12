@@ -1408,7 +1408,7 @@ void USTDBMultiplayerSubsystem::UnsubscribeSessionData()
 {
 	if (!bSessionDataSubscribed) return;
 
-	// Unsubscribe the Phase 2 SpacetimeDB subscription so QuerySets don't accumulate.
+	// Unsubscribe the Phase 2 Spacetime subscription so QuerySets don't accumulate.
 	// Without this, each session switch adds a new subscription and the server sends
 	// duplicate table updates per QuerySet, causing N×callbacks for every row change.
 	if (SessionDataSubscriptionHandle)
@@ -1709,7 +1709,7 @@ void USTDBMultiplayerSubsystem::SetupRemotePlayerTracking()
 		}
 	}
 
-	// Bind to AvatarState view callbacks. The view declares a primary_key (stdb 2.6.0+),
+	// Bind to AvatarState view callbacks. The view declares a primary_key (SpacetimeDB 2.6.0+),
 	// so position changes arrive as OnUpdate; OnInsert still fires for the initial snapshot
 	// and freshly-appearing avatars (which drives the lazy pawn spawn). Bind both.
 	if (MpConnection->Db->MyAvatarStates)
@@ -2140,7 +2140,7 @@ void USTDBMultiplayerSubsystem::HandleAvatarInsert(const FTmpEventContext& Conte
 
 	// OnInsert fires for the initial subscription snapshot and for freshly-appearing avatars;
 	// in-place position changes now arrive via HandleAvatarUpdate (the view declares a
-	// primary_key as of stdb 2.6.0). Seed/refresh known remote players here.
+	// primary_key as of SpacetimeDB 2.6.0). Seed/refresh known remote players here.
 	FMultiplayerRemotePlayerInfo* Info = RemotePlayers.Find(NewRow.PresenceId);
 	if (!Info)
 	{
@@ -2671,7 +2671,7 @@ void USTDBMultiplayerSubsystem::SyncSelectionToMP(const TArray<FString>& TwinIds
 		TwinIdOpt.bHasValue = true;
 		TwinIdOpt.Value = TwinIds[0];
 
-		// Look up DTMI from STDB cache
+		// Look up DTMI from Spacetime cache
 		FString Dtmi = USTDBFunctionLibrary::GetTwinDtmi(TwinIds[0], CachedConnectionName);
 		if (!Dtmi.IsEmpty())
 		{
@@ -3024,7 +3024,7 @@ void USTDBMultiplayerSubsystem::CleanupMultiplayer()
 	InterpolationBuffers.Empty();
 	UnrealClientsByPresence.Empty();
 
-	// Unsubscribe SpacetimeDB subscriptions so they don't linger on the connection.
+	// Unsubscribe Spacetime subscriptions so they don't linger on the connection.
 	// Only send when the MP socket is still live; during PIE/world teardown the
 	// connection is already gone, so Unsubscribe() would just log
 	// "WebSocket is not connected". Always clear the local handles.

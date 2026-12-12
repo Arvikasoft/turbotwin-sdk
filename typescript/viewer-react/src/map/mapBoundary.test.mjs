@@ -1,4 +1,4 @@
-// The map entries stay free of MUI and SpacetimeDB, so a host with neither can
+// The map entries stay free of MUI and Spacetime, so a host with neither can
 // use them, and `./map` loads no Leaflet, so a test or worker can use it without
 // a browser. Walks every source file of an entry's folder and everything it
 // reaches through relative imports, and checks each bare import against that

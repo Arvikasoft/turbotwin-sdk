@@ -29,27 +29,26 @@ const bugReportDocs = {
 export default defineConfig({
   // `vp pack` (tsdown): one ESM file per entry under dist/, shared code in chunks.
   pack: {
-    entry: [
-      'src/index.ts',
-      'src/service/index.ts',
-      'src/viewer-protocol.ts',
+    // Output paths are the keys: dist/<key>.js (and .d.ts with --dts).
+    entry: {
+      index: 'src/index.ts',
+      'service/index': 'src/service/index.ts',
+      'viewer-protocol': 'src/viewer-protocol.ts',
       // `@turbotwin/sdk/icons`: the icon vocabulary as path data, no React.
-      'src/icons/index.ts',
+      'icons/index': 'src/icons/index.ts',
       // `@turbotwin/sdk/bug-report`: browser-only, for an app's own "report a bug" form.
-      'src/bug-report.ts',
+      'bug-report': 'src/bug-report.ts',
       // `@turbotwin/sdk/bug-report-args`: Node-safe, for the agents' feedback tool.
-      'src/tool-handlers/bug-report-args.ts',
-      'src/generated/core/index.ts',
-      'src/generated/telemetry/index.ts',
-      'src/generated/memory/index.ts',
-      'src/generated/multiplayer/index.ts',
-      'src/generated/simulator/index.ts',
-      'src/generated/bugReport/index.ts',
-      'src/generated/asset/index.ts',
-      'src/generated/org/index.ts',
-      'src/generated/launcher/index.ts',
-      'src/generated/connector/index.ts',
-    ],
+      'tool-handlers/bug-report-args': 'src/tool-handlers/bug-report-args.ts',
+      // `@turbotwin/sdk/generated/<module>`: each shipped module's bindings and
+      // named types (src/modules/<module>.ts). The optional-module loader imports
+      // the same dist/generated/<module>/index.js. `platform` is not shipped.
+      ...Object.fromEntries(
+        ['core', 'telemetry', 'memory', 'multiplayer', 'simulator', 'bugReport', 'asset', 'org', 'launcher', 'connector'].map(
+          (m) => [`generated/${m}/index`, `src/modules/${m}.ts`],
+        ),
+      ),
+    },
     plugins: [schemaManifest, bugReportDocs],
     format: 'esm',
     target: 'node20',

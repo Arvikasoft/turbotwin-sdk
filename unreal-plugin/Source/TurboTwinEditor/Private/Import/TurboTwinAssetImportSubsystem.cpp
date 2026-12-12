@@ -291,7 +291,7 @@ namespace
 
 	/**
 	 * BuildExportManifest's headless fallback: ResolveDestinationPath's
-	 * live-connection `my_asset` Name lookup requires an authenticated STDB session, which a
+	 * live-connection `my_asset` Name lookup requires an authenticated Spacetime session, which a
 	 * `-run=TurboTwinPakExport` commandlet process never establishes — connect delegates are
 	 * bound lazily inside UTurboTwinEditorAuthSubsystem::LoginAndConnect(), never at
 	 * Initialize() (see that function's own comment: "PIE-only sessions never pay for this").
@@ -1300,7 +1300,7 @@ void UTurboTwinAssetImportSubsystem::DownloadRendition(uint64 AssetId, const FSt
 	}
 	MarkDataChanged();
 
-	UE_LOG(LogTurboTwinAssetImport, Log, TEXT("DownloadRendition(%llu, %s): resolving rendition from STDB."), AssetId, *LowerFormat);
+	UE_LOG(LogTurboTwinAssetImport, Log, TEXT("DownloadRendition(%llu, %s): resolving rendition from Spacetime."), AssetId, *LowerFormat);
 	TryResolveAndDownload(AssetId, LowerFormat, ResolveMaxAttempts);
 }
 

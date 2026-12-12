@@ -90,7 +90,7 @@ void UFileTreeBaseWidget::BuildWidgetTree()
         ListToolsPanelFileTree = WidgetTree->ConstructWidget<UListToolsPanelWidget>(UListToolsPanelWidget::StaticClass(), TEXT("ListToolsPanelFileTree"));
         if (ListToolsPanelFileTree)
         {
-            // Hide Refresh and Save buttons - models update via STDB callbacks, no state to save
+            // Hide Refresh and Save buttons - models update via Spacetime callbacks, no state to save
             ListToolsPanelFileTree->bRefreshButtonVisible = false;
             ListToolsPanelFileTree->bSaveButtonVisible = false;
 
@@ -164,7 +164,7 @@ void UFileTreeBaseWidget::NativeConstruct()
     Super::NativeConstruct();
 
     // Bind to ListToolsPanel delegates
-    // NOTE: Refresh/Save buttons not bound - models are updated via STDB callbacks
+    // NOTE: Refresh/Save buttons not bound - models are updated via Spacetime callbacks
     if (ListToolsPanelFileTree)
     {
         ListToolsPanelFileTree->OnAddButtonClicked.AddDynamic(this, &UFileTreeBaseWidget::HandleAddButtonClicked);
@@ -181,13 +181,13 @@ void UFileTreeBaseWidget::NativeConstruct()
         SetListWidth(400.0f);
     }
 
-    // Enable auto-refresh to subscribe to model change events from STDB
+    // Enable auto-refresh to subscribe to model change events from Spacetime
     EnableAutoRefresh();
 }
 
 void UFileTreeBaseWidget::NativeDestruct()
 {
-    // Disable auto-refresh to unbind STDB callbacks
+    // Disable auto-refresh to unbind Spacetime callbacks
     DisableAutoRefresh();
 
     // Unbind from ListToolsPanel delegates
@@ -229,7 +229,7 @@ void UFileTreeBaseWidget::InitiateFileTreeBase()
         bWidgetTreeBuilt = true;
     }
 
-    // Now that we only support STDB, InitiateFileTreeBase just refreshes from the database
+    // Now that we only support Spacetime, InitiateFileTreeBase just refreshes from the database
     if (!Initiated)
     {
         Clear();
@@ -419,7 +419,7 @@ void UFileTreeBaseWidget::HandleAddNewModel(const FTTcDtdlInterfaceType& STDBMod
 
 void UFileTreeBaseWidget::HandleOnDeleteModel(UWorkspaceItemWidget* WorkspaceItem, const FTTcDtdlInterfaceType& STDBModelRef)
 {
-    // Delete the model from STDB
+    // Delete the model from Spacetime
     if (!STDBModelRef.Dtmi.IsEmpty())
     {
         // Use cascade delete to also remove dependent data
@@ -439,7 +439,7 @@ void UFileTreeBaseWidget::HandleOnDeleteModel(UWorkspaceItemWidget* WorkspaceIte
 }
 
 // ============================================
-// STDB Model Population
+// Spacetime Model Population
 // ============================================
 
 void UFileTreeBaseWidget::PopulateModels(const FString& InConnectionName, const TArray<FTTcDtdlInterfaceType>& Models)
@@ -698,7 +698,7 @@ UWorkspaceItemWidget* UFileTreeBaseWidget::CreateModelWorkspaceItem(const FTTcDt
         return nullptr;
     }
 
-    // Configure the workspace item for STDB mode
+    // Configure the workspace item for Spacetime mode
     NewItem->ConnectionName = ConnectionName;
     NewItem->Dtmi = Model.Dtmi;
     NewItem->STDBModelRef = Model;
@@ -713,7 +713,7 @@ UWorkspaceItemWidget* UFileTreeBaseWidget::CreateModelWorkspaceItem(const FTTcDt
     // Initialize the workspace item
     NewItem->InitWorkspaceItem();
 
-    // Track in path map (using Dtmi as path for STDB mode)
+    // Track in path map (using Dtmi as path for Spacetime mode)
     DtmiToWorkspaceItem.Add(Model.Dtmi, NewItem);
 
     // Bind to workspace item delegates

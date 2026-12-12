@@ -1,9 +1,8 @@
 # Asset Formats in Unreal
 
-An asset in TurboTwin can have several renditions, one per format. The Unreal plugin loads one
-rendition for each twin and each surface. It walks the rendition priority list and takes the
-first format the asset has and the app can load. This page lists every format the plugin knows,
-what loads it, what your project must enable for it, and its limits.
+Give an asset a `glb` rendition for a portable model or a cooked `pak` for a large model that needs Nanite. To stream a tileset or load a point cloud, first [check which plugins your build includes](#formats-that-need-an-optional-plugin).
+
+A rendition is a version of an asset in a particular format. Unreal loads one rendition per twin or surface, taking the first supported format available in the [priority list](#rendition-priority).
 
 ## Formats
 
@@ -16,43 +15,31 @@ what loads it, what your project must enable for it, and its limits.
 | `usd`, `usda`, `usdc`, `usdz` | The Unreal USD runtime | USD Importer | Editor (Play In Editor) only. A packaged app skips USD; convert the model to a `pak`. See [Integration Guide](integration-guide.md#visual-model-setup) |
 | `gsplat` | Not loaded | | The web viewer only. Build 3D Tiles from it, and Unreal streams those |
 
-A format the app cannot load is skipped, and the next one in the list loads instead. The log
-names the format it skipped and why.
-
 ### Formats that need an optional plugin
 
-`pak` and `glb`/`gltf` load in every build. Two formats depend on a plugin that your project
-enables, and the support for each is compiled in when the plugin is built:
+Every build supports `pak`, `glb` and `gltf`. These other formats require a source build.
 
 | Format | Loads when |
 |---|---|
 | `3dtiles` | Your `.uproject` enabled Cesium for Unreal when the plugin was built, and Cesium is enabled when the app starts |
 | `laz`, `las` | Your `.uproject` enabled the LiDAR Point Cloud plugin (`LidarPointCloud`) when the plugin was built |
 
-After you enable or disable one of these plugins, rebuild. A build without the support treats the
-format like any other format it cannot load. When an asset has no other rendition the build can
-load, the log says that the asset has a rendition in that format `but this build cannot load that
-format`, no model loads for the twin, and only its marker shows. Add a `pak` or `glb` rendition, or
-enable the plugin and rebuild.
+Rebuild TurboTwin whenever you enable or disable one of these plugins. The [Fab build](limits.md#what-the-fab-build-leaves-out) skips `3dtiles`, `laz` and `las`.
 
-The plugin on Fab is built without both, so it never loads `3dtiles`, `laz` or `las`. See
-[Limits of the Fab Build](limits.md#what-the-fab-build-leaves-out).
+**If you see only a marker**, search the log for `but this build cannot load that format`. Enable the required plugin and rebuild, or add a supported rendition. Check that the format appears in your organization’s priority list.
 
 ### Rendition priority
 
-The default order is `pak`, `3dtiles`, `glb`, `gltf`, `laz`, `usd`, `usda`, `usdc`, `usdz`. An
-organisation admin can save its own order in the web client (**Assets**, **Rendition Priority**,
-client **Unreal**). A saved order is used as written: a format left out of it is never loaded,
-even when a later plugin version adds it to the default. The dialog shows the default formats a
-saved order leaves out, with a button to add them.
+The default order is `pak`, `3dtiles`, `glb`, `gltf`, `laz`, `usd`, `usda`, `usdc`, `usdz`. An organization admin can change it under **Assets > Rendition Priority > Unreal** in the web console.
+
+A saved list replaces the defaults. If a new release adds a format, use the button in the dialog to add any missing defaults you want to support. Unreal skips formats absent from the saved list.
 
 ### When a new rendition is published
 
-A twin swaps to a newly published rendition while the app runs, when that rendition comes
-earlier in the priority list than the one it shows (for example a `pak` published for an asset
-the twin draws from its `glb`). A new version of the rendition a twin shows replaces it too.
-A surface switches to a newly published better format, but keeps the version it loaded of the
-same format until the app restarts.
+| Change | Twin | Surface |
+|---|---|---|
+| A higher-priority format becomes available, such as a `pak` for a `glb` asset | Switches while the app runs | Switches while the app runs |
+| A new version of the active format arrives | Loads the new version | Keeps the current version until restart |
 
 ## Highlight and transparency
 

@@ -6,7 +6,7 @@ argument-hint: "[project name — optional, omit to list]"
 
 # Switch Project
 
-Switch the MCP server to a different project within the current organization. Reconnects per-project modules (core, telemetry, simulator, connector). Org-level modules (org, multiplayer, memory, bugReport) stay connected.
+Switch the MCP server to a different project within the current organization. Reconnects the project's core, and its telemetry, simulator and connector when the project has them. The org modules (org, multiplayer, asset, memory) and bugReport stay connected.
 
 ## Steps
 

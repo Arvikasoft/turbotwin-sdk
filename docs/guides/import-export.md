@@ -1,32 +1,37 @@
-# Import/Export Workflow
+# Import and export a twin graph
 
-This guide covers the practical workflow for importing and exporting digital twin graphs in TurboTwin.
-
-!!! tip "Importing spreadsheets or CSV exports?"
-    This page documents the SDK-level graph JSON import. To import **CSV,
-    Excel or arbitrary JSON** with column mapping, AI-proposed mappings,
-    templates and undo, use the webclient's [Import Studio](import-studio.md)
-    (**Import** in the project's left menu) — it drives the same reducers described here.
+Start with graph JSON if you already have DTDL models and twin IDs. For CSV,
+Excel or JSON that needs column mapping, open **Import** and follow
+[Import Studio](import-studio.md).
 
 ## The Dual-Module Import
 
-Because TurboTwin uses a [dual-module architecture](../architecture.md), a full import requires two steps:
+Use a **Writer** account in an empty test project first. The examples assume
+connected Core and Telemetry clients in `connections`. See
+[Connect with TypeScript](../typescript/connection-manager.md).
 
-1. **Core Module** — creates models, twins, properties, relationships, telemetry links, and metadata
-2. **Telemetry Module** — creates telemetry streams with actual values
+1. Send the [graph JSON](#import-json-format) to Core. For the first run,
+   reject conflicting twin IDs and leave system settings alone.
+2. If the file includes exported `telemetryStreams`, import that data into
+   Telemetry. Skip this step for a graph without readings.
+3. Check both results. Each module commits separately. If the second call
+   fails, the first import can still be present.
 
 ```typescript
 const graphJson = JSON.stringify(myGraph);
 
-// Step 1: Import to Core Module
-connections.core.reducers.importDtdlGraphFromJson({
+await connections.core.reducers.importDtdlGraphFromJson({
   graphJson,
-  conflictMode: { tag: 'UpdateExisting' },
-  configMode: { tag: 'UpdateExisting' }
+  conflictMode: { tag: 'FailOnConflict' },
+  configMode: { tag: 'SkipExisting' }
 });
 
-// Step 2: Import to Telemetry Module (creates streams)
-connections.telemetry.reducers.importDtdlGraphFromJson({ graphJson });
+if (myGraph.telemetryStreams) {
+  await connections.telemetry.reducers.importTelemetryFromJson({
+    jsonData: JSON.stringify({ telemetryStreams: myGraph.telemetryStreams }),
+    conflictMode: { tag: 'SkipExisting' }
+  });
+}
 ```
 
 ### What Each Import Creates
@@ -38,17 +43,26 @@ connections.telemetry.reducers.importDtdlGraphFromJson({ graphJson });
 | Twin properties | Yes | No |
 | Relationships | Yes | No |
 | Telemetry links | Yes (for ALL model telemetries) | No |
-| Telemetry streams | No | Yes (only for twins with values) |
+| Telemetry streams | No | Yes (streams in the supplied export) |
 | Spatial metadata | Yes | No |
 | System config | Yes | No |
 
-The Core Module creates `twin_telemetry_link` entries for every telemetry defined in the model, even if the twin has no value for it yet. The Telemetry Module only creates streams where actual values exist. Both use the `{twinId}_{telemetryName}` naming pattern, so they link automatically.
+Core creates a `twin_telemetry_link` for each declared telemetry, even
+before it receives data. The default name is `{twinId}_{telemetryName}`.
+Check that stream names in the Telemetry import match the links.
+The similarly named Telemetry reducer `importDtdlGraphFromJson` expects a
+different `twins` array for creating streams from definitions. Use
+`importTelemetryFromJson` to restore exported stream values.
 
 ## Conflict Resolution
 
 ### Twin Conflict Modes (`conflictMode`)
 
-When importing twins/models that may already exist:
+!!! warning "Check for data loss before updating"
+    `UpdateExisting` treats each imported twin as a replacement. Missing
+    properties, placement and outgoing links can disappear. Both update
+    and merge can remove properties from **every twin of an imported model**
+    when the new definition omits them. Export the graph before proceeding.
 
 | Mode | Behavior | Use Case |
 |------|----------|----------|
@@ -56,37 +70,15 @@ When importing twins/models that may already exist:
 | `UpdateExisting` | Existing twins end up with only the imported data: properties, position, location stream and outgoing relationships the import lacks are deleted, and so are their geometry, rig and mesh-section bindings | Full snapshot synchronization |
 | `FailOnConflict` | Import fails if any twin exists | Clean environment setup |
 
-The string-mode reducer `importDtdlGraphFromJsonWithStringModes` also takes
-`'MergeExisting'`: existing twins get the imported values and keep their other
-properties, position and outgoing relationships. Use it to add data from a
-second file onto twins that already exist. Under `UpdateExisting` and
-`MergeExisting` alike, an existing model ends up with exactly the imported
-definition: properties it lacks are deleted with their values on every twin.
+To add data from another file while preserving the other twin properties,
+position and outgoing relationships, use the string-mode reducer. This
+still replaces matching model definitions.
 
 ```typescript
-// Safe incremental import — won't overwrite existing data
-connections.core.reducers.importDtdlGraphFromJson({
+await connections.core.reducers.importDtdlGraphFromJsonWithStringModes({
   graphJson,
-  conflictMode: { tag: 'SkipExisting' },
-  configMode: { tag: 'SkipExisting' }
-});
-```
-
-```typescript
-// Sync from external source — update everything
-connections.core.reducers.importDtdlGraphFromJson({
-  graphJson,
-  conflictMode: { tag: 'UpdateExisting' },
-  configMode: { tag: 'UpdateExisting' }
-});
-```
-
-```typescript
-// Strict deployment — fail if anything conflicts
-connections.core.reducers.importDtdlGraphFromJson({
-  graphJson,
-  conflictMode: { tag: 'FailOnConflict' },
-  configMode: { tag: 'ReplaceAll' }
+  conflictModeStr: 'MergeExisting',
+  configModeStr: 'SkipExisting'
 });
 ```
 
@@ -98,40 +90,31 @@ connections.core.reducers.importDtdlGraphFromJson({
 | `ReplaceAll` | Delete all existing config, replace with import config |
 | `SkipExisting` | Ignore config in the import entirely |
 
-**`UpdateExisting` (merge) example:**
-```
-Existing: { "region": "us-west-2", "version": "1.0" }
-Import:   { "region": "us-east-1", "environment": "prod" }
-Result:   { "region": "us-east-1", "version": "1.0", "environment": "prod" }
-```
-
-**`ReplaceAll` example:**
-```
-Existing: { "region": "us-west-2", "version": "1.0" }
-Import:   { "region": "us-east-1", "environment": "prod" }
-Result:   { "region": "us-east-1", "environment": "prod" }
-```
+For example, start with `region` and `version`, then import `region` and
+`environment`. **UpdateExisting** retains `version` while **ReplaceAll**
+leaves only `region` and `environment`.
 
 ### Model Conflicts
 
-Models are handled differently — they are **immutable**. If a model with the same DTMI already exists, it is always skipped. To replace a model, delete it first with `deleteModel` or `deleteModelCascade`.
+Before updating an existing DTMI, compare the model's full `contents` array
+with the incoming definition. `UpdateExisting` and `MergeExisting` apply the
+imported definition, including removal of omitted properties and their
+values. Use `SkipExisting` to keep existing definitions.
 
 ### Telemetry Conflict Modes
 
-The Telemetry Module import uses the same variant names:
+Choose how `importTelemetryFromJson` handles existing streams.
 
 | Mode | Behavior |
 |------|----------|
 | `SkipExisting` | Skip streams that already exist |
-| `UpdateExisting` | Delete and recreate existing streams |
+| `UpdateExisting` | Update streams in place and preserve their IDs |
 | `FailOnConflict` | Error if any stream exists |
 
 ## Import JSON Format
 
-The import format is the **same envelope that `exportGraph` produces**, so any
-full export re-imports directly. Models live under `digitalTwinsModels`; twins
-and relationships under `digitalTwinsGraph`; project origin and free-form
-metadata under `$projectConfig` and `$systemConfig`:
+Use the envelope from `exportGraph`. The sample defines two models and two
+twins so both ends of the `locatedIn` relationship exist.
 
 ```json
 {
@@ -149,15 +132,26 @@ metadata under `$projectConfig` and `$systemConfig`:
     {
       "@context": "dtmi:dtdl:context;3",
       "@type": "Interface",
+      "@id": "dtmi:com:example:Building;1",
+      "contents": []
+    },
+    {
+      "@context": "dtmi:dtdl:context;3",
+      "@type": "Interface",
       "@id": "dtmi:com:example:Sensor;1",
       "contents": [
         { "@type": "Property", "name": "manufacturer", "schema": "string" },
-        { "@type": "Telemetry", "name": "temperature", "schema": "double" }
+        { "@type": "Telemetry", "name": "temperature", "schema": "double" },
+        { "@type": "Relationship", "name": "locatedIn", "target": "dtmi:com:example:Building;1" }
       ]
     }
   ],
   "digitalTwinsGraph": {
     "digitalTwins": [
+      {
+        "$dtId": "building-a",
+        "$metadata": { "$model": "dtmi:com:example:Building;1" }
+      },
       {
         "$dtId": "sensor-001",
         "$metadata": { "$model": "dtmi:com:example:Sensor;1" },
@@ -180,8 +174,6 @@ metadata under `$projectConfig` and `$systemConfig`:
 }
 ```
 
-Notes:
-
 - **Properties** are inline, non-`$`-prefixed fields on a twin (`"manufacturer":
   "ACME Corp"`); their values are coerced to the model's declared schema.
 - **Spatial metadata** goes in each twin's `$turboTwin` block — see the
@@ -198,35 +190,71 @@ Notes:
 
 ### Full Graph Export
 
-Export reducers return their payload through the `export_result_event` event
-table. Use the `awaitExport` helper to correlate the call with its row.
+Export reducers return data through the `export_result_event` table.
+Subscribe before requesting the export. Match the event to both your
+identity and a fresh request ID. Authorization errors reject the call.
+A business error, such as a missing twin, appears in a row with
+`success: false`.
 
-Authorization failures reject the reducer call. A missing export target or
-another export error is reported by an event with `success: false` and its
-message in `error`; the reducer call itself succeeds. `awaitExport` turns that
-event into a rejected promise carrying the message.
-
-To check stored graph references, call `validateDataIntegrity({})`. It rejects
-with the number of broken references when it finds any, logs the details, and
-leaves the graph unchanged. A clean graph succeeds.
+The following helper works with either connection. Copy it into your
+application. It requires a connected client and Web Crypto.
 
 ```typescript
-import { awaitExport } from '@/utils/awaitExport';
+import type { CoreDbConnection, TelemetryDbConnection } from '@turbotwin/sdk';
 
-const graph = await awaitExport<GraphPayload>(
+async function awaitExport<T = unknown>(
+  conn: CoreDbConnection | TelemetryDbConnection,
+  run: (requestId: bigint) => Promise<void>
+): Promise<T> {
+  const identity = conn.identity?.toHexString();
+  if (!identity) throw new Error('Connect before exporting');
+  const [hi, lo] = crypto.getRandomValues(new BigUint64Array(2));
+  const requestId = (hi << 64n) | lo;
+  const table = conn.db.exportResultEvent;
+  const sql = `SELECT * FROM export_result_event
+    WHERE request_id = ${requestId} AND requested_by = x'${identity}'`;
+  let subscription: { unsubscribe(): void } | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let detach: (() => void) | undefined;
+
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const receive = (_ctx: unknown, row: {
+        requestId: bigint; success: boolean; payload: string; error?: string;
+      }) => {
+        if (row.requestId !== requestId) return;
+        if (!row.success) return reject(new Error(row.error ?? 'Export failed'));
+        try { resolve(JSON.parse(row.payload)); } catch (e) { reject(e); }
+      };
+      table.onInsert(receive);
+      detach = () => table.removeOnInsert(receive);
+      timer = setTimeout(() => reject(new Error('Export timed out')), 30_000);
+      subscription = conn.subscriptionBuilder()
+        .onError(() => reject(new Error('Subscription failed')))
+        .onApplied(() => { run(requestId).catch(reject); })
+        .subscribe([sql]);
+    });
+  } finally {
+    clearTimeout(timer);
+    detach?.();
+    subscription?.unsubscribe();
+  }
+}
+```
+
+Combine the two results for a graph with current readings. Use
+[temporal queries](../typescript/temporal-queries.md) for historical values.
+
+```typescript
+const graph = await awaitExport<Record<string, unknown>>(
   connections.core,
   (requestId) => connections.core.reducers.exportGraph({ requestId }),
 );
-
-// Optionally also export telemetry
 const telemetry = await awaitExport<{ telemetryStreams: unknown }>(
   connections.telemetry,
   (requestId) => connections.telemetry.reducers.exportAllTelemetry({ requestId }),
 );
-graph.telemetryStreams = telemetry.telemetryStreams;
-
-// Save combined export
-const exportJson = JSON.stringify(graph, null, 2);
+const exportJson = JSON.stringify({ ...graph, telemetryStreams: telemetry.telemetryStreams }, null, 2);
 ```
 
 ### Single-Entity Exports
@@ -252,46 +280,30 @@ const twin = await awaitExport(
 const stream = await awaitExport(
   connections.telemetry,
   (requestId) => connections.telemetry.reducers.exportTelemetryByStreamName({
-    requestId, streamName: 'sensor_001_temperature',
+    requestId, streamName: 'sensor-001_temperature',
   }),
 );
 ```
 
 ## Best Practices
 
-| Environment | Recommended Settings |
-|-------------|---------------------|
-| **Development** | `conflictMode: UpdateExisting`, `configMode: UpdateExisting` |
-| **Staging** | `conflictMode: UpdateExisting`, `configMode: ReplaceAll` |
-| **Production** | `conflictMode: FailOnConflict`, `configMode: ReplaceAll` |
-| **CI/CD** | `conflictMode: UpdateExisting`, `configMode: SkipExisting` |
+Choose conflict modes based on the data you intend to change. Replacing
+an incomplete snapshot can delete data in any environment.
 
 ### Data Migration Workflow
 
-```typescript
-// 1. Validate current data (rejects, and so stops here, if it finds errors)
-await connections.core.reducers.validateDataIntegrity({});
+1. Call `await connections.core.reducers.validateDataIntegrity({})` before
+   migrating. It reports the count of broken references on failure and
+   logs details without changing the graph.
+2. Save the original export. Verify that you can load it into an empty
+   test project before changing an existing one.
+3. Review the [conflict modes](#conflict-resolution) for twins, models,
+   system configuration and streams separately.
+4. Import into the intended project. Validate integrity again and compare
+   twin IDs, relationships, stream names and readings with your source.
 
-// 2. Export backup (optional)
-// const backup = await awaitExport(connections.core,
-//   (requestId) => connections.core.reducers.exportGraph({ requestId }));
-
-// 3. Clear twin data (preserves models)
-connections.core.reducers.clearAllTwinData({
-  confirmationToken: 'CONFIRM_DELETE_ALL_TWINS'
-});
-
-// 4. Import fresh data
-connections.core.reducers.importDtdlGraphFromJson({
-  graphJson,
-  conflictMode: { tag: 'FailOnConflict' },
-  configMode: { tag: 'ReplaceAll' }
-});
-connections.telemetry.reducers.importDtdlGraphFromJson({ graphJson });
-
-// 5. Validate result
-await connections.core.reducers.validateDataIntegrity({});
-```
+You don't need to clear the target before an import. Treat any
+[bulk deletion](../api-reference/system.md) as a separate operation.
 
 ## See Also
 

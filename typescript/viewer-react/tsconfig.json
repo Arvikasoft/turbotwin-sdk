@@ -21,7 +21,7 @@
       "@turbotwin/sdk": ["../turbotwin-sdk/src/index.ts"],
       "@turbotwin/sdk/viewer-protocol": ["../turbotwin-sdk/src/viewer-protocol.ts"],
       "@turbotwin/sdk/icons": ["../turbotwin-sdk/src/icons/index.ts"],
-      "@turbotwin/sdk/src/*": ["../turbotwin-sdk/src/*"],
+      "@turbotwin/sdk/generated/*": ["../turbotwin-sdk/src/modules/*.ts"],
       "spacetimedb": ["../../webclient/node_modules/spacetimedb/dist/index.d.ts"],
       "spacetimedb/*": ["../../webclient/node_modules/spacetimedb/dist/*"],
       "react": ["../../webclient/node_modules/@types/react"],

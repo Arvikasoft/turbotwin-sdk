@@ -11,7 +11,7 @@ struct FTTcEventContext;
 
 /**
  * @brief Resolves the Effective* settings on the UTurboTwinSettings CDO from the
- * per-project ue_project_config row in SpacetimeDB.
+ * per-project ue_project_config row in Spacetime.
  *
  * The core module's ue_project_config singleton is the ONLY source for these
  * Unreal-only, project-owned settings (elevation offset, scene yaw, teleport-on-ready,

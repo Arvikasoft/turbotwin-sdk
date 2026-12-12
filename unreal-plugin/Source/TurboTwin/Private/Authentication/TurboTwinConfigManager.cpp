@@ -271,7 +271,7 @@ bool UTurboTwinConfigManager::SetActiveDigitalTwinBackendType(EDigitalTwinBacken
 
 bool UTurboTwinConfigManager::GetDigitalTwinBackendSubsystemFromType(EDigitalTwinBackendType DigitalTwinType, UDigitalTwinBackendSubsystem*& OutDigitalTwinSubsystem)
 {
-    // STDB is the only supported backend (ADT was removed)
+    // Spacetime is the only supported backend (ADT was removed)
     if (DigitalTwinType == EDigitalTwinBackendType::STDB)
     {
         if (USTDBBackendSubsystem* STDBBackendSubsystem = GEngine->GetEngineSubsystem<USTDBBackendSubsystem>()) {

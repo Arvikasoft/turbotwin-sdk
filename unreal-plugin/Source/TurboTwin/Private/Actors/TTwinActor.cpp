@@ -134,7 +134,7 @@ void ATTwinActor::SetupIconWidget(UDefaultIconWidget* IconWidget)
 	}
 
 	// Tint the marker by DTMI so models match the webclient graph colors.
-	// Prefer the actor's cached ModelDtmi (cheap) and fall back to STDB lookup.
+	// Prefer the actor's cached ModelDtmi (cheap) and fall back to Spacetime lookup.
 	{
 		FString Dtmi = GetModelId();
 		if (Dtmi.IsEmpty())

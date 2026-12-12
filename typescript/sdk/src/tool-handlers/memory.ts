@@ -34,7 +34,7 @@ interface HandoffBundleRow {
   createdAt?: { toDate?(): Date } | bigint | number;
 }
 
-/** Minimal structural interface for a memory-module SpacetimeDB connection.
+/** Minimal structural interface for a memory-module Spacetime connection.
  *  Both mcp-server's `ctx.connections.memory` and agent-sdk's `conn`
  *  parameter satisfy this shape. */
 export interface MemoryConnectionLike {

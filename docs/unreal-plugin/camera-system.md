@@ -1,10 +1,10 @@
 # Camera System
 
-The TurboTwin plugin includes a camera system for navigating digital twin scenes. It provides drone-style free-look controls, smooth animated flights to locations and twins, orbit cameras for overview and inspection, and instant teleportation.
+Use **FreeLook** to explore the scene, **FirstPerson** to walk through it, and an orbit mode to inspect an object or site. Use **FlyTo** for a guided camera move or teleport for an instant change of view.
 
 ## Setup
 
-Configure your Game Mode to use the TurboTwin camera classes:
+`TurboTwinGameMode` supplies the camera. For a custom game mode, set the pawn and controller in the Blueprint’s class defaults or in your C++ constructor.
 
 ```cpp
 AMyGameMode::AMyGameMode()
@@ -14,11 +14,9 @@ AMyGameMode::AMyGameMode()
 }
 ```
 
-Or set these in Blueprint via your Game Mode's class defaults.
-
 ## Camera Modes
 
-The system supports four camera modes:
+Choose a mode for the task.
 
 | Mode | Description |
 |------|-------------|
@@ -26,29 +24,29 @@ The system supports four camera modes:
 | **FlyTo** | Automated smooth camera flight (input disabled during flight) |
 | **EarthOrbit** | Orbit around Earth center for planetary overview |
 | **ActorOrbit** | Orbit around a specific actor for close inspection |
+| **FreeOrbit** | Orbit a point you pick in the scene |
+| **FirstPerson** | Walk with gravity, look around and jump |
 
 ## Controls
 
-Common bindings:
+| Task | Control |
+|---|---|
+| Move in FreeLook or FirstPerson | WASD or arrow keys |
+| Look around | Hold the right mouse button and drag in FreeLook. Move the mouse in FirstPerson |
+| Move vertically in FreeLook | E to rise, Q to descend |
+| Adjust speed | Shift + mouse wheel or the + and − keys |
+| Orbit a target | Hold the right mouse button and drag. Scroll to zoom |
+| Exit orbit | Escape |
 
-| Action | Key | Notes |
-|--------|-----|-------|
-| Move forward/back/left/right | W/A/S/D | Relative to camera direction |
-| Look around | Right Mouse + Mouse | Hold RMB to rotate view |
-| Move up/down | E / Q | World-space vertical movement |
-| Change speed / Zoom | Mouse Wheel | Speed multiplier in FreeLook, zoom in orbit modes |
-| Exit orbit mode | Escape | Returns to FreeLook |
-
-In orbit modes, WASD and Q/E are disabled. RMB+mouse orbits around the target and scroll zooms in/out.
-
-See the [Keybindings Reference](keybindings.md) for the full list, including FreeOrbit pivot control (MMB), FirstPerson jump (Space), speed adjustment keys (+/-), and debug bindings.
+In FreeLook, scrolling moves the camera toward or away from the cursor. In FirstPerson, scrolling adjusts walking speed. See the [full keybindings](keybindings.md) for pivot controls, shortcuts and mode restrictions.
 
 ## Flying to Locations
 
-Smooth camera flights with ease-out deceleration. The camera moves quickly at first and slows as it approaches the destination.
+Pick **one** of these calls from a possessed camera pawn. Durations are in seconds. A flight starts quickly and slows as the camera approaches the target.
 
 ```cpp
 ATurboTwinCameraController* CC = Cast<ATurboTwinCameraController>(GetController());
+if (!CC) return;
 
 // Fly to a world-space location
 CC->FlyToLocation(FVector(1000, 2000, 500), FRotator(-30, 45, 0), 3.0f);
@@ -66,22 +64,27 @@ CC->FlyToGeoCoordinate(67.256, -156.752, 625.0, 2.5f);
 ### Listening for Flight Completion
 
 ```cpp
-// Bind to the flight completion event
-UTurboTwinCameraFlightComponent* FC = CC->GetPawn()->FindComponentByClass<UTurboTwinCameraFlightComponent>();
-FC->OnFlightComplete.AddDynamic(this, &UMyClass::OnCameraArrived);
+// CC is the camera controller. Bind before starting a flight.
+if (CC && CC->GetPawn())
+{
+    if (auto* Flight = CC->GetPawn()->FindComponentByClass<UTurboTwinCameraFlightComponent>())
+    {
+        Flight->OnFlightComplete.AddDynamic(this, &UMyClass::OnCameraArrived);
+    }
+}
 ```
+
+Declare `OnCameraArrived` as a parameterless `UFUNCTION()` on the listening class. Canceled flights don’t fire the completion event.
 
 ## Teleporting
 
-Instant camera movement without animation. Useful for initial positioning or when smooth transitions aren't needed.
+To set the initial view or skip a transition, choose one of these calls. Teleporting cancels any current flight.
 
 ```cpp
 CC->TeleportToLocation(FVector(5000, 3000, 1000), FRotator(-45, 90, 0));
 CC->TeleportToTwin(TEXT("SENSOR-001"));
 CC->TeleportToGeoCoordinate(67.256, -156.752, 625.0);
 ```
-
-Teleport automatically cancels any in-progress flight.
 
 ## Orbit Modes
 
@@ -98,29 +101,23 @@ CC->EnterActorOrbitMode(SomeActor);
 CC->ExitOrbitMode();
 ```
 
-The camera smoothly transitions into orbit position without any snap. If a flight is started during orbit mode, the camera returns to the same orbit mode after the flight completes.
+To orbit a point under the cursor, call `CC->EnterFreeOrbitMode()`. To fly to a twin and inspect it from all sides, use `CC->FlyToTwinThenOrbit(TEXT("PUMP-003"), 2.0f)`.
 
 ## Terrain Avoidance
 
-When flying between two points, the camera automatically detects terrain and obstacles along the path and arcs over them. This works with Cesium 3D Tiles terrain and any other collidable geometry.
+The flight component samples the route and raises the camera above obstacles it can detect. Ground checks during the flight help clear peaks between samples. These checks depend on collision data. A mesh without collision or a tile that hasn’t loaded yet can still obstruct your view.
 
-The system:
-1. Probes the direct path between start and destination
-2. If obstacles are detected, samples the terrain at regular intervals along the path
-3. Raises the flight path above detected obstacles with configurable clearance
-4. Optimizes the path to fly directly over obstacles rather than hugging the terrain contour
-
-Terrain avoidance is enabled by default. To disable it for guaranteed straight-line flights, set `bAvoidObstacles = false` on the flight component.
-
-| Property | Default | Description |
-|----------|---------|-------------|
-| `bAvoidObstacles` | `true` | Enable/disable terrain avoidance |
-| `ObstacleClearance` | `200` | Extra clearance above terrain (Unreal units) |
-| `PathSampleInterval` | `300` | Distance between terrain probe points (Unreal units) |
+| Property | Default | Effect |
+|---|---|---|
+| `bAvoidObstacles` | `true` | Plan a path over obstacles |
+| `ObstacleClearance` | `1000` | Extra height over detected geometry in Unreal units |
+| `PathSampleInterval` | `300` | Distance between probe points in Unreal units |
+| `bEnableTerrainFloor` | `true` | Check the ground below the camera during the flight |
+| `TerrainFloorClearance` | `1500` | Ground clearance in Unreal units, tapering at the ends of the flight |
 
 ## Subclassing
 
-The camera controller is designed to be subclassed for project-specific behavior. Step sequences, tours, and custom navigation logic should be implemented in the consuming project:
+For a tour, subclass the controller in your project. Supply your own `GetStepLocation` and `GetStepRotation` functions to resolve each stop.
 
 ```cpp
 UCLASS()

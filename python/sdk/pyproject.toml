@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "turbotwin"
-version = "0.14.0"
-description = "Runtime-dynamic Python client for TurboTwin over the SpacetimeDB HTTP API (no WebSocket, no codegen)."
+version = "0.15.0"
+description = "Runtime-dynamic Python client for TurboTwin over the Spacetime HTTP API (no WebSocket, no codegen)."
 readme = "README.md"
 requires-python = ">=3.10"
 # Classic `{text = ...}` table form rather than a bare PEP 639 SPDX string:

@@ -1,10 +1,6 @@
 # Keybindings Reference
 
-Complete reference for all keyboard and mouse bindings in the TurboTwin Unreal plugin. All bindings are defined in `ATurboTwinCameraController` and use Unreal's Enhanced Input system.
-
-Behavior often depends on the active camera mode, so each table notes which modes the binding applies to. See [Camera System](camera-system.md) for an overview of the modes.
-
-> **Webclient and Launcher:** Neither has custom keybindings. The bindings below apply to the Unreal client.
+These controls apply to the Unreal client. Open the HUD gear menu and select **Controls** to see the shortcuts for your current camera mode. For setup and C++ examples, see [Camera system](camera-system.md).
 
 ## Camera Modes at a Glance
 
@@ -51,13 +47,14 @@ Holding the right mouse button captures the cursor and switches input to game-on
 
 | Key | Action | Behavior |
 |-----|--------|----------|
-| `Mouse Wheel` | Adjust speed multiplier | FreeLook, FirstPerson (multiplies by 1.2x per tick) |
-| `Mouse Wheel` | Zoom in / out | Orbit modes (exponential, scales with distance) |
-| `Shift` + `Mouse Wheel` | Force speed adjust | All modes (overrides zoom in orbit modes) |
+| `Mouse Wheel` | Move toward or away from the cursor | FreeLook. Hold the right mouse button to move along the camera’s horizontal heading instead |
+| `Mouse Wheel` | Adjust walking speed | FirstPerson |
+| `Mouse Wheel` | Zoom in or out | Orbit modes |
+| `Shift` + `Mouse Wheel` | Adjust speed instead of moving or zooming | FreeLook, FirstPerson and orbit modes |
 | `=` / `+` | Increase speed multiplier | All modes |
 | `-` / `_` | Decrease speed multiplier | All modes |
 
-Speed multiplier range: 0.1x to 10.0x. Defaults are configurable in **Project Settings > Plugins > TurboTwin > Camera**.
+The default speed multiplier ranges from 0.1× to 10×. Open **Project Settings > Plugins > TurboTwin > Camera** to review camera defaults.
 
 ## FreeOrbit Pivot Control
 
@@ -68,30 +65,21 @@ The FreeOrbit mode lets you reposition the orbit pivot interactively.
 | `Click MMB` | Re-pivot to terrain point under cursor |
 | `Hold MMB` + `Mouse` | Pan pivot along the camera plane |
 
-MMB is ignored while RMB is held (you can orbit OR re-pivot, not both at once).
+Release the right mouse button before you move the pivot. With orbit switching enabled, releasing the middle button over a twin can switch you to ActorOrbit.
 
 ## FirstPerson
 
-| Key | Action |
-|-----|--------|
-| `Space` | Jump (variable height: release early for a shorter hop) |
+Press **Space** to jump. Release it early for a shorter jump.
 
 ## Mode Navigation
 
-| Key | Action |
-|-----|--------|
-| `Escape` | Exit current orbit mode and return to FreeLook |
-| `Escape` | Open the menu (Settings, Controls, Disconnect, Quit) |
+Press **Escape** to cancel an active tool, exit an orbit, stop a flight, collapse a marker cluster or clear the selection. When nothing is active, Escape opens the system menu. Press it again to close the menu. The scene keeps running while the menu is open.
 
-Escape first cancels whatever is in progress: an active tool, an orbit, a flight, an expanded marker cluster or the selection. Only when none of those is active does it open the menu. Inside the menu, Escape closes it. The world keeps running while the menu is open.
+Guided playback can lock navigation. While locked, Escape won’t interrupt a guided flight or orbit.
 
 ## HUD
 
-| Key | Action | Active in |
-|-----|--------|-----------|
-| `H` | Show / hide all HUD UI | All modes |
-
-The menu also opens from the gear button on the HUD rail. Its Controls page lists the keys of each camera mode and the ones that work in every mode (read only; debug keys are not listed).
+Press **H** to show or hide the HUD. The gear button opens **Settings**, **Controls**, **Disconnect** and **Quit**. The controls list is read-only and omits the debug keys.
 
 ## Debug and Developer
 
@@ -107,16 +95,16 @@ A compact view of which input categories are active in each mode.
 
 | Mode | WASD / Arrows | RMB Look | E/Q | Scroll | MMB Pivot | Space (Jump) | Esc (Exit) |
 |------|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| FreeLook | Yes | Yes | Yes | Speed | No | No | No |
+| FreeLook | Yes | Yes | Yes | Move | No | No | No |
 | FirstPerson | Yes | Always on | No | Speed | No | Yes | No |
 | EarthOrbit | No | Orbit | No | Zoom | No | No | Yes |
 | ActorOrbit | No | Orbit | No | Zoom | No | No | Yes |
 | FreeOrbit | No | Orbit | No | Zoom | Yes | No | Yes |
-| FlyTo | No | No | No | No | No | No | No |
+| FlyTo | No | No | No | No | No | No | Cancel |
 
 ## Customizing Keybindings
 
-The bindings above are created in `ATurboTwinCameraController` using the Enhanced Input system. To customize them in a consuming project, subclass the controller and override `SetupInputBindings` (or replace the input mapping context entirely):
+To add controls in your project, subclass `ATurboTwinCameraController` and override Unreal’s `SetupInputComponent`. Call the base method to keep the plugin’s Enhanced Input bindings.
 
 ```cpp
 UCLASS()
@@ -125,9 +113,9 @@ class AMyProjectCameraController : public ATurboTwinCameraController
     GENERATED_BODY()
 
 protected:
-    virtual void SetupInputBindings() override
+    virtual void SetupInputComponent() override
     {
-        Super::SetupInputBindings();
+        Super::SetupInputComponent();
         // Add or replace bindings here.
     }
 };

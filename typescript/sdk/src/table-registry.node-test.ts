@@ -5,7 +5,7 @@ import { findTable, discoverTables, TableRegistry } from './table-registry.js';
 
 /**
  * Regression: get_table_info / query_table both told the model to pass a table name in
- * camelCase ("digitalTwin"), but the SpacetimeDB db accessors are snake_case
+ * camelCase ("digitalTwin"), but the Spacetime db accessors are snake_case
  * ("digital_twin"). The old fallback only lowercased — comparing "digital_twin" to
  * "digitaltwin" — so it never matched, and a model that believed the tool schema got a
  * hard `Table "digitalTwin" not found`. Verified live against the dev cluster before

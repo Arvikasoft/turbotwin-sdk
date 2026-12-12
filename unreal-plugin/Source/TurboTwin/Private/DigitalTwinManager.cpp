@@ -53,7 +53,7 @@ void ADigitalTwinManager::UpdateTwinsLocally()
 	// Retrieve all twin actors currently in the scene
 	UGameplayStatics::GetAllActorsOfClass(this, TwinActorClass, Actors);
 
-	// Retrieve twins from STDB
+	// Retrieve twins from Spacetime
 	TArray<FTTcDigitalTwinType> STDBTwins;
 	USTDBFunctionLibrary::GetAllTwins(STDBTwins);
 
@@ -78,7 +78,7 @@ void ADigitalTwinManager::UpdateTwinsLocally()
 		FString TwinId = TwinActorRef->GetTwinId();
 		if (FTTcDigitalTwinType* STDBTwin = TwinMap.Find(TwinId))
 		{
-			// Twin exists in STDB - data is fetched from cache as needed
+			// Twin exists in Spacetime - data is fetched from cache as needed
 			TwinActors.Add(TwinActorRef);
 			TwinActorRef->Relocate();
 
@@ -86,12 +86,12 @@ void ADigitalTwinManager::UpdateTwinsLocally()
 		}
 		else
 		{
-			// Add to orphaned actors if not found in STDB
+			// Add to orphaned actors if not found in Spacetime
 			OrphanedTwinActors.Add(TwinActorRef);
 		}
 	}
 
-	// Spawn a new twin actor for unmatched STDB twins
+	// Spawn a new twin actor for unmatched Spacetime twins
 	for (const FTTcDigitalTwinType& STDBTwin : STDBTwins)
 	{
 		if (!ProcessedTwinIds.Contains(STDBTwin.TwinId))
@@ -121,7 +121,7 @@ void ADigitalTwinManager::RemoveAllTwinActors()
 
 void ADigitalTwinManager::UpdateTwin(FString TwinId, EFileTreeChange NewStatus)
 {
-	// With STDB, twins are auto-synced via subscriptions - no manual status tracking needed
+	// With Spacetime, twins are auto-synced via subscriptions - no manual status tracking needed
 	// This function is kept for API compatibility
 }
 
@@ -141,20 +141,20 @@ FTTcDigitalTwinType ADigitalTwinManager::UpdateTwinByRef(FString TwinId)
 
 void ADigitalTwinManager::ResetTwinStatus(const TArray<FString>& InTwinIds)
 {
-	// With STDB, twins are auto-synced - no manual status tracking needed
+	// With Spacetime, twins are auto-synced - no manual status tracking needed
 	// This function is kept for API compatibility
 }
 
 void ADigitalTwinManager::ResetAllTwinStatus()
 {
-	// With STDB, twins are auto-synced - no manual status tracking needed
+	// With Spacetime, twins are auto-synced - no manual status tracking needed
 	// This function is kept for API compatibility
 }
 
 
 void ADigitalTwinManager::GetTwinsChanged(TArray<ATwinActor*>& OutTwinActors)
 {
-	// With STDB, twins are auto-synced - no "changed" concept needed
+	// With Spacetime, twins are auto-synced - no "changed" concept needed
 	// This function is kept for API compatibility but returns empty array
 }
 
@@ -242,11 +242,11 @@ FVector ADigitalTwinManager::GetGeographicalOrigin()
 void ADigitalTwinManager::FindAndUpdateProjectOrigin()
 {
 	if (OriginTwinId.Len() > 0) {
-		// Retrieve twin from STDB
+		// Retrieve twin from Spacetime
 		FTTcDigitalTwinType STDBTwin;
 		if (USTDBFunctionLibrary::GetTwinById(OriginTwinId, STDBTwin))
 		{
-			// Convert STDB twin to FDTDLTwin for coordinate extraction
+			// Convert Spacetime twin to FDTDLTwin for coordinate extraction
 			FDTDLTwin TwinData;
 			TwinData.TwinId = STDBTwin.TwinId;
 			TwinData.ModelId = STDBTwin.Dtmi;
@@ -258,7 +258,7 @@ void ADigitalTwinManager::FindAndUpdateProjectOrigin()
 			UpdateGeoreferencingActorOrigin(NewCoordinates);
 		}
 		else {
-			Handlers::LogHandler::AddMessageToLog("Setting origin to GeoRef: Twin not found in STDB with ID: " + OriginTwinId, ELogMessageType::Error);
+			Handlers::LogHandler::AddMessageToLog("Setting origin to GeoRef: Twin not found in Spacetime with ID: " + OriginTwinId, ELogMessageType::Error);
 		}
 	}
 	else {
@@ -333,7 +333,7 @@ ATwinActor* ADigitalTwinManager::SpawnTwinActor(const FString& TwinId, const FSt
 		TwinActors.Add(TwinActorRef);
 		TwinActorRef->UpdateTwinCoordinates();
 
-		// Twin data is fetched from STDB cache as needed via GetTwinData()
+		// Twin data is fetched from Spacetime cache as needed via GetTwinData()
 		return TwinActorRef;
 	}
 
@@ -342,7 +342,7 @@ ATwinActor* ADigitalTwinManager::SpawnTwinActor(const FString& TwinId, const FSt
 
 void ADigitalTwinManager::GetTwinRelationships(int32 LastTwinIndex)
 {
-	// With STDB, relationships are fetched directly via subscriptions
+	// With Spacetime, relationships are fetched directly via subscriptions
 	// This function is kept for API compatibility
 }
 

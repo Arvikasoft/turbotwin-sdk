@@ -28,7 +28,7 @@ import { projectIdFromRoute, projectNameFromOrg } from './project-names.js';
 
 /**
  * Stable relay audience for project tokens. The user's JWT works on every db
- * they're a member of (STDB authorizes by identity+membership, not audience),
+ * they're a member of (Spacetime authorizes by identity+membership, not audience),
  * so one cached token serves all the user's projects — minimal relay traffic.
  */
 export const PROJECT_TOKEN_AUDIENCE = 'turbot:project';

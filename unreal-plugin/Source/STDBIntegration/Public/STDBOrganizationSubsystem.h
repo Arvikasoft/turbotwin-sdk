@@ -35,7 +35,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnOrgUserInfoUpdated, const FOrgUse
 /**
  * Delegate fired when connection to organization DB is established.
  * @param Connection The organization database connection
- * @param Identity The SpacetimeDB identity
+ * @param Identity The Spacetime identity
  */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnOrgConnected, UTToDbConnection*, Connection, FSpacetimeDBIdentity, Identity);
 
@@ -46,7 +46,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnOrgConnected, UTToDbConnection*,
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnOrgDisconnected, const FString&, Error);
 
 /**
- * Engine Subsystem for managing organization database connections and multi-tenant project access.
+ * Engine Subsystem for managing organization database connections and access to the projects of each organization.
  *
  * This subsystem handles:
  * - Connecting to the centralized organization database
@@ -82,7 +82,7 @@ public:
 	/**
 	 * Connect to the organization database.
 	 *
-	 * @param ServerUri The SpacetimeDB server URI (e.g., "wss://<your instance>")
+	 * @param ServerUri The Spacetime server URI (e.g., "wss://<your instance>")
 	 * @param Token The OIDC authentication token
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Organization|Connection")
@@ -92,7 +92,7 @@ public:
 	 * Connect to the organization database using WorkOS auth token automatically.
 	 * Uses the token from UWorkOSAuthSubsystem if available.
 	 *
-	 * @param ServerUri The SpacetimeDB server URI
+	 * @param ServerUri The Spacetime server URI
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Organization|Connection")
 	void ConnectToOrgDBWithAuth(const FString& ServerUri);
@@ -156,7 +156,7 @@ public:
 
 	/**
 	 * Get the current user's identity hex string.
-	 * @return SpacetimeDB identity as hex string
+	 * @return Spacetime identity as hex string
 	 */
 	UFUNCTION(BlueprintPure, Category = "Organization|User")
 	FString GetIdentityHex() const { return CurrentIdentity.ToHex(); }
@@ -261,6 +261,19 @@ public:
 	 * @return Connection prefix (e.g., "devmodule1" from database_name "devmodule1-core")
 	 */
 	FString GetConnectionPrefixForProject(int32 ProjectId, const FString& ProjectName) const;
+
+	/**
+	 * @brief Whether the project behind a connection prefix has a Telemetry database to connect to.
+	 *
+	 * A new project deploys Core only; Telemetry is deployed later, if at all. Same rule as the
+	 * webclient (projectConfigAdapter.ts): when module_deployment lists the project, only an
+	 * Active Telemetry row counts; when it does not list it (org not connected, subscription not
+	 * applied yet, a hand-built connection id), the standard modules are assumed.
+	 *
+	 * @param ConnectionPrefix The connection id the project session uses (GetConnectionPrefixForProject).
+	 * @return False only when the project's Core deployment is listed and no Active Telemetry one is.
+	 */
+	bool HasTelemetryDeployment(const FString& ConnectionPrefix) const;
 
 	/**
 	 * @brief Ask the org where every visible project is (the get_project_locations procedure).
@@ -397,7 +410,7 @@ private:
 	/** Current connection state */
 	EOrgUserState UserState = EOrgUserState::NotConnected;
 
-	/** Current user's SpacetimeDB identity */
+	/** Current user's Spacetime identity */
 	FSpacetimeDBIdentity CurrentIdentity;
 
 	/** Current user's organization info */

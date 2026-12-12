@@ -95,13 +95,13 @@ export const REDUCER_TOOL_SCHEMAS = {
 
 export const REDUCER_TOOL_DESCRIPTIONS = {
   search_reducers:
-    'Search for SpacetimeDB reducers (write operations) by keyword. Use this to find the right reducer for creating twins, updating properties, managing telemetry streams, etc. Returns reducer names, modules, summaries, and parameter lists.',
+    'Search for Spacetime reducers (write operations) by keyword. Use this to find the right reducer for creating twins, updating properties, managing telemetry streams, etc. Returns reducer names, modules, summaries, and parameter lists.',
   get_reducer_info:
     "Look up a reducer's parameter names, types, and descriptions. Use after search_reducers. LOOKUP ONLY — this does NOT perform the operation. Once you have the parameters you must still call call_reducer to actually execute it.",
   call_reducer:
-    'Execute a SpacetimeDB reducer. This is the ONLY way to create, update, or delete anything — a request to add/create/update/delete is NOT fulfilled until this runs, and querying a table afterwards is not a substitute for running it. Discover the reducer and its parameters with search_reducers and get_reducer_info first, then call this to perform the write.',
+    'Execute a Spacetime reducer. This is the ONLY way to create, update, or delete anything — a request to add/create/update/delete is NOT fulfilled until this runs, and querying a table afterwards is not a substitute for running it. Discover the reducer and its parameters with search_reducers and get_reducer_info first, then call this to perform the write.',
   list_module_reducers:
-    'List all reducers in a SpacetimeDB module, grouped by category (Twins, Models, Properties, Relationships, Telemetry, Auth, etc). Use this to explore what operations are available.',
+    'List all reducers in a Spacetime module, grouped by category (Twins, Models, Properties, Relationships, Telemetry, Auth, etc). Use this to explore what operations are available.',
 } as const;
 
 export type ReducerToolName = keyof typeof REDUCER_TOOL_DESCRIPTIONS;

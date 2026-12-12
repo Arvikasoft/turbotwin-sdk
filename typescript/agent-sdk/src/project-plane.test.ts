@@ -2,7 +2,7 @@
  * Project-plane unit tests: ProjectConnectionPool lifecycle (reuse, switch on
  * project change, token staged-not-reconnected on rotation, LRU + idle
  * eviction) and the resolver's pure route/presence helpers. Fake manager, and
- * the real ConnectionManager on fake sockets — no real SpacetimeDB server.
+ * the real ConnectionManager on fake sockets — no real Spacetime server.
  */
 import { describe, it, expect, vi, afterEach } from 'vite-plus/test';
 import { ProjectConnectionPool, type ManagerLike, type ProjectModules } from './project-pool.js';

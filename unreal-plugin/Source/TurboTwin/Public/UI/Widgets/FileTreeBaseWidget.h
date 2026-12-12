@@ -152,15 +152,15 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default")
     TObjectPtr<UWorkspaceItemWidget> ParentWorkspaceItem;
 
-    /** Current connection name for STDB operations */
+    /** Current connection name for Spacetime operations */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default")
     FString ConnectionName;
 
-    /** All models currently in the tree (for STDB mode) */
+    /** All models currently in the tree (for Spacetime mode) */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default")
     TArray<FTTcDtdlInterfaceType> AllModels;
 
-    /** Map of DTMI to workspace item (for STDB mode) */
+    /** Map of DTMI to workspace item (for Spacetime mode) */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default")
     TMap<FString, TObjectPtr<UWorkspaceItemWidget>> DtmiToWorkspaceItem;
 
@@ -273,14 +273,14 @@ public:
     UModelListButtonsWidget* GetModelListButtonsWidget() const { return ModelListButtonsWidget; }
 
     /**
-     * Populate the tree with models from SpacetimeDB.
+     * Populate the tree with models from Spacetime.
      * This bypasses the FileTree system and directly creates workspace items from the provided models.
      * Used when DataSource is STDB-based.
      */
     UFUNCTION(BlueprintCallable, Category = "FileTreeBase")
     void PopulateModels(const FString& InConnectionName, const TArray<FTTcDtdlInterfaceType>& Models);
 
-    /** Refresh models from SpacetimeDB database */
+    /** Refresh models from Spacetime database */
     UFUNCTION(BlueprintCallable, Category = "FileTreeBase")
     void RefreshFromDatabase();
 
@@ -300,7 +300,7 @@ public:
     // Auto-Refresh Functions (from Slate version)
     // ============================================
 
-    /** Enable auto-refresh on model changes from SpacetimeDB */
+    /** Enable auto-refresh on model changes from Spacetime */
     UFUNCTION(BlueprintCallable, Category = "AutoRefresh")
     void EnableAutoRefresh();
 
@@ -381,7 +381,7 @@ protected:
 private:
     void BuildWidgetTree();
 
-    /** Build the hierarchy view from STDB models */
+    /** Build the hierarchy view from Spacetime models */
     void BuildHierarchyView();
 
     /** Save current expand states before rebuilding */
@@ -410,7 +410,7 @@ private:
     void AddChildrenRecursive(UWorkspaceItemWidget* ParentItem, const FString& ParentDtmi,
         const TMap<FString, TArray<FTTcDtdlInterfaceType>>& ParentToChildren, TSet<FString>& ProcessedDtmis);
 
-    /** Create a single workspace item from an STDB model */
+    /** Create a single workspace item from a Spacetime model */
     UWorkspaceItemWidget* CreateModelWorkspaceItem(const FTTcDtdlInterfaceType& Model, bool bIsParent);
 
     // Button click handlers

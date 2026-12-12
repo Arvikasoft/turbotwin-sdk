@@ -1,74 +1,54 @@
-# Example Project: Riverside HQ
+# Riverside HQ
 
-`smart-building.json` is a small, complete TurboTwin graph you can import in one
-step to explore the platform with real data. It is the dataset used in the
-[Create your first twin](../first-twin.md) tutorial.
+[Download smart-building.json](smart-building.json) to explore a two-floor office in Stockholm. The sample contains **4 models, 11 twins and 10 relationships**. All positions and settings are examples.
 
 ## What's inside
 
-A two-floor smart office building — **11 twins** across **4 models**, wired into
-a hierarchy with live-ready telemetry:
+| Floor | Room | Thermostat |
+| --- | --- | --- |
+| 1 | Lobby | `thermostat-101` |
+| 1 | Cafe | `thermostat-102` |
+| 2 | Open Office | `thermostat-201` |
+| 2 | Meeting Room | `thermostat-202` |
 
-```
-Riverside HQ (Building)
-├── Floor 1
-│   ├── Lobby (Room) ── Thermostat 101
-│   └── Cafe  (Room) ── Thermostat 102
-└── Floor 2
-    ├── Open Office  (Room) ── Thermostat 201
-    └── Meeting Room (Room) ── Thermostat 202
-```
-
-| Model | Properties | Telemetry | Relationships |
-|-------|-----------|-----------|---------------|
-| **Building** | name, address | — | `hasFloor` → Floor |
-| **Floor** | floorNumber | — | `hasRoom` → Room |
-| **Room** | name, area | — | `hasThermostat` → Thermostat |
-| **Thermostat** | setpoint, mode | temperature, humidity | — |
-
-Every twin has a real geographic position (Stockholm), so the graph shows up on
-the **Map** and in the **3D viewer** immediately. The thermostats declare
-`temperature` and `humidity` telemetry but ship with no readings yet — sending
-the first reading is a step in the tutorial.
+The building connects to its floors through `hasFloor`. Each floor connects to two rooms through `hasRoom`. Each room has a `hasThermostat` link. The thermostat model defines `temperature` and `humidity`, but the file includes no readings or 3D meshes.
 
 ## Import it
 
-=== "Web client (recommended)"
+Use a **new practice project** where you have Writer access. If you already created `thermostat-101` by hand, use a different project to avoid an ID conflict.
 
-    Open **Import** in the project's left menu, then drag `smart-building.json` onto the page.
-    Native graph JSON is detected automatically and imports directly — no column
-    mapping. See the [Import Studio guide](../guides/import-studio.md).
+!!! warning "The sample changes the project’s location settings"
+    The import sets the origin to Stockholm, enables first-twin fallback and clears any Unreal startup map. `SkipExisting` protects existing keys in `$systemConfig`. The sample’s `$projectConfig` still takes effect.
+
+Choose one import method.
+
+=== "Web app"
+
+    Drop `smart-building.json` onto **Import**. Choose **Fail if anything exists**, then **Import graph**. Native graph files skip the spreadsheet mapping step.
 
 === "Claude / MCP"
 
-    With the [Claude plugin](../claude-plugin/installation.md) installed, ask
-    Claude to *"import the Riverside HQ example graph"* and point it at this
-    file, or use the `import_dtdl_graph_from_json` reducer via `call_reducer`.
+    Connect the [Claude plugin](../claude-plugin/installation.md) to your project and point it to the downloaded file. Ask it to confirm the empty project and graph counts before importing. Use `FailOnConflict` for the graph and `SkipExisting` for system settings.
 
 === "TypeScript SDK"
 
-    ```typescript
-    import fs from 'node:fs';
-    const graphJson = fs.readFileSync('smart-building.json', 'utf8');
+    Run this in Node.js with an [active Core connection](../typescript/connection-manager.md) from the directory containing the file.
 
-    // Core module: models, twins, properties, relationships, spatial metadata.
-    // The `…WithStringModes` variant takes plain strings ('SkipExisting' |
-    // 'MergeExisting' | 'UpdateExisting' | 'FailOnConflict'; config takes
-    // 'SkipExisting' | 'UpdateExisting' | 'ReplaceAll') —
-    // this is what the webclient uses and it avoids the SpacetimeDB enum
-    // encoding entirely.
-    connections.core.reducers.importDtdlGraphFromJsonWithStringModes({
+    ```typescript
+    import { readFileSync } from 'node:fs';
+
+    const graphJson = readFileSync('smart-building.json', 'utf8');
+    await connections.core.reducers.importDtdlGraphFromJsonWithStringModes({
       graphJson,
-      conflictModeStr: 'UpdateExisting',
-      configModeStr: 'UpdateExisting',
+      conflictModeStr: 'FailOnConflict',
+      configModeStr: 'SkipExisting',
     });
     ```
 
-    See [Import/Export Workflow](../guides/import-export.md) for conflict
-    modes and the telemetry-module second step.
+Open **Graph** and follow `riverside-hq` → `floor-1` → `room-101` → `thermostat-101`. Check that the thermostat is in `auto` mode with a setpoint of 21. To add readings, [send temperature data](../first-twin.md#5-send-telemetry).
+
+If the import reports a conflict, check the destination and existing IDs before retrying. [Compare import modes](../guides/import-export.md) before choosing an option that changes existing data.
 
 ## Remove it
 
-The twin ids (`riverside-hq`, `floor-1`, `thermostat-101`, …) are namespaced so
-they are easy to find and delete from the **Digital Twins** page when you're done
-exploring, or re-import with `conflictMode: UpdateExisting` to reset property values.
+In **Digital Twins**, check each ID against the sample file before deleting anything. Start with the thermostats, then remove the rooms, floors and building. Check for links you added after import. Only remove models if no other twins use them. Deleting twins leaves project settings and telemetry streams in place. Stop any simulation you started, then remove only streams you created for this exercise.

@@ -1,178 +1,107 @@
-# Dual-Module Architecture
+# Core and Telemetry
 
-TurboTwin splits digital twin data across two separate SpacetimeDB modules: **Core** and **Telemetry**. Understanding this separation is essential for connecting to the right module and querying data correctly.
+The lobby thermostat is set to **21** and reads **22.5**. To show both numbers, read the setting from **Core** and the sensor value from **Telemetry**. A stream name connects the two.
 
-## Why Two Modules?
+![Core links the temperature channel on thermostat-101 to thermostat-101_temperature. Telemetry supplies the latest reading for that name.](assets/stream-link.svg)
 
-| Module | Purpose | Update Frequency | Data Type |
-|--------|---------|------------------|-----------|
-| **Core** | DTDL models, twin instances, properties, relationships | Low (user-driven) | Structural data |
-| **Telemetry** | Sensor streams, time-series data, dynamic location | High (sensor-driven) | Real-time streams |
+## Why two modules?
 
-Separating high-frequency telemetry from structural twin data allows each module to scale independently. The Core Module handles infrequent model and property updates while the Telemetry Module handles thousands of sensor readings per second.
+A setpoint changes when someone adjusts it. A sensor can send new readings every second. Separate databases let you work with the twin graph without downloading every reading. If your project has only Core, you can still build the graph and edit settings.
 
-## What Lives Where
+## What lives where
 
-### Core Module
+### Core module
 
-- DTDL model definitions (`dtdl_interface`, `dtdl_property`, `dtdl_telemetry`, `dtdl_relationship`, `dtdl_component`)
-- Twin instances (`digital_twin`)
-- Twin properties (`twin_property`, `primitive_property_*`, `complex_property`)
-- Relationship instances (`twin_relationship_instance`)
-- Spatial metadata (`turbotwin_metadata`)
-- **Telemetry links** (`twin_telemetry_link`) — cross-module references to telemetry streams
+| What you need | Table or table family |
+| --- | --- |
+| Models and their fields | `dtdl_interface`, `dtdl_property`, `dtdl_telemetry`, `dtdl_relationship`, `dtdl_component` |
+| Twin IDs and models | `digital_twin` |
+| Property definitions and values | `twin_property`, `primitive_property_*`, `complex_property` |
+| Connections between twins | `twin_relationship_instance` |
+| Location mode, position, orientation and transform stream name | `turbotwin_metadata` |
+| Default 3D asset and per-twin override | `model_asset_binding`, `twin_asset_binding` |
+| Which stream supplies a reading | `twin_telemetry_link` |
 
-### Telemetry Module
+### Telemetry module
 
-- Primitive telemetry streams (`primitive_telemetry_*` — one table per type)
-- Complex telemetry (`complex_telemetry`)
-- Dynamic location transforms (`twin_transform`)
+| What you need | Table or table family |
+| --- | --- |
+| The latest value of a typed stream | `primitive_telemetry_*` |
+| Structured readings | `complex_telemetry` |
+| Latest position and orientation | `twin_transform` |
 
-The Telemetry Module has **no knowledge of twins**. It only knows about streams identified by `streamName`.
+For historical readings, use [temporal queries](typescript/temporal-queries.md). A live subscription shows current rows and subsequent changes.
 
-## Cross-Module Linking
+## Cross-module linking
 
-The Core Module's `twin_telemetry_link` table connects twins to telemetry streams using a one-way string reference:
+In Core, look up the twin ID and telemetry name. The matching row gives you the stream name to look up in Telemetry. Creating a twin adds a link for each declared reading. It doesn’t create the stream in Telemetry. A stream can exist without a link, and removing a twin leaves its stream intact.
 
-```
-Core Module                            Telemetry Module
-┌──────────────────────┐               ┌───────────────────────┐
-│ twin_telemetry_link  │               │ primitive_telemetry_* │
-│ ──────────────────── │               │ ───────────────────── │
-│ twinId               │─────────────► │ streamName            │
-│ streamName ──────────│               │ value                 │
-│ telemetryName        │               │ eventTime             │
-│ dtdlTelemetryId      │               │ description           │
-└──────────────────────┘               └───────────────────────┘
-```
+### Stream naming convention
 
-The Telemetry Module has no foreign keys or references back to the Core Module.
+A new link usually starts with `{twinId}_{telemetryName}`, such as `thermostat-101_temperature`. A component adds its name in the middle. Links can change, so read the actual `streamName` before sending data.
 
-### Stream Naming Convention
+## Connecting to both modules
 
-When importing a graph, stream names are auto-generated as `{twinId}_{telemetryName}`:
-
-- Twin `vehicle-001` with telemetry `temperature` → stream name `vehicle_001_temperature`
-
-## Connecting to Both Modules
-
-Your application must connect to both modules to access the full data set. The SDK's `ConnectionManager` handles this automatically:
+Start with the [TypeScript connection setup](typescript/connection-manager.md). Supply the Core and Telemetry database names for the same project in `config`. In this example you only need two tables.
 
 ```typescript
-import { ConnectionManager } from './connectionManager';
+import { ConnectionManager } from '@turbotwin/sdk';
 
-const manager = new ConnectionManager(sdkConfig);
-await manager.connect();
-
-// Access Core Module tables
-const twins = manager.connections.core.db.digital_twin.getRows();
-const properties = manager.connections.core.db.twin_property.getRows();
-
-// Access Telemetry Module tables
-const telemetry = manager.connections.telemetry.db.primitive_telemetry_float.getRows();
-```
-
-## Two-Step Telemetry Query
-
-Since the Telemetry Module has no `twinId` field, querying a twin's telemetry requires two steps:
-
-```typescript
-// Step 1: Get telemetry links for a twin (Core Module)
-const links = connections.core.db.twin_telemetry_link
-  .filter(l => l.twinId === 'vehicle-001');
-
-// Step 2: Query each stream in the Telemetry Module
-for (const link of links) {
-  const streamData = connections.telemetry.db.primitive_telemetry_float
-    .filter(t => t.streamName === link.streamName);
-
-  console.log(`${link.telemetryName}: ${streamData[0]?.value}`);
+const manager = new ConnectionManager({
+  ...config,
+  stdbCoreTables: ['twin_telemetry_link'],
+  stdbTelemetryTables: ['primitive_telemetry_double'],
+});
+const connections = await manager.connect();
+if (!manager.isModuleConnected('core') || !manager.isModuleConnected('telemetry')) {
+  throw new Error('Check project modules, connection settings and access.');
 }
 ```
 
-## Sending Telemetry
+## Two-step telemetry query
 
-Telemetry is sent to the Telemetry Module using stream-based reducers:
+Use the [thermostat example](first-twin.md) after the initial subscriptions have applied. The model declares a `double`, so read the double table.
 
 ```typescript
-// Send a temperature reading to a stream
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
-  streamName: 'vehicle_001_temperature',
+const link = Array.from(connections.core.db.twinTelemetryLink.iter()).find(
+  row => row.twinId === 'thermostat-101' && row.telemetryName === 'temperature'
+);
+if (!link) throw new Error('Check the temperature link in Core.');
+
+const sample = Array.from(connections.telemetry.db.primitiveTelemetryDouble.iter())
+  .find(row => row.streamName === link.streamName);
+console.log(sample?.value ?? 'No matching stream in this subscription');
+```
+
+If you find the link but no matching row, check that the stream exists, its type is **Double** and the subscription includes it. A new Double stream starts at zero with an event time of 1 January 1970 UTC. Check the timestamp, since zero can also be a real reading.
+
+## Sending telemetry
+
+If the stream is missing, [create it in Telemetry](first-twin.md#5-send-telemetry) using the exact name from the Core link. With Writer access, send one test reading. Passing `undefined` for `eventTime` uses server time. An empty description preserves the existing one.
+
+```typescript
+await connections.telemetry.reducers.sendTelemetryDoubleByStreamName({
+  streamName: link.streamName,
   value: 22.5,
   description: '',
-  eventTime: undefined  // uses server time
+  eventTime: undefined,
 });
 ```
 
-### Linking a New Stream to a Twin
+### Linking a new stream to a twin
 
-If you create a new stream manually (not via graph import), link it to a twin in the Core Module:
+For an existing sensor, check the model’s telemetry name and data type first. Look for an existing link before you create one. To associate a stream manually, use [the linking instructions](guides/telemetry.md#linking-streams-to-twins) in Core. The stream and the link are separate writes. Verify both before retrying.
 
-```typescript
-// 1. Send initial telemetry to create the stream (Telemetry Module)
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
-  streamName: 'sensor_new_temp',
-  value: 20.5,
-  description: 'Initial reading',
-  eventTime: undefined
-});
+## Location modes
 
-// 2. Create the link in the Core Module
-connections.core.reducers.createTwinTelemetryLink({
-  twinId: 'sensor-new',
-  streamName: 'sensor_new_temp',
-  telemetryName: 'temperature',
-  dtdlTelemetryId: dtdlTelemetryId
-});
-```
+A building’s **static** position lives in Core metadata. A moving vehicle’s **dynamic** position comes from a transform stream in Telemetry. Core stores the reference to that stream.
 
-## Location Modes
+## Subscription strategy
 
-Twin locations can be static (Core Module) or dynamic (Telemetry Module):
+Subscribe only to the rows your screen reads. For a service that only calls reducers, pass an empty table list for that module. A subscription is unnecessary for writes.
 
-| Mode | Data Location | Use Case |
-|------|---------------|----------|
-| **Static** | `turbotwin_metadata` table (Core) | Buildings, rooms, fixed equipment |
-| **Dynamic** | `twin_transform` table (Telemetry) | Vehicles, drones, moving assets |
+Avoid `SELECT * FROM *`. A client with older bindings can fail to decode a new table layout. Subscriptions also deliver whole rows, so tables with large files can slow the initial load. Use [table filters](typescript/connection-manager.md) when a screen only shows one stream.
 
-Static locations are stored directly on the metadata record. Dynamic locations come from a transform stream in the Telemetry Module, referenced by `streamName` in the metadata.
+## Next steps
 
-## Subscription Strategy
-
-**Subscribe to the tables you actually read — never `SELECT * FROM *`.**
-
-A blanket subscription asks the server to stream every row of every table,
-including tables and columns your generated bindings have never heard of. Your
-client can't decode those rows: unknown tables produce a warning per row, and a
-*known* table that gained a column produces a **fatal** `RangeError` as the BSATN
-layout misaligns. Modules evolve, so a blanket subscribe is a crash waiting for
-its next deploy. If you only call reducers on a module, subscribe to **nothing** —
-reducer calls need no subscription at all.
-
-```typescript
-// Core: list the tables you read
-await connections.core.subscribe([
-  'SELECT * FROM digital_twin',
-  'SELECT * FROM twin_relationship',
-]);
-
-// Telemetry: narrower still — high data volume, so filter to the streams you need
-await connections.telemetry.subscribe([
-  `SELECT * FROM primitive_telemetry_float WHERE stream_name = 'vehicle_001_temperature'`
-]);
-```
-
-The SDK's `ConnectionManager` does this for you: it derives one `SELECT * FROM
-<table>` per table from your generated bindings and never emits `SELECT * FROM *`.
-Subscriptions also deliver **whole rows**, so avoid subscribing to tables carrying
-large inline blobs — the initial snapshot gets big enough to stall or time out the
-subscription.
-
-Building a container the platform deploys? See
-[Service Containers](guides/service-containers.md).
-
-## Next Steps
-
-- [Core Concepts](concepts.md) — terminology overview
-- [Telemetry Deep Dive](guides/telemetry.md) — stream architecture and query patterns
-- [Reducer API Reference](api-reference/index.md) — operations across both modules
+[Inspect a past reading](typescript/temporal-queries.md), [play back a shift](typescript/replay.md) or [run a connector](guides/service-containers.md).

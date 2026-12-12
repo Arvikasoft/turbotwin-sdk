@@ -63,7 +63,7 @@ import type {
   ProjectBackgroundLayer,
   ProjectSurface,
   ProjectSurfaceClientState,
-} from '@turbotwin/sdk/src/generated/core/types';
+} from '@turbotwin/sdk/generated/core';
 import { useOptionalSubscription } from '../useOptionalSubscription';
 import { upsertProjectSurface } from '../upsertProjectSurface';
 import AddLayerDialog, { type AddLayerArgs } from './AddLayerDialog';

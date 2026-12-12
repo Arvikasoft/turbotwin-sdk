@@ -239,7 +239,7 @@ void UTwinRelationshipCascadeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			*InWorld.GetName());
 	}
 
-	// Bind to TurboTwin session-ready for STDB rule loading
+	// Bind to TurboTwin session-ready for Spacetime rule loading
 	if (UTurboTwinSubsystem* TTSubsystem = GEngine->GetEngineSubsystem<UTurboTwinSubsystem>())
 	{
 		TTSubsystem->OnSessionReady.AddDynamic(this, &UTwinRelationshipCascadeSubsystem::HandleSessionReady);
@@ -256,7 +256,7 @@ void UTwinRelationshipCascadeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	else
 	{
-		UE_LOG(LogTwinCascade, Error, TEXT("UTurboTwinSubsystem not found — cascade rules will NOT load from STDB"));
+		UE_LOG(LogTwinCascade, Error, TEXT("UTurboTwinSubsystem not found — cascade rules will NOT load from Spacetime"));
 	}
 }
 
@@ -398,7 +398,7 @@ void UTwinRelationshipCascadeSubsystem::ClearCommandTransparency(const FString& 
 	UE_LOG(LogTwinCascade, Log, TEXT("ClearCommandTransparency: released command fade on twin '%s'"), *TwinId);
 }
 
-// --- STDB Table Subscription ---
+// --- Spacetime Table Subscription ---
 
 void UTwinRelationshipCascadeSubsystem::HandleSessionReady(const FString& ConnectionName)
 {
@@ -463,7 +463,7 @@ void UTwinRelationshipCascadeSubsystem::RebuildActiveRules()
 		ActiveRules.Add(MarshalCascadeRule(Row));
 	}
 
-	UE_LOG(LogTwinCascade, Log, TEXT("Loaded %d cascade rules from STDB"), ActiveRules.Num());
+	UE_LOG(LogTwinCascade, Log, TEXT("Loaded %d cascade rules from Spacetime"), ActiveRules.Num());
 }
 
 FCascadeRule UTwinRelationshipCascadeSubsystem::MarshalCascadeRule(const FTTcRelationshipCascadeRuleType& Row)

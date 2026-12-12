@@ -54,7 +54,7 @@ void UTwinSpawnerTool::Setup()
 	// NOTE: Single click behavior is disconnected in BP version
 	// Twin spawns on drag drop, not on click
 
-	// Subscribe to STDB AddTwinComplete callback for when twin creation finishes
+	// Subscribe to Spacetime AddTwinComplete callback for when twin creation finishes
 	FString ConnectionName = GetEffectiveConnectionName();
 	if (USTDBConnectionManager* ConnectionManager = GEngine->GetEngineSubsystem<USTDBConnectionManager>())
 	{
@@ -148,7 +148,7 @@ void UTwinSpawnerTool::Shutdown(EToolShutdownType ShutdownType)
 	}
 	BoundFileTreeWidgets.Empty();
 
-	// Unsubscribe from STDB callbacks
+	// Unsubscribe from Spacetime callbacks
 	if (CoreConnectionRef)
 	{
 		CoreConnectionRef->Reducers->OnAddTwinComplete.RemoveDynamic(this, &UTwinSpawnerTool::HandleOnAddTwinCompleted);
@@ -335,12 +335,12 @@ void UTwinSpawnerTool::HandleOnAddTwinCompleted(const FTTcReducerEventContext& C
 		return;
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("TwinSpawnerTool: Twin created in STDB - TwinId: %s"), *TwinData.Twin.TwinId);
+	UE_LOG(LogTemp, Log, TEXT("TwinSpawnerTool: Twin created in Spacetime - TwinId: %s"), *TwinData.Twin.TwinId);
 
 	// Update the edit widget with the new twin data
 	if (EditWidgetRef)
 	{
-		// Fill params using the created TwinId - fetch data from STDB cache
+		// Fill params using the created TwinId - fetch data from Spacetime cache
 		EditWidgetRef->FillParamsById(TwinData.Twin.TwinId, 0);
 
 		// Broadcast twin saved event
@@ -383,7 +383,7 @@ void UTwinSpawnerTool::HandleEditWidgetSaveClicked()
 {
 	UE_LOG(LogTemp, Log, TEXT("TwinSpawnerTool: Edit widget save clicked"));
 
-	// Create the twin in STDB
+	// Create the twin in Spacetime
 	CreateTwinInSTDB();
 }
 
@@ -624,9 +624,9 @@ void UTwinSpawnerTool::CreateTwinInSTDB()
 	TwinCreationData.TwinId = TwinId;
 	TwinCreationData.Dtmi = ModelData.Dtmi;
 
-	UE_LOG(LogTemp, Log, TEXT("TwinSpawnerTool: Creating twin in STDB - TwinId: %s, ModelId: %s"), *TwinId, *ModelData.Dtmi);
+	UE_LOG(LogTemp, Log, TEXT("TwinSpawnerTool: Creating twin in Spacetime - TwinId: %s, ModelId: %s"), *TwinId, *ModelData.Dtmi);
 
-	// Call STDB AddTwin reducer via the connection's Reducers
+	// Call Spacetime AddTwin reducer via the connection's Reducers
 	CoreConnection->Reducers->AddTwin(TwinCreationData);
 }
 

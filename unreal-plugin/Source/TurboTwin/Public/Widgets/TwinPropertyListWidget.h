@@ -22,7 +22,7 @@ template<typename ItemType> class SListView;
 class SAbstractPropertyWidget;
 enum class ETTcPrimitiveSchemaTypeType : uint8;
 
-// Forward declarations for STDB property types
+// Forward declarations for Spacetime property types
 struct FTTcPrimitivePropertyStringType;
 struct FTTcPrimitivePropertyIntegerType;
 struct FTTcPrimitivePropertyDoubleType;
@@ -159,35 +159,35 @@ public:
 
 	/**
 	 * Sets the twin ID for property updates.
-	 * @param InTwinId The twin ID to use for STDB property updates.
+	 * @param InTwinId The twin ID to use for Spacetime property updates.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Twin Properties", meta = (DisplayName = "Set Twin ID"))
 	void SetTwinId(const FString& InTwinId) { TwinId = InTwinId; }
 
 	/**
 	 * Sets whether this is a new twin (not yet in database).
-	 * When true, property commits will be skipped (twin doesn't exist in STDB yet).
+	 * When true, property commits will be skipped (twin doesn't exist in Spacetime yet).
 	 * @param bInIsNew True if this is a new twin being created.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Twin Properties", meta = (DisplayName = "Set Is New Twin"))
 	void SetIsNewTwin(bool bInIsNew) { bIsNewTwin = bInIsNew; }
 
 	/**
-	 * Sets the connection name for STDB updates.
-	 * @param InConnectionName The STDB connection name to use.
+	 * Sets the connection name for Spacetime updates.
+	 * @param InConnectionName The Spacetime connection name to use.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Twin Properties", meta = (DisplayName = "Set Connection Name"))
 	void SetConnectionName(const FString& InConnectionName) { ConnectionName = InConnectionName; }
 
 	/**
-	 * Subscribes to STDB property table updates for real-time sync.
+	 * Subscribes to Spacetime property table updates for real-time sync.
 	 * Call after setting TwinId and ConnectionName.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Twin Properties", meta = (DisplayName = "Subscribe To Property Updates"))
 	void SubscribeToPropertyUpdates();
 
 	/**
-	 * Unsubscribes from STDB property table updates.
+	 * Unsubscribes from Spacetime property table updates.
 	 * Called automatically on widget destruction.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Twin Properties", meta = (DisplayName = "Unsubscribe From Property Updates"))
@@ -198,10 +198,10 @@ public:
 	FOnTwinPropertyCommitted OnPropertyCommitted;
 
 private:
-	/** Twin ID for STDB property updates. */
+	/** Twin ID for Spacetime property updates. */
 	FString TwinId;
 
-	/** STDB connection name for property updates. */
+	/** Spacetime connection name for property updates. */
 	FString ConnectionName;
 
 	/** Whether this is a new twin (not yet in database). When true, property commits are skipped. */
@@ -209,7 +209,7 @@ private:
 
 	/**
 	 * Handler for child widget value commits.
-	 * Sends the update to STDB and broadcasts OnPropertyCommitted.
+	 * Sends the update to Spacetime and broadcasts OnPropertyCommitted.
 	 * @param PropertyName Display name of the property.
 	 * @param Type DTDL primitive schema type.
 	 * @param StringValue String representation of the committed value.
@@ -218,7 +218,7 @@ private:
 
 	/**
 	 * Handler for map widget entry commits.
-	 * Sends the complete map data update to STDB.
+	 * Sends the complete map data update to Spacetime.
 	 * @param PropertyName Display name of the map property.
 	 * @param MapData Complete map data after the entry update.
 	 */
@@ -226,7 +226,7 @@ private:
 
 	/**
 	 * Handler for array widget entry commits.
-	 * Sends the complete array data update to STDB.
+	 * Sends the complete array data update to Spacetime.
 	 * @param PropertyName Display name of the array property.
 	 * @param ArrayData Complete array data after the modification.
 	 */
@@ -234,7 +234,7 @@ private:
 
 	/**
 	 * Handler for enum dropdown selection changes.
-	 * Sends the selected enum value to STDB.
+	 * Sends the selected enum value to Spacetime.
 	 * @param PropertyName Display name of the enum property.
 	 * @param SelectedValue The newly selected value string.
 	 */
@@ -268,7 +268,7 @@ private:
 	 */
 	void LogArrayElements(const FTTcArrayValueType& ArrayData, const FString& ArrayName) const;
 
-	// ====== STDB Property Table Subscription Handlers ======
+	// ====== Spacetime Property Table Subscription Handlers ======
 
 	/** Whether we're currently subscribed to property updates */
 	bool bSubscribedToPropertyUpdates = false;
@@ -280,7 +280,7 @@ private:
 	UFUNCTION()
 	void HandleSessionReady(const FString& InConnectionName);
 
-	/** STDB subscription handle for complex_property table */
+	/** Spacetime subscription handle for complex_property table */
 	UPROPERTY()
 	TObjectPtr<UTTcSubscriptionHandle> ComplexPropertySubscriptionHandle;
 
@@ -299,7 +299,7 @@ private:
 	 */
 	FString GetPropertyNameFromId(uint64 PropertyId) const;
 
-	// Property table update handlers (bound to STDB table OnUpdate delegates)
+	// Property table update handlers (bound to Spacetime table OnUpdate delegates)
 	// NOTE: Renamed to OnTableXxx to avoid conflict with ITurboTwinListener interface methods
 	UFUNCTION()
 	void OnTableStringPropertyUpdate(const FTTcEventContext& Context, const FTTcPrimitivePropertyStringType& OldRow, const FTTcPrimitivePropertyStringType& NewRow);
@@ -358,7 +358,7 @@ private:
 	UFUNCTION()
 	void OnTableBytesPropertyUpdate(const FTTcEventContext& Context, const FTTcPrimitivePropertyBytesType& OldRow, const FTTcPrimitivePropertyBytesType& NewRow);
 
-	// Property table insert handlers (bound to STDB table OnInsert delegates)
+	// Property table insert handlers (bound to Spacetime table OnInsert delegates)
 	// NOTE: Initial subscription data arrives via OnInsert, not OnUpdate, so we need both
 	UFUNCTION()
 	void HandleStringPropertyInsert(const FTTcEventContext& Context, const FTTcPrimitivePropertyStringType& NewRow);
@@ -445,7 +445,7 @@ private:
 	/**
 	 * Updates a child enum widget by property name.
 	 * @param PropertyName The name of the enum property to update.
-	 * @param NewEnumValue The new enum value (single selected value from STDB).
+	 * @param NewEnumValue The new enum value (single selected value from Spacetime).
 	 * @return True if a matching widget was found and updated.
 	 */
 	bool UpdateChildEnumWidgetValue(const FString& PropertyName, const FTTcEnumValueType& NewEnumValue);

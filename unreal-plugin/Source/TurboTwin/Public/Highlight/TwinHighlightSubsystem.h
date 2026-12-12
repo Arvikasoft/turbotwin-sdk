@@ -107,7 +107,7 @@ struct FActiveHighlight
  *
  * Provides an API for highlighting twins (marker icon + mesh overlay), areas (polygon geo),
  * and routes (linestring geo). Supports synchronized pulsing and auto-clear via duration.
- * Can also process HighlightState rows from SpacetimeDB for future agent integration.
+ * Can also process HighlightState rows from Spacetime for future agent integration.
  */
 UCLASS()
 class TURBOTWIN_API UTwinHighlightSubsystem : public UTickableWorldSubsystem
@@ -182,7 +182,7 @@ public:
 	int32 HighlightGeo(const FString& TwinId, const TArray<FString>& PropertyNames, const FHighlightParams& Params = FHighlightParams());
 
 	/**
-	 * Process a HighlightState row from SpacetimeDB (for future wiring).
+	 * Process a HighlightState row from Spacetime (for future wiring).
 	 * Parses Color string to FLinearColor, determines mode from ElementType,
 	 * and calls the appropriate Highlight method.
 	 * @param HighlightState The DB row to apply

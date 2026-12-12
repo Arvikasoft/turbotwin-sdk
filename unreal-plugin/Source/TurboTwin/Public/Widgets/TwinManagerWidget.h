@@ -25,7 +25,7 @@ class TURBOTWIN_API UTwinManagerWidget : public UUserWidget, public ITurboTwinIn
 protected:
 	virtual void NativeConstruct() override;
 
-	/** Twin groups using native STDB types */
+	/** Twin groups using native Spacetime types */
 	UPROPERTY()
 	TArray<FTwinGroup> STDBTwinGroups;
 
@@ -34,7 +34,7 @@ protected:
 
 public:
 
-	/** Updates the twin manager by fetching twins from SpacetimeDB and grouping them */
+	/** Updates the twin manager by fetching twins from Spacetime and grouping them */
 	UFUNCTION(BlueprintCallable, Category = "Default")
 	void UpdateManager();
 
@@ -50,7 +50,7 @@ public:
 	void TwinSelectedEvent(const FString& TwinId);
 	virtual void TwinSelectedEvent_Implementation(const FString& TwinId);
 
-	/** Twins pending addition (using STDB types) */
+	/** Twins pending addition (using Spacetime types) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Virtual")
 	TArray<FTTcDigitalTwinType> PendingNewTwins;
 };

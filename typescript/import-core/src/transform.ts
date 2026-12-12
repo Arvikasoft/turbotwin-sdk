@@ -22,7 +22,7 @@ import { coerceTypeForPrimitive } from './spec';
 import type { CoerceType, CollectMapping, DerivedColumn, EntityMapping, MappingSpec, PropertyMapping } from './spec';
 
 // ============================================================================
-// Validation context (webclient adapts subscribed rows into this — no STDB dep here)
+// Validation context (webclient adapts subscribed rows into this — no Spacetime dep here)
 // ============================================================================
 
 export interface ModelInfo {
@@ -1377,7 +1377,7 @@ export function transformSource(
     }
     // A draft's relationship target must be a project model or a draft of this
     // spec. The server takes an unknown one, and every edge lands on a model
-    // nobody has (#1488: an AI draft guessed Hole for the project's DrillHole).
+    // nobody has (an AI draft guessed Hole for the project's DrillHole).
     for (const [dtmi, draft] of proposedDrafts) {
       for (const c of draftContents(draft)) {
         const t = Array.isArray(c['@type']) ? (c['@type'] as unknown[])[0] : c['@type'];

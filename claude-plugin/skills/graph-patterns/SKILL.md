@@ -206,7 +206,7 @@ search_tables({ query: "Conference Room" })
 
 ## Traversal Patterns
 
-SpacetimeDB does not support recursive graph queries in a single call. To traverse a hierarchy:
+Spacetime does not support recursive graph queries in a single call. To traverse a hierarchy:
 
 ### Walk one level at a time
 

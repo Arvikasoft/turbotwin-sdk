@@ -8,7 +8,7 @@
 
 /**
  * Base class for Digital Twin Backend integrations.
- * Extend this class in specific modules to implement functionality for backends like SpacetimeDB.
+ * Extend this class in specific modules to implement functionality for backends like Spacetime.
  */
 UCLASS(Blueprintable)
 class TURBOTWINCOMMON_API UDigitalTwinBackendSubsystem : public UEngineSubsystem

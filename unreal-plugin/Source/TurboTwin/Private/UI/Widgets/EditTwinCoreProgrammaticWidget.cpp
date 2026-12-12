@@ -858,8 +858,8 @@ void UEditTwinCoreProgrammaticWidget::FillParams(const FDTDLTwin& InTwinRef, int
 		Extends_Edit->SetText(FText::FromString(TwinRef.ModelId));
 	}
 
-	// Fetch coordinates from STDB (like the original EditTwinWidget does)
-	// The TwinRef.Coordinates array is often empty, so we need to query STDB directly
+	// Fetch coordinates from Spacetime (like the original EditTwinWidget does)
+	// The TwinRef.Coordinates array is often empty, so we need to query Spacetime directly
 	FString EffectiveConnectionName = ConnectionName;
 	if (EffectiveConnectionName.IsEmpty())
 	{
@@ -894,13 +894,13 @@ void UEditTwinCoreProgrammaticWidget::FillParams(const FDTDLTwin& InTwinRef, int
 		Coord_Z_Edit->SetText(FText::FromString(FString::Printf(TEXT("%.14f"), Location.Z)));
 	}
 
-	// Load properties from STDB
+	// Load properties from Spacetime
 	PopulatePropertiesFromSTDB(TwinRef.TwinId, TwinRef.ModelId);
 
-	// Load telemetries from STDB
+	// Load telemetries from Spacetime
 	LoadTwinTelemetries(TwinRef.TwinId);
 
-	// Load relationships from STDB (pass ModelId for new twins that don't exist in STDB yet)
+	// Load relationships from Spacetime (pass ModelId for new twins that don't exist in Spacetime yet)
 	LoadTwinRelationships(TwinRef.TwinId, TwinRef.ModelId);
 
 	// Subscribe to metadata updates for real-time coordinate changes
@@ -950,13 +950,13 @@ void UEditTwinCoreProgrammaticWidget::InitForNewTwin(const FString& InTwinId, co
 	// This ensures coordinates are populated when Save is clicked
 	SetDefaultCoordinatesFromCamera();
 
-	// Load properties from STDB based on model definition
+	// Load properties from Spacetime based on model definition
 	PopulatePropertiesFromSTDB(InTwinId, InModelId);
 
-	// Load telemetries from STDB
+	// Load telemetries from Spacetime
 	LoadTwinTelemetries(InTwinId);
 
-	// Load relationships from STDB (pass ModelId for new twins that don't exist in STDB yet)
+	// Load relationships from Spacetime (pass ModelId for new twins that don't exist in Spacetime yet)
 	LoadTwinRelationships(InTwinId, InModelId);
 
 	// Subscribe to metadata updates for real-time coordinate changes
@@ -989,12 +989,12 @@ void UEditTwinCoreProgrammaticWidget::FillParamsById(const FString& InTwinId, in
 		}
 	}
 
-	// Get twin data from STDB cache
+	// Get twin data from Spacetime cache
 	FTTcDigitalTwinType STDBTwinData;
 	if (!USTDBFunctionLibrary::GetTwinById(InTwinId, STDBTwinData, EffectiveConnectionName))
 	{
 		Handlers::LogHandler::AddMessageToLog(
-			FString::Printf(TEXT("[UMG] FillParamsById: Twin not found in STDB cache: %s"), *InTwinId),
+			FString::Printf(TEXT("[UMG] FillParamsById: Twin not found in Spacetime cache: %s"), *InTwinId),
 			ELogMessageType::Error
 		);
 		return;
@@ -1015,7 +1015,7 @@ void UEditTwinCoreProgrammaticWidget::FillParamsById(const FString& InTwinId, in
 		Extends_Edit->SetText(FText::FromString(STDBTwinData.Dtmi));
 	}
 
-	// Get coordinates from STDB metadata
+	// Get coordinates from Spacetime metadata
 	// GetTwinMetadataLocation returns: X=Latitude, Y=Longitude, Z=Elevation
 	// Our UI fields are: Coord_X=Longitude, Coord_Y=Latitude, Coord_Z=Elevation
 	FVector Location = USTDBFunctionLibrary::GetTwinMetadataLocation(InTwinId, EffectiveConnectionName);
@@ -1035,7 +1035,7 @@ void UEditTwinCoreProgrammaticWidget::FillParamsById(const FString& InTwinId, in
 		Coord_Z_Edit->SetText(FText::FromString(FString::Printf(TEXT("%.14f"), Location.Z)));
 	}
 
-	// Get LocationMode from STDB metadata (for existing twins)
+	// Get LocationMode from Spacetime metadata (for existing twins)
 	USTDBConnectionManager* StdbManager = GEngine->GetEngineSubsystem<USTDBConnectionManager>();
 	if (StdbManager)
 	{
@@ -1057,13 +1057,13 @@ void UEditTwinCoreProgrammaticWidget::FillParamsById(const FString& InTwinId, in
 		}
 	}
 
-	// Load properties from STDB
+	// Load properties from Spacetime
 	PopulatePropertiesFromSTDB(InTwinId, STDBTwinData.Dtmi);
 
-	// Load telemetries from STDB
+	// Load telemetries from Spacetime
 	LoadTwinTelemetries(InTwinId);
 
-	// Load relationships from STDB (pass model DTMI for relationship definition lookup)
+	// Load relationships from Spacetime (pass model DTMI for relationship definition lookup)
 	LoadTwinRelationships(InTwinId, STDBTwinData.Dtmi);
 
 	// Subscribe to metadata updates for real-time coordinate changes
@@ -1520,7 +1520,7 @@ void UEditTwinCoreProgrammaticWidget::HandleLongitudeCommitted(const FText& Text
 	double Value = FCString::Atod(*Text.ToString());
 	OnLongitudeChanged.Broadcast(Value);
 
-	// Save to STDB when Enter is pressed (only for existing twins in Static mode)
+	// Save to Spacetime when Enter is pressed (only for existing twins in Static mode)
 	// Dynamic mode: coordinates are read-only (come from telemetry stream)
 	if (CommitType == ETextCommit::OnEnter && !bIsNew && CurrentLocationMode == ETTcLocationModeType::Static)
 	{
@@ -1533,7 +1533,7 @@ void UEditTwinCoreProgrammaticWidget::HandleLatitudeCommitted(const FText& Text,
 	double Value = FCString::Atod(*Text.ToString());
 	OnLatitudeChanged.Broadcast(Value);
 
-	// Save to STDB when Enter is pressed (only for existing twins in Static mode)
+	// Save to Spacetime when Enter is pressed (only for existing twins in Static mode)
 	// Dynamic mode: coordinates are read-only (come from telemetry stream)
 	if (CommitType == ETextCommit::OnEnter && !bIsNew && CurrentLocationMode == ETTcLocationModeType::Static)
 	{
@@ -1546,7 +1546,7 @@ void UEditTwinCoreProgrammaticWidget::HandleElevationCommitted(const FText& Text
 	double Value = FCString::Atod(*Text.ToString());
 	OnElevationChanged.Broadcast(Value);
 
-	// Save to STDB when Enter is pressed (only for existing twins in Static mode)
+	// Save to Spacetime when Enter is pressed (only for existing twins in Static mode)
 	// Dynamic mode: coordinates are read-only (come from telemetry stream)
 	if (CommitType == ETextCommit::OnEnter && !bIsNew && CurrentLocationMode == ETTcLocationModeType::Static)
 	{
@@ -1623,7 +1623,7 @@ void UEditTwinCoreProgrammaticWidget::UpdateTabVisibility()
 		TelemetryTabButton->SetVisibility(TelemetryCount > 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
 	// Relationships tab - visible if model has relationship definitions OR twin has incoming relationships
-	// New twins can't have relationships until they're saved to STDB
+	// New twins can't have relationships until they're saved to Spacetime
 	bool bHasRelationshipDefs = RelationshipBoxWidget && RelationshipBoxWidget->GetAvailableRelationshipDefsCount() > 0;
 	bool bHasIncomingRelationships = RelationshipBoxWidget && RelationshipBoxWidget->GetIncomingRelationshipCount() > 0;
 	bool bShowRelationshipsTab = !bIsNew && (bHasRelationshipDefs || bHasIncomingRelationships);
@@ -1862,10 +1862,10 @@ void UEditTwinCoreProgrammaticWidget::PopulatePropertiesFromSTDB(const FString& 
 		}
 	}
 
-	// Set up property list for direct STDB updates on Enter
+	// Set up property list for direct Spacetime updates on Enter
 	Property_List->SetTwinId(InTwinId);
 	Property_List->SetConnectionName(EffectiveConnectionName);
-	Property_List->SetIsNewTwin(bIsNew);  // Skip STDB commits for new twins (they don't exist yet)
+	Property_List->SetIsNewTwin(bIsNew);  // Skip Spacetime commits for new twins (they don't exist yet)
 
 	// Populate the property list
 	Property_List->PopulatePropertiesInUi(Properties, false);
@@ -1898,7 +1898,7 @@ void UEditTwinCoreProgrammaticWidget::HandleTableSubscriptionApplied(const FStri
 		ELogMessageType::Default
 	);
 
-	// Re-fetch properties from STDB (now subscription should be applied)
+	// Re-fetch properties from Spacetime (now subscription should be applied)
 	FSTDBTypeHolder Properties;
 	USTDBFunctionLibrary::GetTwinPrimitiveProperties(
 		CachedTwinIdForRefresh,
@@ -1972,7 +1972,7 @@ void UEditTwinCoreProgrammaticWidget::LoadTwinTelemetries(const FString& InTwinI
 		ELogMessageType::Default
 	);
 
-	// Get telemetries from STDB
+	// Get telemetries from Spacetime
 	FSTDBTypeHolder Telemetries;
 	UTelemetryHelperFunctionLibrary::GetAllTelemetriesForTwinTyped(
 		InTwinId,
@@ -1987,7 +1987,7 @@ void UEditTwinCoreProgrammaticWidget::LoadTwinTelemetries(const FString& InTwinI
 		Telemetries.DecimalTypes.Num();
 
 	Handlers::LogHandler::AddMessageToLog(
-		FString::Printf(TEXT("[UMG] LoadTwinTelemetries: Got %d total telemetries from STDB"), TelemetryCount),
+		FString::Printf(TEXT("[UMG] LoadTwinTelemetries: Got %d total telemetries from Spacetime"), TelemetryCount),
 		TelemetryCount > 0 ? ELogMessageType::Success : ELogMessageType::Default
 	);
 
@@ -2037,8 +2037,8 @@ void UEditTwinCoreProgrammaticWidget::LoadTwinRelationships(const FString& InTwi
 		ELogMessageType::Default
 	);
 
-	// Fetch relationships from STDB using the relationship widget's built-in fetch
-	// Pass ModelId for new twins that don't exist in STDB yet (so dropdown gets populated)
+	// Fetch relationships from Spacetime using the relationship widget's built-in fetch
+	// Pass ModelId for new twins that don't exist in Spacetime yet (so dropdown gets populated)
 	TArray<FTTcTwinRelationshipInstanceType> FetchedRelationships = RelationshipBoxWidget->FetchRelationships(EffectiveConnectionName, InTwinId, InModelId);
 
 	// Track count for tab visibility
@@ -2285,7 +2285,7 @@ void UEditTwinCoreProgrammaticWidget::SubscribeToMetadataUpdates()
 		return;
 	}
 
-	// Get the STDB connection and subscribe to the pose table
+	// Get the Spacetime connection and subscribe to the pose table
 	USTDBConnectionManager* ConnectionManager = GEngine ? GEngine->GetEngineSubsystem<USTDBConnectionManager>() : nullptr;
 	if (!ConnectionManager)
 	{
@@ -2388,7 +2388,7 @@ void UEditTwinCoreProgrammaticWidget::SaveCoordinatesToSTDB()
 	double Latitude = GetLatitude();
 	double Elevation = GetElevation();
 
-	// Call STDB function to update location
+	// Call Spacetime function to update location
 	// Note: USTDBFunctionLibrary::UpdateTwinLocation expects (TwinId, Lat, Long, Alt, OptionalConnectionName)
 	USTDBFunctionLibrary::UpdateTwinLocation(CurrentTwinId, Latitude, Longitude, Elevation, EffectiveConnectionName);
 

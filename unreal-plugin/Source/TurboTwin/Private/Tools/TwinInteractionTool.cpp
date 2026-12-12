@@ -147,7 +147,7 @@ void UTwinInteractionTool::Shutdown(EToolShutdownType ShutdownType)
 	}
 #endif
 
-	// Unbind STDB reducer callback if we bound it
+	// Unbind Spacetime reducer callback if we bound it
 	if (UTTcDbConnection* BoundConnection = LocationUpdateBoundConnection.Get())
 	{
 		BoundConnection->Reducers->OnUpdateTwinStaticLocation.RemoveDynamic(this, &UTwinInteractionTool::OnDatabaseTwinLocationUpdated);
@@ -280,7 +280,7 @@ void UTwinInteractionTool::OnTransformEnd(UTransformProxy* Proxy)
 		}
 	}
 
-	// STDB call for all the selection
+	// Spacetime call for all the selection
 	for (AActor* Actor : SelectedTwins)
 	{
 		if (Actor)
@@ -297,7 +297,7 @@ void UTwinInteractionTool::OnTransformEnd(UTransformProxy* Proxy)
 			if (TwinId.IsEmpty())
 			{
 				UE_LOG(LogTemp, Warning, TEXT("TwinInteractionTool::OnTransformEnd - TwinActor '%s' has no TwinId set. "
-					"This actor may have been placed manually in the scene without being properly initialized from STDB. "
+					"This actor may have been placed manually in the scene without being properly initialized from Spacetime. "
 					"Skipping database coordinate update."), *TwinActor->GetName());
 				continue;
 			}
@@ -332,7 +332,7 @@ void UTwinInteractionTool::OnTransformEnd(UTransformProxy* Proxy)
 						// GeoCoords: X=Longitude, Y=Latitude, Z=Elevation
 						Connection->Reducers->UpdateTwinStaticLocation(TwinId, GeoCoords.Y, GeoCoords.X, GeoCoords.Z);
 
-						UE_LOG(LogTemp, Log, TEXT("Sent location update to STDB for twin '%s': Lat=%.6f, Lon=%.6f, Elev=%.2f"),
+						UE_LOG(LogTemp, Log, TEXT("Sent location update to Spacetime for twin '%s': Lat=%.6f, Lon=%.6f, Elev=%.2f"),
 							*TwinId, GeoCoords.Y, GeoCoords.X, GeoCoords.Z);
 					}
 					else
@@ -342,7 +342,7 @@ void UTwinInteractionTool::OnTransformEnd(UTransformProxy* Proxy)
 				}
 				else
 				{
-					UE_LOG(LogTemp, Error, TEXT("No STDB connection available (no active connections)"));
+					UE_LOG(LogTemp, Error, TEXT("No Spacetime connection available (no active connections)"));
 				}
 			}
 		}
@@ -623,7 +623,7 @@ void UTwinInteractionTool::TwinIconClicked(AActor* TwinActorRef, bool bSelected)
 		return;
 	}
 
-	// Bind STDB location update callback per connection object: a reconnect or
+	// Bind Spacetime location update callback per connection object: a reconnect or
 	// session restart replaces the core connection, so a once-only flag would go stale.
 	if (USTDBConnectionManager* STDBSubsystem = GEngine->GetEngineSubsystem<USTDBConnectionManager>())
 	{

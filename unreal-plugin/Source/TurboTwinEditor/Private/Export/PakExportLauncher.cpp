@@ -71,7 +71,7 @@ void FTurboTwinPakExportLauncher::LaunchForSlugs(const TArray<FString>& Slugs, c
 		ExcludeArg = FString::Printf(TEXT(" -ExcludePayloads=\"%s\""), *FString::Join(ExcludedPayloadClasses, TEXT(",")));
 	}
 	const FString FormatArg = Format.IsEmpty() ? FString() : FString::Printf(TEXT(" -Format=%s"), *Format);
-	// -Module=: the connected asset module, so the commandlet (no STDB of its own) can refuse
+	// -Module=: the connected asset module, so the commandlet (no Spacetime of its own) can refuse
 	// records stamped with another org's module.
 	const FString ConnectedModule = FSpacetimeConnectionParams::GetAssetModuleName();
 	const FString ModuleArg = ConnectedModule.IsEmpty() ? FString() : FString::Printf(TEXT(" -Module=%s"), *ConnectedModule);
@@ -422,7 +422,7 @@ void FTurboTwinPakExportLauncher::RunCommandlet(const FString& CommandletArgs, c
 			// TurboTwinPakLoader.cpp:112-115), so it never sees anything under .../Paks/OnDemand/
 			// -- exactly where this commandlet writes. An exported pak becomes
 			// usable only once `launcher package-on-demand` publishes it and
-			// UTurboTwinAssetMountSubsystem mounts it from STDB AssetMetadata at runtime
+			// UTurboTwinAssetMountSubsystem mounts it from Spacetime AssetMetadata at runtime
 			// (OnDemand distribution, not the Bundled/ tree). This call only restores the
 			// Bundled/ tree paks the pre-launch unmount took down.
 			FTurboTwinEditorPakLoader::MountAllPaks();

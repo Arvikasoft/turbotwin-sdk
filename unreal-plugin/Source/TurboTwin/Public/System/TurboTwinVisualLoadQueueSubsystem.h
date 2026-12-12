@@ -103,7 +103,7 @@ public:
  * # Priority
  *
  * Highest scaled-AABB volume first (UTwinVisualModelComponent::
- * GetQueuedBoundsVolume — the same STDB rendition bounds the download box is
+ * GetQueuedBoundsVolume — the same Spacetime rendition bounds the download box is
  * drawn from). Re-read at every pop, so bounds that land after enqueue still
  * sort correctly. Assets with no bounds (disk USD, missing .bounds.json) read
  * as 0 and go last, FIFO among themselves.

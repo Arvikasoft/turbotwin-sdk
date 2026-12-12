@@ -14,8 +14,8 @@
 UENUM(BlueprintType)
 enum class EDataSource : uint8
 {
-	/** SpacetimeDB is the only data source */
-	STDB    UMETA(DisplayName = "SpacetimeDB")
+	/** Spacetime is the only data source */
+	STDB    UMETA(DisplayName = "Spacetime")
 };
 
 

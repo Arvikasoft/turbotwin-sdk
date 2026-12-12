@@ -19,7 +19,7 @@ See the [Agent SDK docs](../../README.md) for the full config schema.
 
 The image is built from the SDK packages that `package.json` links with `file:`
 paths: `@turbotwin/agent-sdk` (two directories up), `@turbotwin/sdk` and the
-SpacetimeDB SDK that `@turbotwin/sdk` links. `docker-compose.yml` passes each one
+Spacetime SDK that `@turbotwin/sdk` links. `docker-compose.yml` passes each one
 as a build context. Build them first, so that each has its `dist/` (in the two
 TurboTwin packages `npm install` does that), then:
 
@@ -29,7 +29,7 @@ docker compose up --build
 
 ## What This Agent Does
 
-- Connects to SpacetimeDB modules (core, telemetry, memory, multiplayer)
+- Connects to Spacetime modules (core, telemetry, memory, multiplayer)
 - Joins the multiplayer session as "Hello Agent"
 - Listens for chat messages and responds using GPT-4o
 - Exposes a `/health` endpoint on port 3000

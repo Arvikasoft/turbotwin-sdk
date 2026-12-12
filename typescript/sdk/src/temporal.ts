@@ -102,7 +102,7 @@ interface SqlStmtResult {
 }
 
 /**
- * Check whether an algebraic type is a SpacetimeDB timestamp
+ * Check whether an algebraic type is a Spacetime timestamp
  * (a Product with a single `__timestamp_micros_since_unix_epoch__` element).
  */
 function isTimestampType(algebraicType: unknown): boolean {
@@ -206,7 +206,7 @@ export async function executeTemporalSql(
       | SqlStmtResult[]
       | { rows?: unknown[]; tables?: Array<{ rows: unknown[] }>; error?: string };
 
-    // SpacetimeDB HTTP SQL API returns an array of statement results:
+    // Spacetime HTTP SQL API returns an array of statement results:
     // [{ schema: { elements }, rows: [[...positional values]] }]
     if (Array.isArray(result)) {
       if (result.length === 0) {

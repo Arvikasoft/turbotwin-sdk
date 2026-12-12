@@ -5939,6 +5939,35 @@ void UTTtRemoteProcedures::ReplayTelemetry(const int64 FromMicros, FTTtOnReplayT
 	Conn->CallProcedureTyped(TEXT("replay_telemetry"), FTTtReplayTelemetryArgs(FromMicros), Wrapper);
 }
 
+void UTTtRemoteProcedures::ReplayTelemetryValues(const ETTtTelemetryStreamTypeType& StreamType, const int64 FromMicros, FTTtOnReplayTelemetryValuesComplete Callback)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+    FOnProcedureCompleteDelegate Wrapper;
+    Wrapper.BindLambda(
+        [Callback = MoveTemp(Callback), Conn = this->Conn]
+        (const FSpacetimeDBEvent& Event,
+            const TArray<uint8>& ResultData,
+            bool bSuccess) mutable
+        {
+            FTTtReplayGrantType ResultValue{};
+
+            if (bSuccess) {
+                ResultValue = UE::SpacetimeDB::Deserialize<FTTtReplayGrantType>(ResultData);
+            }
+
+            FStdbTelemetryModuleBindingsProcedureEvent ProcedureEvent = FStdbTelemetryModuleBindingsProcedureEvent(Event.GetAsProcedure());
+            FTTtProcedureEventContext Context = FTTtProcedureEventContext(Conn, ProcedureEvent);
+            // Fire the user's typed delegate
+            Callback.ExecuteIfBound(Context, ResultValue, bSuccess);
+        });
+	Conn->CallProcedureTyped(TEXT("replay_telemetry_values"), FTTtReplayTelemetryValuesArgs(StreamType, FromMicros), Wrapper);
+}
+
 void UTTtRemoteProcedures::ReplayTransforms(const int64 FromMicros, FTTtOnReplayTransformsComplete Callback)
 {
     if (!Conn)

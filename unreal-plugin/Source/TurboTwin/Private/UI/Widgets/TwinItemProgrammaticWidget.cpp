@@ -342,7 +342,7 @@ void UTwinItemProgrammaticWidget::HandleDeleteOkClicked(UWidget* CallingWidget, 
     // Close the context menu
     UGenericUtilityFunctions::CloseWidgetContextMenu();
 
-    // Delete twin from STDB - this will trigger OnTwinDeleted callback which destroys the actor
+    // Delete twin from Spacetime - this will trigger OnTwinDeleted callback which destroys the actor
     if (!TwinId.IsEmpty())
     {
         // Use empty connection name to auto-resolve
@@ -352,7 +352,7 @@ void UTwinItemProgrammaticWidget::HandleDeleteOkClicked(UWidget* CallingWidget, 
         }
         else
         {
-            UE_LOG(LogTemp, Error, TEXT("TwinItemProgrammaticWidget: Failed to delete TwinId=%s from STDB"), *TwinId);
+            UE_LOG(LogTemp, Error, TEXT("TwinItemProgrammaticWidget: Failed to delete TwinId=%s from Spacetime"), *TwinId);
         }
     }
 

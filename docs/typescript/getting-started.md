@@ -1,28 +1,259 @@
 # Getting Started with the TurboTwin TypeScript SDK
 
-The TurboTwin TypeScript SDK (`@turbotwin/sdk`) provides everything you need to build applications on the TurboTwin platform from Node.js. It handles connection management to SpacetimeDB modules, provides searchable registries for reducers and tables, and includes temporal query helpers for time-travel SQL.
+Read the twins in a project from Node.js. The first example opens a connection to Core, prints up to ten twins and exits. It leaves your project unchanged.
+
+For a web app, start with [Browser Client](browser-client.md). For a service that stays connected, see [ConnectionManager](connection-manager.md).
 
 ## What the SDK Provides
 
-- **ConnectionManager** -- manages typed WebSocket connections to all SpacetimeDB modules with automatic reconnection and exponential backoff
-- **ReducerRegistry** -- searchable index of all SpacetimeDB reducers with dynamic invocation
-- **TableRegistry** -- queryable registry for all SpacetimeDB tables with filtering, sorting, and full-text search
-- **Temporal query helpers** -- functions for executing time-travel SQL queries (AS OF, BETWEEN, SAMPLE)
-- **Generated bindings** -- typed TypeScript interfaces for all module tables and reducers
+| Task | Use |
+|---|---|
+| Keep a local copy of selected tables up to date | `ConnectionManager` and the generated `db` accessors |
+| Make a change with type checking | The module's `reducers` accessor |
+| Search tables or discover available operations at runtime | `TableRegistry` and `ReducerRegistry` |
+| Inspect past values or play back a sequence | [Temporal Queries](temporal-queries.md) and [Replay](replay.md) |
 
 ## Prerequisites
 
-- **Node.js 22+**
-- A running **TurboTwin instance** (e.g., `your-instance.turbotwin.cloud`)
-- An **authentication token** (obtained via WorkOS login or service token)
+- A current Node.js 22 or newer release with built-in WebSocket support.
+- [Access to a project](../getting-access.md). On development instances, you'll need an invitation.
+- The server's WebSocket URL, the project's Core database name and a valid token for that organization. Use the values from your connection details. The address you sign in at can differ from the server URL.
 
 ## Installation
 
-Install the SDK as the package `@turbotwin/sdk`. [Install the SDK Packages](packages.md) gives the steps and the version to use.
+Follow [Install the SDK Packages](packages.md) to add `@turbotwin/sdk` to your project. Then install the tools to run this TypeScript example.
+
+```bash
+npm install --save-dev tsx @types/node
+```
+
+## Quick Start
+
+### 1. Configure and Connect
+
+Set `STDB_URI` and `STDB_CORE_MODULE` in your shell. Supply `STDB_TOKEN` through your local secret manager. Keep the token out of source control and browser bundles.
+
+```bash
+export STDB_URI=wss://your-instance.turbotwin.cloud
+export STDB_CORE_MODULE=myorg-myproject-core
+```
+
+Save the following as `list-twins.mts`. Your script reads the environment and passes values to the SDK. An empty module name skips that connection.
+
+```typescript
+import { ConnectionManager, type SdkConfig } from '@turbotwin/sdk';
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Set ${name} before you run this script`);
+  return value;
+}
+
+const config: SdkConfig = {
+  stdbUri: required('STDB_URI'),
+  stdbToken: required('STDB_TOKEN'),
+  stdbCoreModule: required('STDB_CORE_MODULE'),
+  stdbCoreTables: ['digital_twin'],
+  stdbTelemetryModule: '',
+  stdbMemoryModule: '',
+  stdbMultiplayerModule: '',
+};
+
+const manager = new ConnectionManager(config);
+try {
+  const connections = await manager.connect();
+  const status = manager.getStatus().core;
+  if (status.subscriptionError) throw new Error(status.subscriptionError);
+
+  const twins = connections.core.db.digitalTwin;
+  console.log('Twins in this project:', twins.count());
+  let shown = 0;
+  for (const twin of twins.iter()) {
+    console.log(twin.twinId, twin.dtmi);
+    if (++shown === 10) break;
+  }
+} finally {
+  manager.disconnect();
+}
+```
+
+```bash
+npx tsx list-twins.mts
+```
+
+An empty project prints a count of zero. If you expected twins, check the database name and your access to that project.
+
+### 2. Query Twins
+
+The remaining examples are alternatives to the read inside the `try` block. Put any additional imports at the top of the file.
+
+Use `db.digitalTwin` when you know the table. For a table browser where users choose the table at runtime, query the same local rows by name.
+
+```typescript
+import { TableRegistry } from '@turbotwin/sdk';
+
+const tables = new TableRegistry(connections);
+const result = tables.queryTable('digitalTwin', { limit: 10 });
+if ('error' in result) throw new Error(result.error);
+console.log(result.totalCount, result.rows);
+```
+
+### 3. Call a Reducer
+
+A reducer changes data on the server. Try this in a test project where you have write access. Choose a model already in Core and a new twin ID. The example expects a model with the DTMI `dtmi:com:example:TemperatureSensor;1`.
+
+```typescript
+const twinData = {
+  twinId: 'sensor-001',
+  dtmi: 'dtmi:com:example:TemperatureSensor;1',
+};
+await connections.core.reducers.addTwin({ twinData });
+```
+
+Run the original read again to check the twin. To discover a reducer dynamically, use the same argument shape with `ReducerRegistry`. Choose **one** way to create a given twin.
+
+```typescript
+import { ReducerRegistry } from '@turbotwin/sdk';
+
+const registry = new ReducerRegistry();
+console.log(registry.search('add twin'));
+const write = await registry.call(connections, 'AddTwin', { twinData });
+if (!write.success) throw new Error(write.error);
+```
+
+### 4. Run a Temporal Query
+
+To read a stream's past value, set `stdbTelemetryModule` to your Telemetry database and choose a stream with data at that time. The HTTP helper needs database-owner access or a short-lived scoped token through `getScopedToken`. For a member's session, use the [module procedures](temporal-queries.md#who-can-query-history).
+
+```typescript
+import { queryTelemetryAsOf } from '@turbotwin/sdk';
+
+const snapshot = await queryTelemetryAsOf(config, {
+  streamName: 'sensor-001_temperature',
+  streamType: 'Double',
+  timeAgo: '1 hour ago',
+});
+if (snapshot.found) console.log(snapshot.data);
+else console.warn(snapshot.error);
+```
+
+### 5. Telemetry Workflow
+
+To record a first reading, use the twin from step 3. Its model must declare a top-level Double telemetry field named `temperature`. You need write access to Core and Telemetry. Choose an unused stream name.
+
+Before connecting, set `stdbTelemetryModule` to the project's Telemetry database and include both `'digital_twin'` and `'dtdl_telemetry'` in `stdbCoreTables`.
+
+```typescript
+const { core, telemetry } = connections;
+const twinId = 'sensor-001';
+const streamName = 'sensor-001_temperature';
+const twin = core.db.digitalTwin.twinId.find(twinId);
+if (!twin) throw new Error(`Missing twin: ${twinId}`);
+
+const field = [...core.db.dtdlTelemetry.iter()].find(
+  row => row.parentDtmi === twin.dtmi && row.name === 'temperature'
+);
+if (!field) throw new Error('Check the model and the dtdl_telemetry subscription');
+
+await telemetry.reducers.createNewStream({
+  streamType: { tag: 'Double' },
+  streamName,
+  description: 'Temperature readings for sensor-001',
+});
+
+await core.reducers.createTwinTelemetryLink({
+  twinId,
+  streamName,
+  telemetryName: field.name,
+  dtdlTelemetryId: field.id,
+  componentName: undefined,
+});
+
+await telemetry.reducers.sendTelemetryDoubleByStreamName({
+  streamName,
+  value: 23.5,
+  description: '',
+  eventTime: undefined, // Use the server timestamp.
+});
+```
+
+Check the linked stream in [Telemetry](../guides/telemetry.md) for a reading of **23.5**. Each call commits separately. If a later call fails, check which steps succeeded before retrying. A new stream won't have data from an hour ago.
+
+## Blocked Reducers
+
+`ReducerRegistry.call()` checks `DEFAULT_BLOCKED_REDUCERS` before dispatch. The default list includes operations that clear data or delete twins, models, relationships and streams. A blocked call returns `{ success: false, error: ... }`.
+
+To add a restriction, copy the defaults first. Supplying `blockedReducers` **replaces** the set, so an empty set removes every registry restriction.
+
+```typescript
+import { DEFAULT_BLOCKED_REDUCERS, ReducerRegistry } from '@turbotwin/sdk';
+
+const registry = new ReducerRegistry({
+  blockedReducers: new Set([...DEFAULT_BLOCKED_REDUCERS, 'AddTwin']),
+});
+```
+
+Direct calls through `connections.core.reducers` bypass the registry. The server still enforces permissions.
+
+## SdkConfig Reference
+
+### Required Fields
+
+| Field | Type | Value |
+|---|---|---|
+| `stdbUri` | `string` | Server URL such as `wss://your-instance.turbotwin.cloud` |
+| `stdbToken` | `string` | Your session or service token |
+| `stdbCoreModule` | `string` | Core database name (`{org}-{project}-core`) |
+
+### Module Fields That Can Be Empty
+
+The type always has these fields. Set one to `''` to skip that database.
+
+| Field | Type | Value |
+|---|---|---|
+| `stdbTelemetryModule` | `string` | `{org}-{project}-telemetry`, only when the project has Telemetry |
+| `stdbMultiplayerModule` | `string` | `{org}-mp`, for presence, chat and sessions |
+| `stdbMemoryModule` | `string` | `{org}-agents`, for agent memory only |
+
+A new project has only Core. A name for a database that does not exist makes `connect()` fail and retry. Only read connections for modules you've enabled.
+
+### Optional Fields
+
+| Field | Purpose |
+|---|---|
+| `stdbOrgModule`, `stdbAssetModule` | Organization and asset databases |
+| `stdbSimulatorModule`, `stdbConnectorModule` | Simulation and data ingestion |
+| `stdbLauncherModule`, `stdbBugReportModule` | Distribution and feedback |
+| `stdbCoreTables`, `stdbTelemetryTables` and [other table lists](connection-manager.md#choosing-the-subscribed-tables) | Select tables for a module. Use `[]` for a connection that only calls reducers. |
+| `getScopedToken` | Obtain scoped credentials for HTTP SQL and schema reads in a single-user process |
+
+## Database Naming Convention
+
+Use your actual database names. These patterns help you recognize which connections a project shares.
+
+| Scope | Pattern | Examples |
+|---|---|---|
+| Organization | `{org}-{type}` | `myorg-org`, `myorg-mp`, `myorg-agents`, `myorg-assets` |
+| Project | `{org}-{project}-{type}` | `myorg-myproject-core`, `myorg-myproject-telemetry`, `myorg-myproject-simulator`, `myorg-myproject-connector` |
+
+## Spacetime SDK Patterns
+
+- Pass one object to a reducer. The generated argument names use camel case, for example `addTwin({ twinData })`.
+- Use server names in subscription lists and SQL (`digital_twin`). Use the generated accessor in TypeScript (`db.digitalTwin`).
+- Keep a reference to each table listener. Pass that same function to `removeOnInsert`, `removeOnUpdate` or `removeOnDelete` when you finish. See [Subscribing to Changes](connection-manager.md#subscribing-to-changes).
+
+## Error Handling
+
+`await` each typed reducer call and catch rejections. Common causes include a duplicate twin ID, an unknown model and insufficient permissions. A dynamic registry call reports failure in its return value. For connection or subscription failures, inspect [module status](connection-manager.md#checking-status).
+
+## Next Steps
+
+- [Core Concepts](../concepts.md) explains how models, twins and streams fit together.
+- [Agent SDK](agent-sdk.md) shows how to give an agent access to project data.
 
 ### From source
 
-To read or change the SDK source, clone the [SDK repository](https://github.com/Arvikasoft/TurboTwin-SDK). The repository has no build at its root: each package builds in its own folder. Build the SpacetimeDB client first (it needs [pnpm](https://pnpm.io/)), then the SDK:
+If you want to change the SDK, clone the [SDK repository](https://github.com/Arvikasoft/TurboTwin-SDK). Check out a release tag that matches your other packages. Build each package in its own directory, starting with the Spacetime client.
 
 ```bash
 git clone https://github.com/Arvikasoft/TurboTwin-SDK.git turbotwin-sdk
@@ -32,294 +263,4 @@ cd ../sdk
 npm install && npm run build
 ```
 
-For the Agent SDK, run the same two npm commands in `../agent-sdk` after that.
-
-Inside the repository the packages use `file:` dependencies on each other. To use your clone from another project, add a `file:` dependency on it:
-
-```json
-{
-  "dependencies": {
-    "@turbotwin/sdk": "file:../turbotwin-sdk/typescript/sdk"
-  }
-}
-```
-
-## Quick Start
-
-### 1. Configure and Connect
-
-```typescript
-import { ConnectionManager, SdkConfig } from '@turbotwin/sdk';
-
-const config: SdkConfig = {
-  stdbUri: 'wss://your-instance.turbotwin.cloud',
-  stdbToken: 'your-auth-token',
-  stdbCoreModule: 'myorg-myproject-core',
-  stdbTelemetryModule: 'myorg-myproject-telemetry',
-  stdbMemoryModule: 'myorg-agents',
-  stdbMultiplayerModule: 'myorg-mp',
-};
-
-const manager = new ConnectionManager(config);
-const connections = await manager.connect();
-```
-
-### 2. Query Twins
-
-```typescript
-import { TableRegistry } from '@turbotwin/sdk';
-
-const tables = new TableRegistry(connections);
-
-// List all digital twins
-const result = tables.queryTable('digitalTwin');
-if ('rows' in result) {
-  console.log(`Found ${result.totalCount} twins`);
-  for (const twin of result.rows) {
-    console.log(twin);
-  }
-}
-```
-
-### 3. Call a Reducer
-
-Reducers are SpacetimeDB's write operations. The SDK uses the SpacetimeDB 2.x pattern where reducer parameters are passed as a single object:
-
-```typescript
-// Call a reducer directly via the typed connection
-connections.core.reducers.addTwin({
-  twinId: 'sensor-001',
-  dtmi: 'dtmi:com:example:TemperatureSensor;1',
-});
-```
-
-Or use the ReducerRegistry for dynamic invocation:
-
-```typescript
-import { ReducerRegistry } from '@turbotwin/sdk';
-
-const registry = new ReducerRegistry();
-
-// Search for reducers
-const results = registry.search('create twin');
-console.log(results);
-
-// Call dynamically
-await registry.call(connections, 'AddTwin', {
-  twinId: 'sensor-002',
-  dtmi: 'dtmi:com:example:TemperatureSensor;1',
-});
-```
-
-### 4. Run a Temporal Query
-
-The HTTP temporal helpers below need the database owner or a short-lived **scoped token** (set `getScopedToken` on your config, see [Temporal Queries](temporal-queries.md#who-can-query-history)); your own SSO token is refused. Member-facing applications usually read history through the curated module procedures instead.
-
-```typescript
-import { queryTelemetryAsOf } from '@turbotwin/sdk';
-
-const result = await queryTelemetryAsOf(config, {
-  streamName: 'temperature',
-  streamType: 'Double',
-  timeAgo: '1 hour ago',
-});
-
-if (result.found) {
-  console.log('Telemetry at that time:', result.data);
-}
-```
-
-### 5. Telemetry Workflow
-
-The typical telemetry workflow is: create a twin, create a telemetry stream, send data, then query it.
-
-```typescript
-// Step 1: Create a twin (shown above)
-connections.core.reducers.addTwin({
-  twinId: 'sensor-001',
-  dtmi: 'dtmi:com:example:TemperatureSensor;1',
-});
-
-// Step 2: Create a telemetry stream
-connections.telemetry.reducers.createNewStream({
-  streamType: 'Double',
-  streamName: 'sensor-001_temperature',
-  description: 'Temperature readings for sensor-001',
-});
-
-// Step 3: Link the stream to the twin (in the core module).
-// You need the DTDL telemetry id — look it up in the core `dtdl_telemetry`
-// table by matching the twin's DTMI + telemetry name (or componentName
-// for component-scoped telemetry).
-const twin = connections.core.db.digital_twin
-  .find(t => t.twinId === 'sensor-001')!;
-const dtdlTelemetry = [...connections.core.db.dtdl_telemetry.iter()]
-  .find(t => t.dtmi === twin.dtmi && t.name === 'temperature')!;
-
-connections.core.reducers.createTwinTelemetryLink({
-  twinId: 'sensor-001',
-  streamName: 'sensor-001_temperature',
-  telemetryName: 'temperature',
-  dtdlTelemetryId: dtdlTelemetry.id,       // bigint
-  componentName: undefined,                 // set for component-scoped telemetry
-});
-
-// Step 4: Send telemetry data
-connections.telemetry.reducers.sendTelemetryDoubleByStreamName({
-  streamName: 'sensor-001_temperature',
-  value: 23.5,
-  description: '',
-  eventTime: undefined, // uses server timestamp
-});
-
-// Step 5: Query historical data with temporal queries
-import { queryTelemetryAsOf } from '@turbotwin/sdk';
-
-const result = await queryTelemetryAsOf(config, {
-  streamName: 'sensor-001_temperature',
-  streamType: 'Double',
-  timeAgo: '30 minutes ago',
-});
-```
-
-See [Temporal Queries](temporal-queries.md) for the full time-travel query API.
-
-## Blocked Reducers
-
-The `ReducerRegistry` blocks certain destructive reducers by default for safety. When you call a blocked reducer via `registry.call()`, it returns `{ success: false, error: "Reducer \"X\" is blocked for safety. Destructive operations are not allowed." }` without executing it.
-
-**Default blocked reducers** are listed in `DEFAULT_BLOCKED_REDUCERS`
-(`packages/turbotwin-sdk/src/reducer-registry.ts`) — that constant is the
-source of truth; the sample below is illustrative and not exhaustive:
-
-- **Core module:** `ClearAllData`, `ClearAllTwinData`, `DeleteModel`, `DeleteModelCascade`, `DeleteModelVersion`, `DeleteTwin`, `DeleteTwinProperty`, `DeleteRelationship`, `DeleteRelationshipByTwins`, `DeleteAllRelationshipsForTwin`, `DeleteSystemConfig`, `DeleteTurbotwinMetadata`, `DeleteTwinTelemetryLink`
-- **Telemetry module:** `DeleteStreamByStreamName`
-- **Multiplayer module:** `DeleteAnnotation`
-
-To override the blocked list, pass a custom set when constructing the registry:
-
-```typescript
-// Allow all reducers (no safety blocks)
-const registry = new ReducerRegistry({ blockedReducers: new Set() });
-
-// Block only specific reducers
-const registry = new ReducerRegistry({
-  blockedReducers: new Set(['ClearAllData', 'ClearAllTwinData']),
-});
-```
-
-Note: This safety mechanism only applies to dynamic invocation via `ReducerRegistry.call()`. Direct reducer calls through the typed connection (e.g., `connections.core.reducers.deleteTwin(...)`) are not blocked.
-
-## SdkConfig Reference
-
-The `SdkConfig` interface is the single configuration object for the SDK. All values are explicit -- the SDK does not read environment variables.
-
-### Required Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `stdbUri` | `string` | SpacetimeDB server URI (e.g., `wss://your-instance.turbotwin.cloud`) |
-| `stdbCoreModule` | `string` | Database name for the core module (e.g., `myorg-myproject-core`) |
-| `stdbTelemetryModule` | `string` | Database name for the telemetry module |
-| `stdbMemoryModule` | `string` | Database name for the agent memory module |
-| `stdbMultiplayerModule` | `string` | Database name for the multiplayer module |
-| `stdbToken` | `string` | Authentication token (JWT) |
-
-### Optional Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `stdbOrgModule` | `string?` | Database name for the org module |
-| `stdbSimulatorModule` | `string?` | Database name for the simulator module |
-| `stdbConnectorModule` | `string?` | Database name for the connector module |
-| `stdbLauncherModule` | `string?` | Database name for the launcher module |
-| `stdbAssetModule` | `string?` | Database name for the asset module |
-
-Optional modules are connected only if a module name is provided. The SDK dynamically loads their generated bindings at runtime.
-
-## Database Naming Convention
-
-TurboTwin databases follow a hierarchical naming pattern:
-
-| Level | Pattern | Types | Example |
-|-------|---------|-------|---------|
-| Org-level (one per org, shared by all its projects) | `{org}-{type}` | `org`, `mp`, `agents`, `assets` | `myorg-org`, `myorg-mp`, `myorg-agents` |
-| Project-level | `{org}-{project}-{type}` | `core`, `telemetry`, `simulator`, `connector` | `myorg-myproject-core`, `myorg-myproject-telemetry` |
-
-For example, a deployment might use `acme-inc-plant-demo-core` for the project "plant-demo" in the org "acme-inc".
-
-## SpacetimeDB SDK Patterns
-
-The TurboTwin SDK is built on SpacetimeDB 2.x. Key patterns to be aware of:
-
-**Reducer calls use object parameters:**
-
-```typescript
-// Correct (2.x)
-connections.core.reducers.addTwin({ twinId, dtmi });
-
-// Wrong (positional args are not accepted)
-connections.core.reducers.addTwin(twinId, dtmi);
-```
-
-**Table names are snake_case in the TypeScript SDK:**
-
-```typescript
-// Access tables via the db accessor
-const twins = Array.from(connections.core.db.digital_twin.iter());
-const readings = Array.from(connections.telemetry.db.primitive_telemetry_double.iter());
-```
-
-**Subscribing to changes:**
-
-In SpacetimeDB 2.x, `onInsert` / `onUpdate` / `onDelete` return `void`.
-Keep a reference to your handler so you can pass it back to
-`removeOn*` for cleanup:
-
-```typescript
-// Listen for new twins
-const handleInsert = (ctx, twin) => {
-  console.log('New twin:', twin.twinId);
-};
-connections.core.db.digital_twin.onInsert(handleInsert);
-
-// Cleanup — must pass the same reference back
-connections.core.db.digital_twin.removeOnInsert(handleInsert);
-```
-
-## Error Handling
-
-Reducer calls can fail if the server rejects the operation (e.g., duplicate
-twin ID, invalid DTMI, insufficient permissions). In SpacetimeDB 2.x each
-reducer exposes its own event stream — subscribe to it and inspect
-`ctx.event.status` to distinguish success from a rejection:
-
-```typescript
-connections.core.reducers.onAddTwin((ctx, twinId, dtmi) => {
-  if (ctx.event.status.tag === 'Failed') {
-    console.error('addTwin failed:', ctx.event.status.value);
-  }
-});
-```
-
-There is no single `onReducerError` sink. Each reducer you care about
-gets its own `onXxx` subscription with the same `(ctx, ...args) => ...`
-shape.
-
-For table queries via the `TableRegistry`, check the result shape:
-
-```typescript
-const result = tables.queryTable('digitalTwin');
-if ('error' in result) {
-  console.error('Query failed:', result.error);
-} else {
-  console.log(`Found ${result.totalCount} rows`);
-}
-```
-
-## Next Steps
-
-- [Core Concepts](../concepts.md) -- key terms and definitions
-- [ConnectionManager](connection-manager.md) -- deep dive into connection management and reconnection
-- [Temporal Queries](temporal-queries.md) -- time-travel SQL for historical data
-- [Agent SDK](agent-sdk.md) -- building AI agents with LangGraph tools
+For the Agent SDK, run the same npm commands in `../agent-sdk`. To test the local build in another project, set its `@turbotwin/sdk` dependency to `file:../turbotwin-sdk/typescript/sdk`, adjusting the relative path as needed.

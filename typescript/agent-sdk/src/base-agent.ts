@@ -1801,7 +1801,7 @@ ${questionText}`;
   /**
    * Call a reducer, awaiting its result and handling errors.
    *
-   * SpacetimeDB reducer calls return Promises that reject on server errors
+   * Spacetime reducer calls return Promises that reject on server errors
    * (e.g. SenderError for closed sessions). Bare `reducers.foo(...)` without
    * `await` silently swallows these rejections. All reducer calls in agents
    * should go through this method.

@@ -156,7 +156,7 @@ namespace CIAssetPaksTest
 	{
 		if (TurboTwinConfig::GetProjectName().IsEmpty())
 		{
-			Test.AddWarning(TEXT("SKIPPED: no -TurboTwinProject= on the command line, so no live sign-in (the nightly passes one once the platform mints the CI user's tokens, #2272)."));
+			Test.AddWarning(TEXT("SKIPPED: no -TurboTwinProject= on the command line, so no live sign-in (the nightly passes one once the platform mints the CI user's tokens)."));
 			return true;
 		}
 		ADD_LATENT_AUTOMATION_COMMAND(FLiveMount(Test, Case));

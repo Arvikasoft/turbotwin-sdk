@@ -4,13 +4,13 @@
   "title": "TurboTwin",
   "description": "Read and change the digital twins, telemetry and models of your TurboTwin platform account.",
   "websiteUrl": "https://www.turbotwin.cloud",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@turbotwin/mcp-server",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "transport": {
         "type": "stdio"
       }

@@ -1,5 +1,5 @@
 //! Single home for JWT claim extraction and issuer classification (the
-//! email-whitelist matcher went with #1277: no module matches on an address).
+//! email-whitelist matcher is gone: no module matches on an address).
 //!
 //! Before this crate, `get_jwt_claims` + the typed claim getters were
 //! implemented verbatim in three modules (shared-org-auth, launcher,

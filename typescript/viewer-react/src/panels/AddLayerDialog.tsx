@@ -33,7 +33,7 @@ import {
 import PublicIcon from '@mui/icons-material/Public';
 import BusinessIcon from '@mui/icons-material/Business';
 import { useViewerHost } from '../host';
-import type { BackgroundLayerKind } from '@turbotwin/sdk/src/generated/core/types';
+import type { BackgroundLayerKind } from '@turbotwin/sdk/generated/core';
 import {
   KIND_LABELS,
   catalogRefFor,

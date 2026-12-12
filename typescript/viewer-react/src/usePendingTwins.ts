@@ -8,7 +8,7 @@
  * and how to report results (`notify`); spread `panelProps` onto the panel.
  */
 import { useCallback, useRef, useState } from 'react';
-import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/src/generated/core';
+import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/generated/core';
 import type { PendingTwin } from './panels/PendingTwinsPanel';
 
 export type PendingTwinAt = { lat: number; lon: number; elev: number };

@@ -3,7 +3,7 @@
  *
  * Generic over any twin carrying DTDL `plannedStart` / `plannedEnd` dateTime
  * properties (mine plan sections and levels are the first users). Pure — no
- * React, no SpacetimeDB — so `timelineHidden.test.mjs` can pin the rule that
+ * React, no Spacetime — so `timelineHidden.test.mjs` can pin the rule that
  * decides what the viewer hides.
  */
 

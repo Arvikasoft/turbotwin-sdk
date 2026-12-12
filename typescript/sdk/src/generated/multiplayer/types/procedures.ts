@@ -11,10 +11,12 @@ import * as AddManagedSessionParticipantWithRoleProcedure from "../add_managed_s
 import * as ChatHistoryProcedure from "../chat_history_procedure";
 import * as CloseManagedSessionProcedure from "../close_managed_session_procedure";
 import * as CreateManagedSessionProcedure from "../create_managed_session_procedure";
+import * as FindOrCreateManagedSessionProcedure from "../find_or_create_managed_session_procedure";
 import * as GetTtsDownloadUrlProcedure from "../get_tts_download_url_procedure";
 import * as GetTtsUploadUrlProcedure from "../get_tts_upload_url_procedure";
 import * as GetVoiceDownloadUrlProcedure from "../get_voice_download_url_procedure";
 import * as GetVoiceUploadUrlProcedure from "../get_voice_upload_url_procedure";
+import * as ListMyManagedSessionsProcedure from "../list_my_managed_sessions_procedure";
 import * as RemoveManagedSessionParticipantProcedure from "../remove_managed_session_participant_procedure";
 import * as ReplaceManagedSessionParticipantProcedure from "../replace_managed_session_participant_procedure";
 import * as SetScopeAgentProcedure from "../set_scope_agent_procedure";
@@ -29,6 +31,8 @@ export type CloseManagedSessionArgs = __Infer<typeof CloseManagedSessionProcedur
 export type CloseManagedSessionResult = __Infer<typeof CloseManagedSessionProcedure.returnType>;
 export type CreateManagedSessionArgs = __Infer<typeof CreateManagedSessionProcedure.params>;
 export type CreateManagedSessionResult = __Infer<typeof CreateManagedSessionProcedure.returnType>;
+export type FindOrCreateManagedSessionArgs = __Infer<typeof FindOrCreateManagedSessionProcedure.params>;
+export type FindOrCreateManagedSessionResult = __Infer<typeof FindOrCreateManagedSessionProcedure.returnType>;
 export type GetTtsDownloadUrlArgs = __Infer<typeof GetTtsDownloadUrlProcedure.params>;
 export type GetTtsDownloadUrlResult = __Infer<typeof GetTtsDownloadUrlProcedure.returnType>;
 export type GetTtsUploadUrlArgs = __Infer<typeof GetTtsUploadUrlProcedure.params>;
@@ -37,6 +41,8 @@ export type GetVoiceDownloadUrlArgs = __Infer<typeof GetVoiceDownloadUrlProcedur
 export type GetVoiceDownloadUrlResult = __Infer<typeof GetVoiceDownloadUrlProcedure.returnType>;
 export type GetVoiceUploadUrlArgs = __Infer<typeof GetVoiceUploadUrlProcedure.params>;
 export type GetVoiceUploadUrlResult = __Infer<typeof GetVoiceUploadUrlProcedure.returnType>;
+export type ListMyManagedSessionsArgs = __Infer<typeof ListMyManagedSessionsProcedure.params>;
+export type ListMyManagedSessionsResult = __Infer<typeof ListMyManagedSessionsProcedure.returnType>;
 export type RemoveManagedSessionParticipantArgs = __Infer<typeof RemoveManagedSessionParticipantProcedure.params>;
 export type RemoveManagedSessionParticipantResult = __Infer<typeof RemoveManagedSessionParticipantProcedure.returnType>;
 export type ReplaceManagedSessionParticipantArgs = __Infer<typeof ReplaceManagedSessionParticipantProcedure.params>;

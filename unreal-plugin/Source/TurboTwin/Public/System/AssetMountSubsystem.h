@@ -146,7 +146,7 @@ public:
  *
  * Twin actors with @c format="pak" / @c source=AssetModule call
  * RequestMount(asset_id) on resolve. The subsystem resolves the pak rendition
- * client-side from its own asset-module STDB subscription —
+ * client-side from its own asset-module Spacetime subscription —
  * @c (asset_id, "pak") -> AssetRendition -> current AssetVersion -> primary
  * AssetFile — reads @c AssetFile.download_url (or, on deployments where it is
  * intentionally unset, mints a fresh read presign on demand via
@@ -217,7 +217,7 @@ public:
 	 * mounted, @p Callback fires synchronously on the calling thread with
 	 * bSuccess=true.
 	 *
-	 * On failure (any step from STDB lookup through final mount), @p Callback
+	 * On failure (any step from Spacetime lookup through final mount), @p Callback
 	 * fires with bSuccess=false and a populated Error string. The subsystem
 	 * does not retry — callers can re-issue RequestMount to retry.
 	 *
@@ -699,7 +699,7 @@ private:
 		TSharedPtr<class IHttpRequest, ESPMode::ThreadSafe> HttpRequest;
 	};
 
-	/** Outcome of resolving a pak's download info from the STDB subscription. */
+	/** Outcome of resolving a pak's download info from the Spacetime subscription. */
 	enum class EPakResolve : uint8
 	{
 		/** Found a pak rendition + primary file; download info is populated. */
@@ -919,7 +919,7 @@ private:
 	 * @brief Mount the pak after the launcher download completes.
 	 *
 	 * Calls FTurboTwinPakLoader::MountSinglePak with the cache path + mount
-	 * JSON read from STDB, then resolves the queued waiters. Failure cases:
+	 * JSON read from Spacetime, then resolves the queued waiters. Failure cases:
 	 * MountSinglePak returns false (e.g. corrupted pak, mount-point clash).
 	 * Any other rendition goes to VerifyRenditionFile instead.
 	 */

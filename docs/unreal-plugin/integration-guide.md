@@ -1,6 +1,8 @@
 # TurboTwin Unreal Engine Integration Guide
 
-This guide walks you through integrating the TurboTwin plugin into your Unreal Engine project, from initial setup through connecting to SpacetimeDB and spawning digital twins in a geospatial scene.
+Build the plugin from source to use Cesium, load LiDAR point clouds or customize an Unreal client. If you already have the [Fab build](limits.md), go straight to [connecting the editor](#connect-the-editor-to-your-instance).
+
+To check your setup, start with the plugin’s [built-in levels](levels.md). Once the twins appear, you can [add a model, customize a level or package the app](#after-the-first-run).
 
 ## Prerequisites
 
@@ -8,42 +10,38 @@ This guide walks you through integrating the TurboTwin plugin into your Unreal E
 |-------------|---------|
 | Unreal Engine | 5.8. The plugin is built and tested on this version only |
 | A C++ project and compiler | The plugin ships as source and is compiled with your project. Install Visual Studio with the C++ workload that [Epic lists for your engine version](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine). A Blueprint-only project becomes a C++ project when you add a C++ class in the editor (**Tools > New C++ Class**) |
-| SpacetimeDB SDK | The `SpacetimeDbSdk` Unreal plugin (included in the SDK repository) |
+| Spacetime SDK | The `SpacetimeDbSdk` Unreal plugin (included in the SDK repository) |
 | Cesium for Unreal | Optional. Needed only for the Cesium globe and terrain, and for streaming `3dtiles` renditions of your assets (install from the [Cesium website](https://cesium.com/platform/cesium-for-unreal/)). Without it, `3dtiles` renditions are skipped and the next loadable format is used |
 | LiDAR Point Cloud | Optional. The engine's built-in `LidarPointCloud` plugin, needed only for `laz` and `las` point cloud renditions. Without it, those renditions are skipped and the next loadable format is used |
 | Platform | Windows (Win64) |
-| Git with [Git LFS](https://git-lfs.com/) | The plugin's binary assets are stored in Git LFS. Without it, a clone holds small pointer files in place of the assets |
+| Git with [Git LFS](https://git-lfs.com/) | A clone without Git LFS contains pointer files in place of binary assets |
 
-The TurboTwin plugin also enables and depends on several built-in Unreal plugins: GeoReferencing, EnhancedInput, ScriptableToolsFramework, GeometryScripting, and optionally USDImporter and MeshModelingToolsetExp.
+The plugin uses several built-in Unreal plugins, including GeoReferencing, EnhancedInput, ScriptableToolsFramework and GeometryScripting. See [what the plugin enables](project-additions.md) for the full list.
 
-The plugin builds and runs without Cesium for Unreal and without LiDAR Point Cloud. Support for each is compiled in only when your `.uproject` file enables that plugin, see [Optional plugins](#optional-plugins). [Asset Formats](asset-formats.md) lists which formats need which plugin.
+To compile support for Cesium or LiDAR, enable the corresponding plugin in your `.uproject` file. See [Optional plugins](#optional-plugins) and [Asset Formats](asset-formats.md).
 
 ## Plugin Installation
 
-To install the plugin from Fab, follow [Install the Plugin from Fab](install.md); its limits are in [Limits of the Fab Build](limits.md). The rest of this section adds the plugin from source.
-
-There are three ways to add TurboTwin to your project. The git submodule (Method 1) is recommended, because an update is one git command and your repository records which SDK commit it uses.
+For the prebuilt version, follow [Install the Plugin from Fab](install.md) and check the [limits of the Fab build](limits.md). For a source build, choose one of the three methods below.
 
 ### Method 1: Git Submodule (Recommended)
 
-This method adds the SDK repository as a git submodule and uses Unreal's `AdditionalPluginDirectories` for plugin discovery. Run the commands in the root of your project repository.
+Use a submodule to record exactly which SDK commit your project builds against. Run these commands from the root of your project repository.
 
-**1. Add the SDK submodule:**
+**1. Enable Git LFS and add the SDK submodule.**
 
 ```bash
 git lfs install
 git submodule add https://github.com/Arvikasoft/TurboTwin-SDK.git SDK/TurboTwin-SDK
 ```
 
-The plugin's binary assets are in Git LFS, so `git lfs install` comes first.
-
-**2. Keep only the two Unreal plugin folders in the submodule:**
+**2. Limit the checkout to the two Unreal plugin folders.**
 
 ```bash
 git -C SDK/TurboTwin-SDK sparse-checkout set --cone unreal-plugin unreal-spacetimedb-sdk
 ```
 
-The rest of the SDK is not Unreal code, and Unreal must not scan it for plugins.
+This keeps Unreal from scanning unrelated SDK files for plugins.
 
 **3. Tell Unreal where the plugins are.** Add `AdditionalPluginDirectories` to your `.uproject` file. The path is relative to the folder of the `.uproject` file:
 
@@ -64,7 +62,7 @@ YourProject/
 ├── SDK/
 │   └── TurboTwin-SDK/          # Git submodule (sparse checkout)
 │       ├── unreal-plugin/       # TurboTwin plugin
-│       └── unreal-spacetimedb-sdk/  # SpacetimeDB SDK plugin
+│       └── unreal-spacetimedb-sdk/  # Spacetime SDK plugin
 └── UnrealProject/
     ├── YourProject.uproject     # With AdditionalPluginDirectories
     ├── Source/
@@ -78,7 +76,7 @@ git submodule update --init SDK/TurboTwin-SDK
 git -C SDK/TurboTwin-SDK sparse-checkout set --cone unreal-plugin unreal-spacetimedb-sdk
 ```
 
-**Updating plugins:** move the submodule to a release tag, then commit the new pin. The Unreal plugin is released with the SDK: each `v<version>` tag of the SDK repository holds the plugin of that release, and the changelog in that repository lists what changed. The `main` branch moves between releases, so pin a tag, not `main`.
+**Choose a release.** Each SDK release tag includes the corresponding Unreal plugin. Replace `v0.12.0` below with your chosen tag, then commit the pin. Use the same steps to upgrade.
 
 ```bash
 git -C SDK/TurboTwin-SDK fetch --tags
@@ -87,13 +85,13 @@ git add SDK/TurboTwin-SDK
 git commit -m "Update the TurboTwin SDK"
 ```
 
-**When you must update:** a pinned plugin keeps working while your instance gets new features. It stops reading a table when an update of your instance changes the shape of that table: the log then shows a deserialization (BSATN) error for the table. Move to the newest release tag and rebuild.
+After pulling a changed pin, run `git submodule update SDK/TurboTwin-SDK` and rebuild. Git remembers the sparse checkout. To update submodules automatically on pull, set `git config submodule.recurse true`.
 
-Everyone else: after a `git pull` that brings a new pin, run `git submodule update SDK/TurboTwin-SDK`. The sparse checkout is kept. Or run `git config submodule.recurse true` once, and `git pull` does this for you.
+**If the log shows a BSATN deserialization error for a table**, the instance may be using a newer schema. Check the release notes, update the plugin to a compatible tag and rebuild.
 
 ### Method 2: Clone Without a Submodule
 
-For a project that is not a git repository. You get the same layout and the same one-command update as Method 1, without a submodule. Run the commands in the folder of your `.uproject` file.
+Run these commands in the directory containing your `.uproject` file. Replace `v0.12.0` with the release you want.
 
 ```bash
 git lfs install
@@ -101,7 +99,7 @@ git clone --filter=blob:none --sparse --branch v0.12.0 https://github.com/Arvika
 git -C SDK/TurboTwin-SDK sparse-checkout set --cone unreal-plugin unreal-spacetimedb-sdk
 ```
 
-Replace `v0.12.0` with the release you want. Then add `AdditionalPluginDirectories` to your `.uproject` file, as in step 3 of Method 1, with the value `"SDK/TurboTwin-SDK"`.
+Add `AdditionalPluginDirectories` to your `.uproject` file, as in step 3 of Method 1, with the value `"SDK/TurboTwin-SDK"`.
 
 To update, move the clone to a newer release tag and rebuild:
 
@@ -112,11 +110,7 @@ git -C SDK/TurboTwin-SDK checkout v0.12.0   # the release you move to
 
 ### Method 3: Manual Copy
 
-For projects that prefer static plugin copies.
-
-**1. Clone the [SDK repository](https://github.com/Arvikasoft/TurboTwin-SDK).**
-
-**2. Copy the plugin folders into your project's `Plugins/` directory:**
+Clone the [SDK repository](https://github.com/Arvikasoft/TurboTwin-SDK) with Git LFS enabled. Copy both folders from the same release into your project.
 
 - Copy `unreal-plugin/` to `Plugins/TurboTwin/`
 - Copy `unreal-spacetimedb-sdk/` to `Plugins/SpacetimeDbSdk/`
@@ -136,11 +130,11 @@ YourProject/
 └── YourProject.uproject
 ```
 
-> **Note:** With manual copies, you must re-copy the plugin folders each time you want to update to a newer version of TurboTwin.
+To upgrade, replace both folders from the new release.
 
 ### Post-Installation (All Methods)
 
-1. Add the TurboTwin plugins to your `.uproject` file's `Plugins` array (if not already present):
+Add both entries to the existing `Plugins` array in your `.uproject`. Preserve other enabled plugins.
 
 ```json
 {
@@ -167,13 +161,17 @@ Add these entries to the same `Plugins` array only for the features you want. Le
 | `LidarPointCloud` | `laz` and `las` point cloud renditions | Nothing, it ships with the engine |
 
 ```json
-{ "Name": "CesiumForUnreal", "Enabled": true },
-{ "Name": "LidarPointCloud", "Enabled": true }
+[
+    { "Name": "CesiumForUnreal", "Enabled": true },
+    { "Name": "LidarPointCloud", "Enabled": true }
+]
 ```
 
-Rebuild after you add or remove one of these entries, because the support is decided at compile time. A twin whose asset has only a rendition that needs a plugin you left out shows only its marker, with no model, and the log names the format that could not load.
+Rebuild after enabling or disabling either plugin. If a twin’s only rendition requires a missing plugin, the log names the unsupported format. See [asset formats](asset-formats.md) for alternatives.
 
-2. If your game module depends on TurboTwin classes directly, add the relevant modules to your `Build.cs`:
+#### Build the project
+
+If your game module uses TurboTwin classes directly, add the modules it needs to `Build.cs`.
 
 ```csharp
 PublicDependencyModuleNames.AddRange(new string[]
@@ -186,30 +184,35 @@ PublicDependencyModuleNames.AddRange(new string[]
 });
 ```
 
-3. Regenerate project files and build.
+Regenerate project files and build in Visual Studio.
 
 ## Plugin Settings
 
-The plugin registers two panels under **Project Settings > Plugins**:
+Start with these two panels under **Project Settings > Plugins**. The [full list](limits.md#settings-the-plugin-adds) includes editor and widget settings.
 
 | Panel | Class | What goes there |
 |-------|-------|-----------------|
 | **TurboTwin** | `UTurboTwinSettings` | App-wide behaviour: twin actor defaults, visual models, camera, materials, icon clustering. The same for every project the build opens. |
 | **TurboTwin Project** | `UTurboTwinProjectSettings` | The project the editor connects to: `InstanceURL`, `DefaultServerURL`, `DefaultOrganizationName`, `DefaultProjectName`, `WorkOSOrganizationId`, `WorkOSClientId`, plus the per-project class fallbacks (`ModelClassFallbacks`, `TwinClassFallbacks`) and `TwinVisualRegions`. |
 
-Launch arguments override the connection values, so a packaged build needs no per-project ini. A launch from the webclient passes `-TurboTwinOrg=`, `-TurboTwinServerURL=` and `-TurboTwinWorkOSOrgId=`. An app's channel launch arguments can add `-TurboTwinProject=`, `-TurboTwinInstanceURL=`, `-TurboTwinWorkOSClientId=` and the other overrides. The plugin connects only to an `https`/`wss` server under `turbotwin.cloud`, or to `localhost`; it refuses and logs any other server URL. It also refuses a cleartext `localhost` URL when an HTTP proxy is set, and every URL when engine config weakens the websocket's TLS certificate check. In the editor, keep one ini per target under `Config/TurboTwinProfiles/` (a `[/Script/TurboTwin.TurboTwinProjectSettings]` section, written by the Auth panel's Export button) and switch with its Apply button.
+Launch arguments take precedence over saved settings. The web console supplies `-TurboTwinOrg=`, `-TurboTwinServerURL=` and `-TurboTwinWorkOSOrgId=`. A channel can also supply `-TurboTwinProject=`, `-TurboTwinInstanceURL=` and `-TurboTwinWorkOSClientId=`.
+
+Use HTTPS or WSS for servers under `turbotwin.cloud`. The plugin also accepts `localhost`, but rejects cleartext local connections through an HTTP proxy. It refuses all connections if the engine configuration relaxes WebSocket certificate checks.
 
 ### Connect the editor to your instance
 
-The plugin knows two addresses. **Your instance URL** is the address of your TurboTwin web console, the page you sign in to (`InstanceURL`). The **server URL** is the server your twins come from (`DefaultServerURL`). They are different hosts, and one server can serve more than one instance, so the plugin cannot work out one from the other. A connection profile exported from the web console sets everything the plugin needs.
+The **instance URL** opens your web console. The **server URL** connects to your data. A server can host multiple instances, so copy both addresses from the same connection profile.
 
-You do not type the connection values by hand. In the webclient, open **Project Config > Unreal Client** and press **Download** in the **Connection profile** row, under Unreal Editor development. Put the downloaded ini in `Config/TurboTwinProfiles/` of your Unreal project, press **Apply** for it in the Auth panel of the TurboTwin Editor tab, and sign in. The page shows the whole file as plain text. Some browsers block the download of an `.ini` file they cannot check: in that case press **Copy** and paste the text into a new `.ini` file in that folder. The profile carries the server URL, your instance URL, the organization, the project and the sign-in settings of your instance. Sign-in runs on TurboTwin's own identity provider, so you never create a WorkOS application yourself.
+1. Open **Project Config > Unreal Client** in the web console.
+2. Select **Download** in the **Connection profile** row. If your browser blocks `.ini` files, select **Copy** and paste the text into a new `.ini` file.
+3. Save the file in `Config/TurboTwinProfiles/` in your Unreal project.
+4. In the **Auth** panel of the TurboTwin Editor tab, choose **Apply** beside the profile and sign in. Use a separate profile for each instance. **Export** saves the current settings.
 
-If you write the `[/Script/TurboTwin.TurboTwinProjectSettings]` section yourself, in a profile or in `Config/DefaultGame.ini`, copy all the values the page shows and do not stop at the server, organization and project. `WorkOSOrganizationId` is the one that signs you in to the right organization. Without it the sign-in names no organization, so a user who is a member of more than one can get a token for another organization, and the connection to your project can then be refused. `WorkOSClientId` can be left out when you set `InstanceURL`, as described below.
+For manual setup, copy the complete `[/Script/TurboTwin.TurboTwinProjectSettings]` section into a profile or `Config/DefaultGame.ini`. Include `WorkOSOrganizationId` so members of multiple organizations sign in to the intended one. TurboTwin supplies the sign-in application.
 
 ### Sign-in and your instance URL
 
-The plugin has no built-in sign-in client: each instance has its own. At the first sign-in of a session the plugin reads it from `https://<your instance URL>/config.json`, and keeps it until the instance URL or the server URL changes. Set the instance URL under **Project Settings > Plugins > TurboTwin Project > Instance URL**, or in the ini in double quotes:
+At first sign-in, the plugin reads `/config.json` from your instance. It reuses the sign-in settings until you change the instance or server URL. Set the instance in **Project Settings > Plugins > TurboTwin Project > Instance URL** or use quoted values in the profile. This excerpt shows only the two addresses.
 
 ```ini
 [/Script/TurboTwin.TurboTwinProjectSettings]
@@ -217,9 +220,9 @@ InstanceURL="https://your-instance.turbotwin.cloud"
 DefaultServerURL="https://your-server.turbotwin.cloud"
 ```
 
-You can paste the address with or without `https://`, and with a page path: the plugin keeps only the host. It reads the file only over `https` and only from a host under `turbotwin.cloud`, and refuses an `http://` address or any other host. The file names the server of the instance; when that is not your server URL, the sign-in stops and the message names both addresses, so you can correct the one that is wrong.
+Always quote URLs in `.ini` files. Unreal treats an unquoted `//` as the start of a comment and truncates the value to `https:`.
 
-When the sign-in cannot start, the plugin says why and opens no browser:
+You can paste a host or a full console page URL. The plugin keeps the host, fetches the configuration over HTTPS and checks that the server matches your settings. If sign-in stops before opening the browser, use the message to identify the missing or incorrect value.
 
 | Message starts with | What to do |
 |---|---|
@@ -228,36 +231,27 @@ When the sign-in cannot start, the plugin says why and opens no browser:
 | `Could not reach your instance at ...` | Check the network connection and the instance URL. |
 | `Could not get the sign-in settings of your instance (...)` | The address is not a TurboTwin web console, or its server is not your server URL: the rest of the message says which. |
 
-The `WorkOSClientId` setting and the `-TurboTwinWorkOSClientId=` launch argument still win over the instance URL, and with either one the plugin reads no file. Use them to sign in without that request, for example on a machine that cannot reach the web console. An app started from the launcher gets the launch argument.
+A configured `WorkOSClientId` or `-TurboTwinWorkOSClientId=` skips the configuration request. The launcher passes the client ID when starting an app.
 
-Put the server URL in double quotes, as the downloaded profile does: `DefaultServerURL="https://your-instance.turbotwin.cloud"`. Unreal reads `//` in a value without quotes as the start of a comment, so the URL is cut to `https:` and the plugin refuses it.
-
-Until a profile is applied, the server, organization and project fields under **Project Settings > Plugins > TurboTwin Project** are empty. The plugin has no built-in instance to connect to: **Play** then shows `Cannot sign in:` with the settings that are not set, and does not open the browser.
-
-Scene yaw, auto teleport and the terrain clamps are project data and have no ini field: set the scene yaw in the webclient under Project Config > Unreal Client, and the terrain clamps under Project Config > Project Location, in the Twin heights group (the web 3D viewer uses them too). Auto teleport has no control: every project teleports the player to its origin. All of them reach the Unreal client as the `Effective*` properties on `UTurboTwinSettings`.
+Set **Scene yaw offset** under **Project Config > Unreal Client** and **Twin heights** under **Project Config > Project Location** in the web console. The client reads these through the `Effective*` properties on `UTurboTwinSettings`. Each project moves the player to its origin automatically.
 
 ## First run
 
-No code is needed to see your twins in the editor: set the game mode, connect the project and press **Play**. The steps are in [First run](install.md#first-run) on the install page.
+[Open Startup, press Play and select a project](install.md#first-run). The built-in game mode handles the session.
 
 ## After the first run
 
-Your twins are on screen. These are the usual next steps, in the order most projects take them.
-
 ### 1. Move around
 
-`TurboTwinGameMode` already uses the plugin's camera, so there is nothing to set up. Hold the right mouse button and move the mouse to look around, fly with `W` `A` `S` `D`, go up and down with `E` and `Q`, and change speed with the mouse wheel. `Escape` opens the menu, and its Controls page lists the keys of each camera mode. `H` hides and shows the HUD.
+Hold the right mouse button and drag to look around. Use WASD to fly, E and Q to rise and descend, and **Shift + mouse wheel** to change speed. Press H to toggle the HUD. Open **Controls** from the gear menu to check the current mode.
 
-See [Camera System](camera-system.md) for the camera modes and for flying the camera to a twin from your own code, and the [Keybindings Reference](keybindings.md) for every key.
+See [camera controls](keybindings.md) and [programmatic flights](camera-system.md#flying-to-locations).
 
 ### 2. Give the twins a model
 
-A twin with no model shows a default mesh. So does a twin whose asset has only formats your project cannot load, and the log names the format it skipped.
-
-1. In the web client, open the project's **Assets** page and add the file with **New Asset**.
-2. Pick the asset in the **Visual Asset** section when you create a model or a twin. An asset on a model is the default for every twin of that model. An asset on one twin wins over the model's.
-
-A `glb` or `gltf` file loads with nothing more in your project. A heavy model belongs in a `pak`. [Asset Formats](asset-formats.md) lists every format, what your project must enable for it and its limits. [Visual Assets](../dtdl/turbotwin-extension.md#visual-assets) describes how an asset is bound to a twin or a model, and which assets a project can use.
+1. In the web console, open **Assets > New Asset** and add a file. Start with `glb` or `gltf`. A cooked `pak` is a good choice for heavy models.
+2. In **Visual Asset**, select the asset on the model to apply it to all its twins, or on one twin to override that default.
+3. Check the result in Unreal. If the expected model is missing, look for a skipped format in the log. Check [format support](asset-formats.md) and [asset scope](../dtdl/turbotwin-extension.md#visual-assets).
 
 ### 3. Use your own actor for a twin
 
@@ -267,31 +261,26 @@ To change the class for every twin that has no `ueClass`, set the two defaults u
 
 ### 4. Use your own level
 
-Twins spawn in whichever level is open when the session starts, so in the editor you open your level and press **Play**. Set the Game Mode on that level, or for the project, as in [First run](install.md#first-run).
-
-- **Let the project choose the level.** In the web client, set **Startup map** under **Project Config > Unreal Client** to the package path of the level, such as `/Game/Maps/SiteA`. The app opens that level after it connects. With the field empty the app stays in the level it is in, or opens the plugin's empty level when that is the plugin's sign-in level. See [Which level the app opens](levels.md#which-level-the-app-opens) and [Set the project's startup map](level-paks.md#4-set-the-projects-startup-map).
-- **Start from the plugin's empty level.** Copy BlankWorld into your project and build on the copy. See [Build your own level from BlankWorld](levels.md#build-your-own-level-from-blankworld).
-- **Where the camera starts.** Save a view in the web client and make it the project's start view. See [Saved Views](../guides/saved-views.md).
-- **Ground under the twins.** A drone survey or a designed surface is a surface of the project, not a twin. See [Terrain & Surfaces](../guides/terrain-surfaces.md).
-- **Cesium terrain.** Enable Cesium for Unreal as in [Optional plugins](#optional-plugins) and add your tilesets to your level. See [Geospatial Setup with Cesium](#geospatial-setup-with-cesium).
+- **To test a level**, [set the game mode](install.md#first-run), open the level and press **Play**. You can [start with a copy of BlankWorld](levels.md#build-your-own-level-from-blankworld).
+- **To open a specific level after connection**, set [Startup map](level-paks.md#4-set-the-projects-startup-map) under **Project Config > Unreal Client** to a package path such as `/Game/Maps/SiteA`. [Check which level opens](levels.md#which-level-the-app-opens) if you leave it blank.
+- **To choose the first camera view**, set a [saved view](../guides/saved-views.md) as the start view.
+- **To add ground**, use a [project surface](../guides/terrain-surfaces.md) or [Cesium tilesets](#geospatial-setup-with-cesium).
 
 ### 5. Package and ship the app
 
-Package the project with **File > Package Project**, as for any Unreal project. Three things differ from the editor:
+Before packaging, [include the plugin maps](levels.md#a-packaged-app) and [convert USD assets](#visual-model-setup) to `pak`. For multiple sites, package one app and publish each level as a separate [level pak](level-paks.md).
 
-- **Connection.** A packaged app takes its project from the launch arguments only, never from its ini. The server and the organization come from the launch arguments too, and from the ini packaged with the app when an argument is missing. A launch from the web client passes them. Started without a project, the app shows the sign-in and the project selector. See [Plugin Settings](#plugin-settings).
-- **USD.** A packaged app does not load USD files. Convert those models to a `pak`. See [Visual Model Setup](#visual-model-setup).
-- **Levels.** One app can serve several sites: the app is packaged once and each site's level is published as its own level pak. See [Level Paks](level-paks.md).
+A packaged app takes the project from launch arguments. If no project is specified, the user signs in and selects one. Server and organization values fall back to the packaged settings when launch arguments are missing.
 
-To give the app to your users, upload the packaged build as an app version. They install and start it from the web client, through the TurboTwin launcher on their machine. See the [App Distribution Guide](../launcher/distribution-guide.md).
+Package the project, sign the staged Windows build **before upload**, then follow the [app distribution guide](../launcher/distribution-guide.md). Users install and open the app through the TurboTwin launcher.
 
 ## Driving the session from your own code
 
-The sections from here on are for apps that drive sign-in, the connection or the session from their own code. The built-in flow above needs none of them.
+If you use the built-in game mode, you can skip to [troubleshooting](#troubleshooting). For custom flows, choose [the session subsystem](#using-the-turbotwin-subsystem) to manage sign-in and spawning together, or use the lower-level connection and authentication APIs.
 
 ## How sign-in works
 
-Sign-in needs no setup beyond the connection profile. TurboTwin uses [WorkOS](https://workos.com/) for OAuth 2.0 authentication via the PKCE flow, on TurboTwin's own identity provider. The `WorkOSAuth` module is standalone and has no dependency on SpacetimeDB.
+Sign-in needs no setup beyond the connection profile. TurboTwin uses [WorkOS](https://workos.com/) for OAuth 2.0 authentication via the PKCE flow, on TurboTwin's own identity provider. The `WorkOSAuth` module is standalone and has no dependency on Spacetime.
 
 ### How It Works
 
@@ -333,9 +322,9 @@ if (Auth->HasValidToken())
 
 ### Token Refresh
 
-Access tokens are short-lived (minutes; the lifetime is set per WorkOS application). The `UWorkOSAuthSubsystem` automatically monitors expiration on a 60-second tick interval. When the token is close to expiry, `OnTokenExpiringSoon` fires and the subsystem attempts a refresh using the stored refresh token. If refresh fails, it falls back to browser re-authentication.
+`UWorkOSAuthSubsystem` checks expiry every 60 seconds. As expiry approaches, it fires `OnTokenExpiringSoon` and attempts a refresh. If the refresh fails, the user signs in again in the browser.
 
-When a WorkOS organization is configured (`-TurboTwinWorkOSOrgId=<id>` on the command line, else `WorkOSOrganizationId` in the TurboTwin Project settings), the refresh asks for a token in that organization, the same one the login used, so the refreshed token keeps the `org_id` your organization's modules check. A stored login from another organization therefore switches to the configured one without a browser sign-in when the user is a member of both. With no organization configured, the refresh request names no organization.
+A refresh uses the organization specified by `-TurboTwinWorkOSOrgId=` or `WorkOSOrganizationId`. This keeps `org_id` aligned with the project, even when the previous session belonged to another organization the user can access. Without a configured organization, the request omits it.
 
 ### Logout
 
@@ -345,9 +334,9 @@ Auth->StartLogout();
 
 This clears the in-memory token, deletes the encrypted save file, and broadcasts `OnLogoutComplete`.
 
-## Connecting to SpacetimeDB
+## Connecting to Spacetime
 
-The `STDBIntegration` module handles all SpacetimeDB communication. The `USTDBConnectionManager` is an Engine Subsystem that integrates with WorkOSAuth automatically.
+The `STDBIntegration` module handles all Spacetime communication. The `USTDBConnectionManager` is an Engine Subsystem that integrates with WorkOSAuth automatically.
 
 ### Automatic Connection (Recommended)
 
@@ -363,7 +352,7 @@ ConnMgr->ConnectToSpacetimeDB(
     "my-project",                                // Project name
     "wss://your-server.turbotwin.cloud",         // Server URL
     "",                                          // Token (empty = use auth subsystem)
-    false                                        // bForceNewConnection
+    false                                        // bIsManagement
 );
 ```
 
@@ -400,14 +389,22 @@ TT->StartSession(TEXT("my-project"));
 
 | Delegate | Fires When |
 |----------|------------|
-| `OnSessionReady` | Session is connected, authenticated, and twins are spawned |
+| `OnSessionReady` | The project session is ready |
+| `OnAllTwinsSpawned` | The actor spawn queue empties |
 | `OnUserAuthenticated` | Authentication completes (before twin spawning) |
 | `OnSessionDisconnected` | Session is ended or lost |
 | `OnSessionError` | Connection or authentication failure |
 
 ### Built-in Sign-in and Project Selector
 
-`ATurboTwinGameMode` starts the login flow in `BeginPlay` by calling `UTurboTwinSubsystem::ShowLoginUI()`; a host with its own Game Mode calls it from its `BeginPlay`. When a project is preset (`-TurboTwinProject=<name>` on the command line, or `DefaultProjectName` in the editor), it shows a small connect panel, connects to that project and returns the panel widget. Otherwise it returns `nullptr` and the bootstrap menu takes over: a browser sign-in, then a globe project selector where each project with a location is a pin on the Earth Orbit globe, and **Enter** flies the camera down to the site while the project loads. See [What the user sees](level-paks.md#what-the-user-sees) for every screen and the **Globe Selector** settings. Apps that draw their own UI drive the same flow through `BeginLogin`, `GetAvailableProjects`, `ConfirmProjectSelection` and `CancelSessionFlow`.
+`ATurboTwinGameMode` calls `UTurboTwinSubsystem::ShowLoginUI()` from `BeginPlay`. A custom game mode can do the same.
+
+| Project selection | Result |
+|---|---|
+| `-TurboTwinProject=<name>` set, or `DefaultProjectName` set in the editor | The plugin shows a connection panel, starts the project and returns the panel widget |
+| No project specified | The method returns `nullptr`. The built-in sign-in flow opens the [project selector](level-paks.md#what-the-user-sees). Select a site and choose **Enter** to fly there while it loads |
+
+For a custom interface, use `BeginLogin`, `GetAvailableProjects`, `ConfirmProjectSelection` and `CancelSessionFlow`.
 
 Upgrading from an earlier plugin release:
 
@@ -416,11 +413,9 @@ Upgrading from an earlier plugin release:
 
 ## Twin Spawning
 
-After a session is established, twins can be spawned from the SpacetimeDB client cache.
-
 ### Automatic Spawning (via StartSession)
 
-When you call `StartSession`, twins are spawned automatically once subscriptions are fulfilled and `OnSessionReady` fires.
+`StartSession` uses the subscribed client cache to spawn actors over multiple frames. If your loading screen depends on all actors being present, listen for `OnAllTwinsSpawned`. It fires each time the queue empties, including after later inserts. Make your handler safe to run more than once.
 
 ### Manual Spawning
 
@@ -434,30 +429,32 @@ TT->SpawnTwinsFromSTDB(this, TEXT("my-project"));
 ### Querying Spawned Twins
 
 ```cpp
-// Find a specific twin by ID
-ATwinActor* Twin = TT->GetTwinActorInSceneById(TEXT("sensor-001"));
+ATwinActor* Twin = nullptr;
+if (TT->GetTwinActorInSceneById(TEXT("sensor-001"), Twin))
+{
+    // Use the actor here.
+}
 
-// Get all twins
-TArray<ATwinActor*> AllTwins = TT->GetAllTwinActorsInScene();
-
-// Clear all spawned twins
-TT->ClearTwins();
+TArray<ATwinActor*> AllTwins;
+TT->GetAllTwinActorsInScene(AllTwins);
 ```
+
+To remove the spawned actors from the current world, call `TT->ClearTwins(this)` with a valid world context.
 
 ### DTDL Utilities
 
-TurboTwin models are based on the [Digital Twins Definition Language (DTDL)](https://aka.ms/dtdl).
+This example checks a [model identifier](../dtdl/modeling-guide.md) and creates a local twin value. To persist a twin, call a server reducer.
 
 ```cpp
-// Validate a DTDL model identifier
-bool bValid = TT->ValidateDTMI(TEXT("dtmi:com:example:Thermostat;1"));
-
-// Get property type definitions for a model
-TArray<FDTDLProperty> Properties = TT->GetPropertyTypes(TEXT("dtmi:com:example:Thermostat;1"));
-
-// Create a new empty twin instance
-TT->CreateEmptyTwin(TEXT("my-twin-id"), TEXT("dtmi:com:example:Thermostat;1"));
+const FString ModelId = TEXT("dtmi:com:example:Thermostat;1");
+if (TT->ValidateDTMI(ModelId))
+{
+    auto Draft = TT->CreateEmptyTwin(ModelId, TEXT("my-twin-id"));
+}
+TArray<FString> ContentKinds = TT->GetPropertyTypes();
 ```
+
+`GetPropertyTypes()` lists the available content kinds, such as Property and Telemetry.
 
 ## Geospatial Setup with Cesium
 
@@ -511,50 +508,30 @@ FGeographicCoordinates BackToGPS =
 For projects using Epic's built-in `AGeoReferencingSystem` actor:
 
 ```cpp
-AGeoReferencingSystem* GeoRef = GetWorld()->GetActorOfClass<AGeoReferencingSystem>();
-
-// Convert using the GeoReferencingSystem
-FVector UnrealPos = UCoordinateConversionLibrary::GeoToUnreal(GeoRef, GeoCoordinates);
-FGeographicCoordinates GeoPos = UCoordinateConversionLibrary::UnrealToGeo(GeoRef, UnrealPos);
+if (auto* GeoRef = AGeoReferencingSystem::GetGeoReferencingSystem(GetWorld()))
+{
+    FVector UnrealPos = UCoordinateConversionLibrary::GeoToUnreal(GeoRef, TwinGPS);
+    FGeographicCoordinates GeoPos = UCoordinateConversionLibrary::UnrealToGeo(GeoRef, UnrealPos);
+}
 ```
 
 ### Adding Cesium World Terrain
 
-After configuring the origin, add Cesium 3D Tilesets for terrain and building data via the Cesium for Unreal plugin. See the [Cesium for Unreal documentation](https://cesium.com/learn/unreal/) for details on adding Cesium ion assets, configuring world terrain, and setting up photogrammetry tilesets.
-
-TurboTwin's coordinate system is automatically aligned with Cesium's georeference when you use `SetupAllGeoReferencingOrigins`.
+[Add Cesium to your level](georeferencing.md#adding-cesium-to-your-level) and configure tilesets for terrain, buildings or imagery. `SetupAllGeoReferencingOrigins` sets the same origin for both georeferences. See the [Cesium for Unreal documentation](https://cesium.com/learn/unreal/) for tile sources.
 
 ### Asset formats
 
-Every format the plugin loads, what your project needs for it, and its limits (including which formats support highlight and transparency) are on [Asset Formats](asset-formats.md).
+Check [asset formats](asset-formats.md) for file limits, required plugins and support for highlighting and transparency.
 
 ### 3D Tiles renditions of your assets
 
-When a twin's or a surface's asset has no `pak` rendition but has a `3dtiles` rendition, the plugin streams the tileset through Cesium for Unreal at the twin's placement. This works only when Cesium for Unreal is enabled in your project. Without it the `3dtiles` rendition is skipped, the next format in the rendition priority list loads instead (for example the `laz` of a point cloud), and the log names the format it could not load. See [3D Tiles Streaming](../guides/3d-tiles.md).
+When the [priority list](asset-formats.md#rendition-priority) selects `3dtiles`, Cesium streams the asset at the twin or surface location. Without Cesium support, the app logs the skipped format and tries the next one. See [3D Tiles streaming](../guides/3d-tiles.md).
 
 ## Visual Model Setup
 
-> **USD files are not supported in packaged apps.** A packaged Unreal app does not
-> load `.usd`, `.usda`, `.usdc` or `.usdz` files at runtime, neither from the
-> `TurboTwin/Models/` folder below nor as a USD rendition of an asset. The Unreal
-> Engine USD runtime that ships with the installed engine is built with USD
-> disabled for packaged games. The plugin therefore skips USD renditions in a
-> packaged app and loads the next format in the rendition priority list.
->
-> Loading USD in a packaged app would need an Unreal Engine built from source, so
-> that the USD runtime is compiled together with your game. The plugin does not
-> support that setup today: it skips USD in every packaged build, whichever engine
-> built it. Contact TurboTwin support if your project needs USD files to load in a
-> packaged app.
->
-> To show a USD model in a packaged app, convert it to a `pak` rendition: import it
-> in the editor and export a pak. A pak also loads fastest
-> and streams with Nanite.
+> **USD works only in Play In Editor.** Every packaged build skips `.usd`, `.usda`, `.usdc` and `.usdz` files, even with a custom engine build. The restriction applies to local files and asset renditions. The app tries the next supported rendition. Before shipping, import the model in the editor and export a cooked `pak`. Contact TurboTwin support if your project requires packaged USD playback.
 
-The rest of this section describes loading USD files from disk, which works in the
-editor only (Play In Editor). Use it while developing, not for what you ship.
-
-TurboTwin loads 3D models (USD format) from a `TurboTwin/` folder under your Unreal project directory.
+For local previews, enable `USDImporter` and place the files alongside your Unreal project as shown below.
 
 ### File Placement
 
@@ -590,7 +567,7 @@ This folder takes USD formats only: `.usd`, `.usda`, `.usdc`, `.usdz`, in the ed
 
 ## Subscriptions and Real-Time Data
 
-The `STDBIntegration` module manages subscriptions to SpacetimeDB tables. Incoming changes (twins created, properties updated, telemetry received) are surfaced through event handlers.
+The `STDBIntegration` module manages subscriptions to Spacetime tables. Incoming changes (twins created, properties updated, telemetry received) are surfaced through event handlers.
 
 ### Event Handlers
 
@@ -634,5 +611,5 @@ These handlers are used internally by `UTurboTwinSubsystem` to keep spawned `ATw
 
 - [After the first run](#after-the-first-run) lists the usual steps once your twins are on screen.
 - See the [Module Reference](modules.md) for details on all C++ modules in the plugin.
-- Refer to the SpacetimeDB documentation for server-side module development.
+- See [Server Modules](../guides/server-modules.md) to write and publish a server-side module of your own.
 - See the Cesium for Unreal documentation for advanced geospatial features.

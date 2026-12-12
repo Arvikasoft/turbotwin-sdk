@@ -3,13 +3,13 @@
  */
 
 export interface AgentConfig {
-  /** SpacetimeDB WebSocket URI */
+  /** Spacetime WebSocket URI */
   stdbUri: string;
   /** Authentication token */
   stdbToken: string;
   /** Core module database name */
   stdbCoreModule: string;
-  /** Telemetry module database name */
+  /** Telemetry module database name; '' skips it (a project has Telemetry only once an org admin deploys it) */
   stdbTelemetryModule: string;
   /** Memory module database name */
   stdbMemoryModule?: string;

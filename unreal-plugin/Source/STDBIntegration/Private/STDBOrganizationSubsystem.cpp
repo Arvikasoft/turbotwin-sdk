@@ -18,6 +18,7 @@
 #include "ModuleBindings/Types/TToProjectStatusType.g.h"
 #include "ModuleBindings/Types/TToProjectUserRoleType.g.h"
 #include "ModuleBindings/Types/TToModuleTypeType.g.h"
+#include "ModuleBindings/Types/TToDeploymentStatusType.g.h"
 
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
@@ -657,6 +658,35 @@ FString USTDBOrganizationSubsystem::GetConnectionPrefixForProject(int32 ProjectI
 		TEXT("No Core deployment found for project '%s' (ID %d), falling back to constructed prefix: '%s'"),
 		*ProjectName, ProjectId, *Fallback);
 	return Fallback;
+}
+
+bool USTDBOrganizationSubsystem::HasTelemetryDeployment(const FString& ConnectionPrefix) const
+{
+	if (!OrgConnection || !OrgConnection->Db || !OrgConnection->Db->ModuleDeployment)
+	{
+		return true; // no deployment data: assume the standard project modules
+	}
+
+	// The prefix comes from the Core row's database_name (GetConnectionPrefixForProject), so
+	// find that row to learn the project, then look at the project's other deployments.
+	const FString CoreDatabaseName = ConnectionPrefix + TEXT("-core");
+	for (const FTToModuleDeploymentType& Core : OrgConnection->Db->ModuleDeployment->Iter())
+	{
+		if (Core.ModuleType != ETToModuleTypeType::Core || !Core.DatabaseName.Equals(CoreDatabaseName, ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+		for (const FTToModuleDeploymentType& Deployment : OrgConnection->Db->ModuleDeployment->ProjectId->Filter(Core.ProjectId))
+		{
+			if (Deployment.ModuleType == ETToModuleTypeType::Telemetry && Deployment.Status == ETToDeploymentStatusType::Active)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	return true; // project not listed: assume the standard project modules
 }
 
 void USTDBOrganizationSubsystem::RequestProjectLocations()

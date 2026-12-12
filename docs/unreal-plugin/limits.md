@@ -1,7 +1,6 @@
 # Limits of the Fab Build
 
-This page lists what the plugin on Fab supports, what it leaves out, and what your project must
-add itself. The install steps are in [Install the Plugin from Fab](install.md).
+Use the Fab build for a Windows project that needs standard meshes and Unreal georeferencing. For Cesium terrain, 3D Tiles or LiDAR point clouds, [build the plugin from source](integration-guide.md#plugin-installation).
 
 ## Engine and platform
 
@@ -11,29 +10,18 @@ add itself. The install steps are in [Install the Plugin from Fab](install.md).
 | Platform | Windows (Win64) only, in the editor and in a packaged app |
 | Account | A TurboTwin account. The plugin signs in to your instance and connects only to an `https` or `wss` server under `turbotwin.cloud`, or to `localhost` |
 
-Every module of the plugin lists Win64 as its only platform in the plugin descriptor.
-
 ## What the Fab build leaves out
 
-Some features of the plugin are compiled in only when the plugin is built in a project that
-enables another plugin. Fab builds the plugin on its own, so the Fab build has these features off:
+The Fab build ships with two integrations disabled. Enabling either dependency in your own project only takes effect when you recompile TurboTwin with it.
 
 | Feature | What it gives | Without it |
 |---|---|---|
 | Cesium georeferencing | The Cesium georeference, globe and terrain, and `3dtiles` renditions of your assets | The plugin places twins with Unreal's `GeoReferencingSystem` actor. A `3dtiles` rendition is skipped |
 | Point clouds | `laz` and `las` renditions of your assets | Those renditions are skipped |
 
-Enabling Cesium for Unreal or the LiDAR Point Cloud plugin in your own project does not turn these
-features on in the Fab build. The choice is made when the plugin is compiled.
+If the app skips a format, it tries the next supported rendition. **If you see a marker without a model**, check the log for the skipped format. Add a `pak` or `glb` rendition and check the [rendition priority](asset-formats.md#rendition-priority).
 
-A skipped format is handled like any format the app cannot load: the next format in the rendition
-priority list loads instead. When an asset has no other format, the twin shows only its marker, and
-the log names the format. Give such an asset a `pak` or `glb` rendition. The formats, what each one
-needs and its limits are in [Asset Formats](asset-formats.md). What a level needs for twins to land
-in the right place is in [Georeferencing](georeferencing.md).
-
-USD files load only in the editor (Play In Editor), never in a packaged app. This is the same in
-every build of the plugin. See [Asset Formats](asset-formats.md).
+USD works in Play In Editor only. For a packaged app, supply another [supported format](asset-formats.md).
 
 ## Settings the plugin adds
 
@@ -53,27 +41,11 @@ them and says what can conflict with your own setup.
 
 ## What your project adds itself
 
-- **The connection values.** The plugin has no built-in instance. Set your instance URL and the
-  other connection values, or apply a connection profile from the web console. See
-  [Install the Plugin from Fab](install.md#3-connect-the-project-to-your-instance).
-- **The game mode, in a level of your own.** The plugin's two levels set `TurboTwinGameMode`
-  themselves. Set it on your own level or for the project. See [First run](install.md#first-run).
-- **A level with your site in it.** The plugin has a sign-in level and an empty world, so a project
-  with no level shows its twins. Ground, buildings and lights are yours: copy the empty level into
-  your project and build on it. See [The Plugin's Levels](levels.md).
-- **The startup map.** When the project in the web console names a **Startup map** (under
-  **Project Config > Unreal Client**, or set from the Levels section of the TurboTwin Editor tab),
-  the app opens that level after it connects. In the editor,
-  name a level that is in your project. When the level fails to open, the app opens the plugin's
-  empty level and the log says why. With the field empty the app stays in the level you pressed
-  **Play** in, or opens the empty level from the plugin's sign-in level. See
-  [Which level the app opens](levels.md#which-level-the-app-opens).
-- **Two packaging settings.** A packaged app has the plugin's levels only when your project cooks
-  the plugin's content. See [A packaged app](levels.md#a-packaged-app).
-- **Ground.** The Fab build has no Cesium terrain. Ground comes from the surfaces of your project
-  in TurboTwin (see [Terrain & Surfaces](../guides/terrain-surfaces.md)) or from a landscape or
-  mesh in your level. The plugin clamps twins only to ground that blocks its `TerrainTrace` channel, see
-  [What the Plugin Adds to Your Project](project-additions.md#engineini-the-terraintrace-channel-and-the-turbotwinterrain-profile).
+1. **Apply a [connection profile](install.md#3-connect-the-project-to-your-instance)** from your web console. The plugin ships without a connection to any instance.
+2. **Choose a level.** Start with [Startup and BlankWorld](levels.md) to check sign-in and placement. For your own level, [set the game mode](install.md#first-run) to `TurboTwinGameMode`.
+3. **Add ground if needed.** Use [TurboTwin surfaces](../guides/terrain-surfaces.md), an Unreal landscape or a mesh. To clamp twins to the ground, make it block [`TerrainTrace`](project-additions.md#engineini-the-terraintrace-channel-and-the-turbotwinterrain-profile).
+4. **Choose the [startup map](levels.md#which-level-the-app-opens).** In the web console, open **Project Config > Unreal Client**. In the editor, choose a map that exists in your project. If the project has no startup map, the plugin stays in your level or opens BlankWorld from Startup.
+5. **Before packaging**, [include the plugin content and choose a default map](levels.md#a-packaged-app).
 
 ## Related
 

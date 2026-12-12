@@ -1,27 +1,23 @@
 # System Reducers
 
-System reducers handle administrative operations: model versioning, configuration management, and data management. All system reducers run in the **Core Module**.
+Use Core to configure a project, track model versions and validate the graph. For a reset, first check which database you intend to clear. Core and Telemetry both have a reducer named `clearAllData`.
 
 ## Configuration
 
 ### setSystemConfig
 
-Set or update a system configuration value:
+Use a string key and value. Calling the reducer again with the same key replaces its value.
 
 ```typescript
-connections.core.reducers.setSystemConfig({
+await connections.core.reducers.setSystemConfig({
   configKey: 'deploymentRegion',
   configValue: 'us-west-2'
 });
 ```
 
-All values are stored as strings. Any key name is accepted.
-
 ### Reserved keys
 
-Some keys have platform-defined meaning and are read by the clients. The webclient's
-Project Config page (System Configuration tab) lists them separately from the free-form
-entries, with inline documentation.
+Open **Project Config → System Configuration** in the web client to see which keys affect client behavior.
 
 | Key | Meaning |
 |-----|---------|
@@ -35,7 +31,7 @@ reducers as any other key.
 Remove a configuration entry:
 
 ```typescript
-connections.core.reducers.deleteSystemConfig({ configKey: 'oldFeatureFlag' });
+await connections.core.reducers.deleteSystemConfig({ configKey: 'oldFeatureFlag' });
 ```
 
 ## Model Versioning
@@ -45,10 +41,10 @@ connections.core.reducers.deleteSystemConfig({ configKey: 'oldFeatureFlag' });
 Create a version record for a DTDL model:
 
 ```typescript
-connections.core.reducers.createModelVersion({
+await connections.core.reducers.createModelVersion({
   dtmi: 'dtmi:com:example:Room;1',
   version: '1.0.0',
-  status: 'active'  // "active", "deprecated", or "draft"
+  status: { tag: 'Active' }  // Active, Deprecated or Draft
 });
 ```
 
@@ -57,9 +53,9 @@ connections.core.reducers.createModelVersion({
 Update the status of a model version:
 
 ```typescript
-connections.core.reducers.updateModelVersionStatus({
+await connections.core.reducers.updateModelVersionStatus({
   versionId: 123n,
-  newStatus: 'deprecated'
+  newStatus: { tag: 'Deprecated' }
 });
 ```
 
@@ -68,19 +64,20 @@ connections.core.reducers.updateModelVersionStatus({
 Delete a version tracking record (does not affect the model itself):
 
 ```typescript
-connections.core.reducers.deleteModelVersion({ versionId: 123n });
+await connections.core.reducers.deleteModelVersion({ versionId: 123n });
 ```
 
 ## Data Management
 
-These are destructive operations that require exact confirmation tokens.
+!!! warning "A reset deletes data"
+    Verify the database name, save an export and pause writers before clearing data. Each reset requires its own exact confirmation token. The validation call is read-only.
 
 ### clearAllTwinData
 
 Delete all twin instances, relationships, properties, and metadata while **preserving models**:
 
 ```typescript
-connections.core.reducers.clearAllTwinData({
+await connections.core.reducers.clearAllTwinData({
   confirmationToken: 'CONFIRM_DELETE_ALL_TWINS'
 });
 ```
@@ -92,7 +89,7 @@ and models. This reducer lives on the **telemetry** module — call it via
 the telemetry connection:
 
 ```typescript
-connections.telemetry.reducers.clearAllData({
+await connections.telemetry.reducers.clearAllData({
   confirmationToken: 'DELETE_ALL_TELEMETRY_DATA'
 });
 ```
@@ -101,17 +98,13 @@ Use this when resetting telemetry for a new simulation run without losing twin s
 
 ### clearAllData (core)
 
-Delete everything on the **core** module — models, twins, relationships, config.
-Complete core-database reset:
+Clear models, twins, relationships and configuration from the Core database.
 
 ```typescript
-connections.core.reducers.clearAllData({
+await connections.core.reducers.clearAllData({
   confirmationToken: 'DELETE_EVERYTHING'
 });
 ```
-
-Note that both modules expose a `clearAllData` reducer; the module you
-call it on determines the blast radius.
 
 ### validateDataIntegrity
 
@@ -125,37 +118,24 @@ try {
 }
 ```
 
-It changes no data. Each problem it finds is logged server-side. If it finds any, the call fails with `Data integrity validation found N errors`; a clean graph returns normally. Run this before exports or after bulk operations.
+A clean graph returns normally. If the check fails with `Data integrity validation found N errors`, inspect the server logs for each issue. Run this before an export or after a bulk change.
 
 ## Common Workflows
 
 ### Data Migration
 
-```typescript
-// 1. Validate current state (rejects, and so stops here, if it finds errors)
-await connections.core.reducers.validateDataIntegrity({});
-
-// 2. Clear twin data (preserves models)
-connections.core.reducers.clearAllTwinData({ confirmationToken: 'CONFIRM_DELETE_ALL_TWINS' });
-
-// 3. Import new data
-connections.core.reducers.importDtdlGraphFromJson({
-  graphJson,
-  conflictMode: { tag: 'FailOnConflict' },
-  configMode: { tag: 'ReplaceAll' }
-});
-
-// 4. Validate result
-await connections.core.reducers.validateDataIntegrity({});
-```
+1. Validate and [export the original graph](graph.md#export). Save the export outside the database.
+2. Test the import in an empty project with `FailOnConflict`. Confirm the model, twin and relationship counts.
+3. If you need to replace twin data in the destination, confirm the destination first. Use `clearAllTwinData` only if you intend to retain its models and remove its twins.
+4. [Import the graph](graph.md#import) and run `validateDataIntegrity` again. Clearing and importing are separate transactions. A failed import cannot undo the reset.
 
 ### Telemetry Reset (Simulator)
 
 ```typescript
 // Clear old telemetry without affecting twins — telemetry module
-connections.telemetry.reducers.clearAllData({
+await connections.telemetry.reducers.clearAllData({
   confirmationToken: 'DELETE_ALL_TELEMETRY_DATA'
 });
 
-// Simulator can immediately start sending fresh data
+// Check stream names and links before restarting the simulator.
 ```

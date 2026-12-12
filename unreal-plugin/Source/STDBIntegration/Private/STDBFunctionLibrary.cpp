@@ -2547,18 +2547,18 @@ bool USTDBFunctionLibrary::DeleteTwinFromSTDB(const FString& TwinId, const FStri
 {
     const FString ConnectionName = FSTDBHelperUtilities::ResolveConnectionName(OptionalConnectionName);
 
-    UE_LOG(LogTemp, Warning, TEXT("[STDB Delete] DeleteTwinFromSTDB CALLED: TwinId=%s, ConnectionName=%s"), *TwinId, *ConnectionName);
+    UE_LOG(LogTemp, Warning, TEXT("[Spacetime Delete] DeleteTwinFromSTDB CALLED: TwinId=%s, ConnectionName=%s"), *TwinId, *ConnectionName);
 
     UTTcDbConnection* Conn = FSTDBHelperUtilities::GetCoreConnection(ConnectionName);
     if (Conn && Conn->Reducers)
     {
         Conn->Reducers->DeleteTwin(TwinId);
-        UE_LOG(LogTemp, Warning, TEXT("[STDB Delete] Reducer called successfully for TwinId=%s"), *TwinId);
+        UE_LOG(LogTemp, Warning, TEXT("[Spacetime Delete] Reducer called successfully for TwinId=%s"), *TwinId);
         return true;
     }
     else
     {
-        UE_LOG(LogTemp, Error, TEXT("[STDB Delete] Could not get connection or Reducers for ConnectionName='%s'"), *ConnectionName);
+        UE_LOG(LogTemp, Error, TEXT("[Spacetime Delete] Could not get connection or Reducers for ConnectionName='%s'"), *ConnectionName);
     }
     return false;
 }

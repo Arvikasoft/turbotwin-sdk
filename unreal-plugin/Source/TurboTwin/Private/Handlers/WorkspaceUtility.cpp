@@ -149,7 +149,7 @@ FString UWorkspaceUtility::GetWorkspaceDir(EDataSource DataSource, EDTDLType DTD
     FString ActiveWorkspacePath;
     if (GetActiveWorkspaceDirectory(ActiveWorkspacePath))
     {
-        // STDB is the only data source now
+        // Spacetime is the only data source now
         BasePath = ActiveWorkspacePath + "\\STDB";
 
         if (DTDLType == EDTDLType::Model)

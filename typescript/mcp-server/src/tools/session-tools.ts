@@ -99,7 +99,8 @@ export function createSessionTools(ctx: ToolContext): McpToolDef[] {
 
     {
       name: 'leave_session',
-      description: 'Leave a multiplayer session. Cleans up session-scoped records and reactivates the default session.',
+      description:
+        'Step out of a multiplayer session. You stay a member: the session and its chat history stay in list_my_sessions. To stop being a member, use quit_session.',
       inputSchema: z.object({
         sessionId: z.string().describe('The session ID to leave'),
       }),
@@ -116,6 +117,30 @@ export function createSessionTools(ctx: ToolContext): McpToolDef[] {
           return textResult(`Left session ${args.sessionId}`);
         } catch (error) {
           return textResult(`Failed to leave session: ${error}`);
+        }
+      },
+    },
+
+    {
+      name: 'quit_session',
+      description:
+        'Stop being a member of a multiplayer session. The session and its chat history go out of your lists; a private session needs a new invitation to come back. Not for the lobby, a project chat room, a direct message or a managed session (one with no owner). The last owner must close the session first.',
+      inputSchema: z.object({
+        sessionId: z.string().describe('The session ID to quit'),
+      }),
+      handler: async (args) => {
+        const mp = getMp();
+        if (!mp) return textResult('Multiplayer connection not available');
+        if (!ctx.presenceId) return textResult('Cannot quit session: no presence ID');
+
+        try {
+          await (mp.reducers as any).quitSession({
+            presenceId: ctx.presenceId,
+            sessionId: BigInt(args.sessionId as string),
+          });
+          return textResult(`Quit session ${args.sessionId}`);
+        } catch (error) {
+          return textResult(`Failed to quit session: ${error}`);
         }
       },
     },

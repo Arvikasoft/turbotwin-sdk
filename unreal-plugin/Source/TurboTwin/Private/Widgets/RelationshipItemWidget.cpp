@@ -272,7 +272,7 @@ void URelationshipItemWidget::FillRelationshipList(FString TwinId)
     {
         _ComboBoxOptions.Empty();
 
-        // Get relationships from STDB
+        // Get relationships from Spacetime
         TArray<FTTcTwinRelationshipInstanceType> Relationships;
         USTDBFunctionLibrary::GetTwinRelationships(_TwinIdString, Relationships);
 

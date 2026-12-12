@@ -7,7 +7,7 @@ import { makeTtsCacheKey } from '../tts-openai.js';
  * audio_bytes column is ~80MB and stalled startup), so the in-memory cache index
  * was always empty and every sentence re-synthesized via OpenAI (2-5s). The fix
  * resolves a cached row with an on-demand KEYED SQL lookup instead. These cover
- * the three pure pieces that logic hinges on: the query SHAPE (STDB's `conn.sql`
+ * the three pure pieces that logic hinges on: the query SHAPE (Spacetime's `conn.sql`
  * subset), the SQL-injection guard on the key, and parsing the single returned
  * row into blob-backed vs inline audio meta.
  */
@@ -37,7 +37,7 @@ describe('buildTtsCacheLookupQuery', () => {
   it('filters by the exact cache_key, with SELECT * and no LIMIT', () => {
     // The prod regression: `SELECT duration_ms, audio_bytes …` was rejected with
     // `Unsupported`. conn.sql() only supports `SELECT *`, and it rejects LIMIT
-    // (STDB uses SAMPLE, not LIMIT). Keep both rules when this string changes.
+    // (Spacetime uses SAMPLE, not LIMIT). Keep both rules when this string changes.
     expect(buildTtsCacheLookupQuery(key)).toBe(`SELECT * FROM tts_cache WHERE cache_key = '${key}'`);
   });
 });

@@ -1,72 +1,51 @@
-# BIM / IFC Import
+# Import an IFC building model
 
-TurboTwin imports IFC building models (the openBIM standard — IFC2x3 and
-IFC4, as exported by Revit, ArchiCAD, Tekla and others) with their **full
-semantics**: not just the geometry, but the building's spatial structure
-(site → building → storey → space), every element's identity (its IFC
-GlobalId), and every element's property sets. One upload produces a
-streamable 3D model where each wall, door and duct is individually
-clickable and searchable — and, if you want, a digital-twin hierarchy
-mapped from the same file.
-
-There are two doors, for two different goals:
+Use **Assets** to explore the building in 3D. Use **Import Studio** to turn
+storeys, spaces and elements into twins. If you need both, import the same
+IFC file twice and preserve its case-sensitive GlobalIds.
 
 | You want | Use | Result |
 |---|---|---|
 | The building as a **3D asset** — geometry, hierarchy, element properties | **Assets → New Asset** | `ifc` + `glb` + `3dtiles` renditions, browsable hierarchy, searchable element properties |
 | The building as **digital twins** — storeys and elements as twins with relationships | **Import Studio** (`/import`) | DTDL twins + `contains` hierarchy, element properties as twin properties |
 
-Most projects use both: import the asset for visualization, then map twins
-in the studio. The two stay linked through the IFC GlobalId (below).
-
 ## Importing the 3D asset
 
-Drop the `.ifc` in **Assets → New Asset**. One conversion job produces
-everything:
+Drop the `.ifc` file into **Assets → New Asset**. Check **Renditions** for
+the three outputs.
 
 - **`ifc` rendition** — the untouched source file.
-- **`glb` rendition** — converted geometry with a level-of-detail ladder.
-  The scene tree mirrors the IFC spatial structure, with **one named node
-  per element** (`IfcClass:GlobalId`) — this is what makes elements
-  individually addressable everywhere downstream.
-- **`3dtiles` rendition** — built automatically for every BIM conversion
-  (regardless of size): the full-resolution model streamed as
-  [3D Tiles](3d-tiles.md), carrying per-element identity in the tiles so a
-  click in the viewer resolves to the exact IFC element.
+- **`glb`** holds the converted geometry at several levels of detail. Each
+  element has a named node (`IfcClass:GlobalId`) in the spatial hierarchy.
+- **`3dtiles`** streams the full-resolution model and preserves the element
+  IDs for selection. Standard BIM conversions build [3D Tiles](3d-tiles.md)
+  at every file size.
 
-The renditions panel shows the derivation as a left-to-right graph:
-`ifc → glb → 3dtiles`, with per-rendition size, file and triangle stats.
-
-> **Reading the triangle counts:** the `glb` card counts its *display*
-> file — level 0 of the LOD ladder, decimated to a size budget for fast
-> whole-file loading. Derived renditions (the tiles) are built from the
-> rendition's **pristine full-resolution source**, so the `3dtiles` card can
-> legitimately show far more triangles than the `glb` card. Full detail is
-> never lost.
+The renditions panel shows `ifc → glb → 3dtiles` with sizes, files and
+triangle counts. The tileset can have more triangles than the GLB shown
+here. The GLB count describes a simplified display file. The tiler reads
+the original full-resolution geometry.
 
 ### Hierarchy, metadata and element search
 
-After conversion, the asset page carries the building's semantics:
+Check the schema, element count, triangle count and georeference status on
+the asset page. Open **Hierarchy** to navigate from site to building, storey,
+space and element. Select an entry to highlight it and move the camera to it.
 
-- **Summary chips** — IFC schema, element count, triangle count, and a
-  *georeferenced* chip when the IFC site declares coordinates.
-- **Hierarchy tab** — the spatial structure as an outliner (site →
-  building → storey → space → element). Clicking a node highlights it and
-  flies the 3D preview to it.
-- **Element search** (on the hierarchy tab) — every element's property
-  sets, indexed for instant search. Type a name, an IFC class, a GlobalId,
-  or any property key or value (`IsExternal`, `FireRating`, a room
-  number…) and matching elements list with their full key/value tables.
-  Property sets are stored complete, at any model size — a full-fidelity
-  element index (`ifc_elements.json`) is uploaded alongside the model.
-- **Metadata** — `ifc/schema`, `ifc/element_count`, `ifc/triangle_count`,
-  `ifc/site_lat` / `ifc/site_lon` and the spatial-structure blob, visible
-  on the asset page without any clicking.
+Use **Element search** to find a name, IFC class, GlobalId, property key or
+value. Try `FireRating` or a room number. Expand a match to read its properties.
+The element index (`ifc_elements.json`) accompanies the model.
+
+**Metadata** includes `ifc/schema`, `ifc/element_count`, `ifc/triangle_count`,
+`ifc/site_lat`, `ifc/site_lon` and the building's spatial structure.
 
 ## Importing twins (Import Studio)
 
-Drop the same `.ifc` in **Import Studio** (`/import`). The file is parsed
-in the browser and projected into two sheets:
+Open [Import Studio](import-studio.md) (`/import`) and drop in the same
+`.ifc` file. The browser accepts files up to **64 MB**. For larger files, use
+the asset workflow above to browse the hierarchy and properties.
+
+Review the two sheets.
 
 - **Spatial** — one row per container (site, building, storey, space) with
   its parent, ready to become a twin hierarchy via `contains`
@@ -75,23 +54,17 @@ in the browser and projected into two sheets:
   IFC class), its containing storey, and its property sets flattened into
   columns (`Pset_WallCommon.IsExternal`, …).
 
-The AI mapping proposal understands BIM sources: it keeps **GlobalId as the
-twin id, unmodified** — GlobalIds are case-sensitive, and they are the same
-identity baked into the 3D geometry, so twins mapped this way line up with
-the imported model's elements by construction. Validate, apply, and the
-building exists as a twin graph; re-importing the same file updates instead
-of duplicating.
-
-Files over 64 MB are declined by the studio (browser parsing) — import them
-as a 3D asset instead; the hierarchy and element properties arrive through
-the asset path either way.
+Review the suggested AI mapping. Keep each GlobalId exactly as written for
+the twin ID, including capitalization. Validate the mapping, then apply it.
+When you import the file again, matching IDs update the existing twins.
 
 ## Element identity end to end
 
-The IFC GlobalId is the thread through the whole system:
+Select a wall in the streamed model to check the link. The viewer uses its
+GlobalId to select the corresponding twin. Changing the twin ID breaks that link.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[IFC element GlobalId] --> B[glb node name IfcClass:GlobalId]
     B --> C[3D Tiles feature tables]
     B --> D[Hierarchy outliner + element search]
@@ -100,20 +73,15 @@ flowchart LR
     E --> F
 ```
 
-Clicking a wall in the streamed tileset identifies its GlobalId; if a twin
-with that id exists (the studio mapping default), the click selects the
-twin. Keep the proposed GlobalId twin ids when mapping — renaming them
-breaks this linkage.
-
 ## Notes and limits
 
 - **Schemas**: IFC2x3 and IFC4 are fully supported (validated on Revit and
   ArchiCAD exports); IFC4x3 spatial types (facilities, roads, bridges) are
   recognized.
-- **Performance ballpark**: a 33 MB Revit export (2,300 elements, 1.3 M
-  triangles) converts in ~8 s and tiles in ~15 s, cloud-side.
-- **Colors**: IFC surface styles map to materials; a few exotic Revit style
-  types are not readable and fall back to a default color. Textures are not
+- **Example timing.** One 33 MB Revit export with 2,300 elements and 1.3 million
+  triangles took about 8 seconds to convert and 15 seconds to tile.
+- **Colors**: IFC surface styles map to materials; unsupported Revit styles
+  use a default color. Textures are not
   part of IFC geometry exports.
 - **Spaces** (`IfcSpace`) are kept in the hierarchy but not rendered as
   geometry — a solid box per room would occlude the model.

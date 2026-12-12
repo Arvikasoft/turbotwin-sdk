@@ -795,10 +795,8 @@ void UTurboTwinDirectLoginWidget::HandleUserAuthenticated(ETTcModuleRoleType Rol
 
 void UTurboTwinDirectLoginWidget::HandleSessionReady(const FString& ConnectionName)
 {
-	// All modules are connected when session is ready
-	ModuleHealth.bCoreConnected = true;
-	ModuleHealth.bTelemetryConnected = true;
-	ModuleHealth.bMultiplayerConnected = true;
+	// Mirror the session's health: a project with no Telemetry deployment is ready without it.
+	ModuleHealth = TwinSubsystem ? TwinSubsystem->GetModuleHealth() : FSTDBModuleHealthState();
 
 	SetConnectionState(ETurboTwinConnectionState::Connected);
 	SetStatusMessage(TEXT(""));
@@ -916,7 +914,7 @@ FReply UTurboTwinDirectLoginWidget::OnCancelButtonClicked()
 	if (TwinSubsystem)
 	{
 		TwinSubsystem->EndSession();
-		// EndSession only tears down the STDB session; cancel the in-flight WorkOS login
+		// EndSession only tears down the Spacetime session; cancel the in-flight WorkOS login
 		// too so a subsequent Connect starts fresh instead of queuing behind the dead
 		// attempt until it times out (STDBConnectionManager skips StartLogin while
 		// IsLoginInProgress() is true).

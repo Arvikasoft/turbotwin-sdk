@@ -6,7 +6,7 @@
 #include "Handlers/TwinFunctionLibrary.h"
 #include "Handlers/LogHandler.h"
 #include "DigitalTwinManager.h"
-// SpacetimeDB includes
+// Spacetime includes
 #include "STDBConnectionManager.h"
 #include "ModuleBindings/TTcSpacetimeDBClient.g.h"
 #include "ModuleBindings/Types/TTcDigitalTwinType.g.h"
@@ -24,7 +24,7 @@ void UTwinManagerWidget::UpdateManager()
 {
     Handlers::LogHandler::AddMessageToLog(TEXT("[UMG] UTwinManagerWidget::UpdateManager() called"), ELogMessageType::Default);
 
-    // Get twins directly from SpacetimeDB - no conversion needed
+    // Get twins directly from Spacetime - no conversion needed
     TArray<FTTcDigitalTwinType> AllTwins;
 
     USTDBConnectionManager* ConnectionManager = GEngine ? GEngine->GetEngineSubsystem<USTDBConnectionManager>() : nullptr;
@@ -55,13 +55,13 @@ void UTwinManagerWidget::UpdateManager()
         UTTcDbConnection* Conn = ConnectionManager->GetCoreConnection(EffectiveConnectionName);
         if (Conn && Conn->Db && Conn->Db->DigitalTwin)
         {
-            // Iterate through all digital twins from SpacetimeDB - use directly, no conversion
+            // Iterate through all digital twins from Spacetime - use directly, no conversion
             AllTwins = Conn->Db->DigitalTwin->Iter();
-            Handlers::LogHandler::AddMessageToLog(FString::Printf(TEXT("[UMG] Loaded %d twins from SpacetimeDB"), AllTwins.Num()), ELogMessageType::Success);
+            Handlers::LogHandler::AddMessageToLog(FString::Printf(TEXT("[UMG] Loaded %d twins from Spacetime"), AllTwins.Num()), ELogMessageType::Success);
         }
         else
         {
-            Handlers::LogHandler::AddMessageToLog(TEXT("[UMG] SpacetimeDB connection or DigitalTwin table not available"), ELogMessageType::Warning);
+            Handlers::LogHandler::AddMessageToLog(TEXT("[UMG] Spacetime connection or DigitalTwin table not available"), ELogMessageType::Warning);
         }
     }
     else
@@ -81,7 +81,7 @@ void UTwinManagerWidget::UpdateManager()
         TwinGroupListRef->ClearChildren();
     }
 
-    // Group twins by Dtmi (model ID) using native STDB types
+    // Group twins by Dtmi (model ID) using native Spacetime types
     for (const FTTcDigitalTwinType& Twin : AllTwins)
     {
         bool bFound = false;
@@ -117,7 +117,7 @@ void UTwinManagerWidget::GetTwinData(ATwinActor* ActorRef, FString& TwinId, FStr
 		// Get TwinId and ModelId (Dtmi) from actor
 		TwinId = ActorRef->GetTwinId();
 		ModelId = ActorRef->GetModelId();
-		// TwinData is no longer populated as properties come from STDB directly
+		// TwinData is no longer populated as properties come from Spacetime directly
 		TwinData = TEXT("");
 	}
 }

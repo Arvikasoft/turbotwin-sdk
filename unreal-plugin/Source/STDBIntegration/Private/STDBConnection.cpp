@@ -15,7 +15,7 @@ void USTDBConnection::ConnectToSpacetimeDBLocal()
 {
     if (STDBConnection)
     {
-        Handlers::LogHandler::AddMessageToLog("Already connected to SpacetimeDB.", ELogMessageType::Default);
+        Handlers::LogHandler::AddMessageToLog("Already connected to Spacetime.", ELogMessageType::Default);
         return;
     }
 
@@ -29,7 +29,7 @@ void USTDBConnection::ConnectToSpacetimeDBLocal()
     TMap<FString, FString> ConfigMap;
     if (!STDBSubsystem->GetConnectionConfig(ConfigMap))
     {
-        Handlers::LogHandler::AddMessageToLog("Authentication information is not set in SpacetimeDB configuration.", ELogMessageType::Error);
+        Handlers::LogHandler::AddMessageToLog("Authentication information is not set in Spacetime configuration.", ELogMessageType::Error);
         return;
     }
 
@@ -49,7 +49,7 @@ void USTDBConnection::ConnectToSpacetimeDBServer()
 {
     if (STDBConnection)
     {
-        Handlers::LogHandler::AddMessageToLog("Already connected to SpacetimeDB.", ELogMessageType::Default);
+        Handlers::LogHandler::AddMessageToLog("Already connected to Spacetime.", ELogMessageType::Default);
         return;
     }
 
@@ -63,7 +63,7 @@ void USTDBConnection::ConnectToSpacetimeDBServer()
     TMap<FString, FString> ConfigMap;
     if (!STDBSubsystem->GetConnectionConfig(ConfigMap))
     {
-        Handlers::LogHandler::AddMessageToLog("Authentication information is not set in STDB configuration.", ELogMessageType::Error);
+        Handlers::LogHandler::AddMessageToLog("Authentication information is not set in Spacetime configuration.", ELogMessageType::Error);
         return;
     }
 
@@ -126,11 +126,11 @@ void USTDBConnection::DisconnectFromSpacetimeDB(UDbConnectionBase* Connection, U
         Connection = nullptr;
         BuilderBase = nullptr;
 
-        Handlers::LogHandler::AddMessageToLog("Disconnected from SpacetimeDB.", ELogMessageType::Default);
+        Handlers::LogHandler::AddMessageToLog("Disconnected from Spacetime.", ELogMessageType::Default);
     }
     else
     {
-        Handlers::LogHandler::AddMessageToLog("No active SpacetimeDB connection to disconnect.", ELogMessageType::Warning);
+        Handlers::LogHandler::AddMessageToLog("No active Spacetime connection to disconnect.", ELogMessageType::Warning);
     }
 }
 
@@ -154,7 +154,7 @@ void USTDBConnection::SetAuthToken(FString Token)
 void USTDBConnection::HandleOnConnect(UDbConnectionBase* Connection, const FSpacetimeDBIdentity& Identity, const FString& Token)
 {
     FString IdentityString = *Identity.ToHex();
-    Handlers::LogHandler::AddMessageToLog("Connected to SpacetimeDB! Identity: " + IdentityString, ELogMessageType::Success);
+    Handlers::LogHandler::AddMessageToLog("Connected to Spacetime! Identity: " + IdentityString, ELogMessageType::Success);
 
     OnConnected.Broadcast(Connection, Identity, Token);
 }

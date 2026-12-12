@@ -622,7 +622,7 @@ void UWorkOSAuthSubsystem::StartLoginWithClientId(FString ClientId, bool bAutoOp
 
 	CancelPendingLogin();
 
-	// Build config with default SpacetimeDB endpoints
+	// Build config with default Spacetime endpoints
 	FWorkOSAuthConfig Config;
 	Config.ClientId = ClientId;
 	// The refreshes of this sign-in use the same client.

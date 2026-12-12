@@ -1,6 +1,6 @@
 # Replay (Real-Time Playback)
 
-Replay streams historical data through your existing WebSocket subscriptions as if it were happening in real time. Unlike [temporal SQL queries](temporal-queries.md) which return static snapshots, replay delivers a continuous flow of insert/update/delete events at configurable speed -- ideal for visualizations, dashboards, and testing.
+Play back a recorded sensor feed on a chart or retrace a vehicle’s route on a map. Open a separate connection for replay and feed historical rows into the same callbacks you use for live data.
 
 ## When to Use Replay vs Temporal SQL
 
@@ -11,76 +11,82 @@ Replay streams historical data through your existing WebSocket subscriptions as 
 | Animate a map with historical GPS tracks | **Replay** |
 | Compare sensor readings across two timestamps | Temporal SQL (`SAMPLE`) |
 | Test your UI against real production data | **Replay** |
-| Export a dataset for analysis | Temporal SQL (`BETWEEN`) |
+| Export a dataset for analysis | Temporal SQL (`ALL BETWEEN`) |
 
-**Rule of thumb:** If your UI already works with live data via subscriptions, replay lets you feed it historical data with zero code changes to your rendering logic.
+Choose [temporal queries](temporal-queries.md) for a snapshot or a report. Use replay when you want to watch changes unfold.
 
 ## Authorization: Two Ways to Start
 
-There are two ways to start a replay session, and which one you can use depends on your permissions:
+For a project member, call `conn.startReplayAuthorized()`. The server runs a grant procedure as that person. It limits the session to a table and a time window and checks the grant again on seeks and restarts.
 
-- **Authorized replay** (`conn.startReplayAuthorized(...)`) is the **member surface**. The session is authorized by a module **replay grant procedure** at session start: the server invokes the named procedure as you, and the `ReplayGrant` it returns (a table plus a time window) bounds the entire session. Seeks and restarts re-invoke the procedure. The TurboTwin telemetry module ships two grant procedures: `replayTelemetry` (`primitive_telemetry_double`) and `replayTransforms` (`twin_transform`), each taking `{ fromMicros }` and requiring at least the Reader role.
-- **Raw replay** (`conn.replay.start(...)` with no grant procedure) is an **admin/owner surface**: the server requires a temporal-read scope on the token (plus private-table read rights if any subscribed table is private) and fails closed otherwise. Use it for ops tooling and service tokens, not member-facing apps.
+| To replay | Grant procedure | Subscribe to |
+|---|---|---|
+| Readings of one primitive stream type | `replayTelemetryValues` | That type's table: `{ tag: 'Bool' }` grants `primitive_telemetry_bool`, and so on for all 19 primitive types |
+| Double-precision readings (shorthand) | `replayTelemetry` | `primitive_telemetry_double` |
+| Positions and orientations | `replayTransforms` | `twin_transform` |
+
+`replayTelemetryValues` takes `{ streamType, fromMicros }` and refuses `Complex` and `Location`. The other two take `{ fromMicros }`. All three require at least the Reader role. A grant covers one table, so a session replays one stream type: subscribe to that type's table before you start.
+
+Raw replay (`conn.replay.start()`) is for administrative tools with temporal read access. Private tables also require permission to read them.
 
 ## Quick Start
 
-```typescript
-import { DbConnection } from './module_bindings';
+Choose a time when the project recorded double-precision telemetry. Replace the server URL and database name, and provide `getAuthToken()` to return the current access token. Register your handlers first, then start playback after the subscription applies.
 
-// 1. Build a replay connection
-const conn = await DbConnection.builder()
+```typescript
+import { TelemetryDbConnection as DbConnection } from '@turbotwin/sdk';
+
+const conn = DbConnection.builder()
   .withUri('wss://your-instance.turbotwin.cloud')
   .withDatabaseName('myorg-myproject-telemetry')
+  .withToken(getAuthToken())
   .withTokenProvider(() => getAuthToken())
-  .withReplay()      // Enables replay mode
+  .withReplay()
   .withCompression('gzip')
-  .onConnect((conn) => {
-    // 2. Subscribe to tables (same as live mode)
+  .onConnect(conn => {
+    const readings = conn.db.primitiveTelemetryDouble;
+    readings.onInsert((ctx, row) => {
+      if (ctx.replayTimestamp) console.log(ctx.replayTimestamp.toDate(), row.value);
+    });
+    readings.onUpdate((ctx, previous, row) => {
+      if (ctx.replayTimestamp) console.log(ctx.replayTimestamp.toDate(), row.value);
+    });
     conn.subscriptionBuilder()
       .onApplied(() => {
-        // 3. Start replay after subscription is ready, authorized by the
-        //    telemetry module's replayTelemetry grant procedure
         const fromMicros = Date.parse('2025-06-15T10:00:00Z') * 1000;
         conn.startReplayAuthorized(
           'replayTelemetry',
-          { fromMicros: BigInt(fromMicros) },   // grant procedure args
-          {
-            fromMicros,
-            speed: 10,        // 10x real-time
-            resolution: 100,  // Full resolution
-          },
-        );
+          { fromMicros: BigInt(fromMicros) },
+          { fromMicros, speed: 10, resolution: 100 },
+        ).catch(console.error);
       })
       .subscribe('SELECT * FROM primitive_telemetry_double');
-
-    // 4. Your existing handlers receive historical data
-    conn.db.primitive_telemetry_double.onInsert((ctx, row) => {
-      // ctx.replayTimestamp contains the original commit time
-      console.log(row.value, ctx.replayTimestamp?.toDate());
-    });
   })
   .build();
 ```
 
-Data arrives through the same `onInsert`/`onUpdate`/`onDelete` callbacks you use for live data. The only difference is that each callback's `EventContext` carries a `replayTimestamp` field with the original commit time.
+You should see recorded times and values at ten times normal speed. The timestamp check skips initial subscription rows without a historical timestamp. Call `conn.disconnect()` when you're done.
 
 ## Connection Setup
 
-A replay connection is a separate WebSocket from your live connection. While a replay session runs, it receives history, not live updates. The server does not make it read-only: a reducer called on it runs like one called on a live connection, so keep writes on your live connection.
+Call `withReplay()` before `build()`. You can't switch an open live connection into replay mode.
+
+**Replay connections can still write.** A reducer called here changes the live database. Keep edits on your live connection and disable write controls while users inspect history.
 
 ```typescript
 const builder = DbConnection.builder()
   .withUri(host)
   .withDatabaseName(moduleName)
+  .withToken(getAuthToken())
   .withTokenProvider(() => getAuthToken())
   .withReplay();   // Appends ?replay=true and uses the TurboTwin replay subprotocol
 ```
 
-**Important:** `withReplay()` must be called before `build()`. You cannot switch an existing live connection to replay mode -- create a separate connection. Replay messages travel only on the `v3.bsatn.turbotwin` / `v2.bsatn.turbotwin` websocket subprotocols, which `withReplay()` negotiates; replay calls on a connection built without it reject, and a server rejects `?replay=true` on any other subprotocol. An SDK from before this change cannot replay against a current server, and vice versa.
+Replay commands fail on ordinary connections. The server also rejects `?replay=true` unless the SDK negotiates a TurboTwin replay subprotocol. Use compatible server and SDK releases.
 
 ### Wire Protocol
 
-You do not need this to use the SDK; it is here for anyone writing a client by hand.
+The SDK handles the following details. You'll need them if you're implementing a client.
 
 - **Subprotocol.** `withReplay()` offers `v3.bsatn.turbotwin` first, then `v2.bsatn.turbotwin`. The v2 variant carries one message per websocket frame; the v3 variant carries one or more consecutive messages per frame.
 - **Envelope.** Every message on such a connection, in both directions, is a two-variant BSATN sum: tag `0` = `Std` (an unchanged upstream v2 `ClientMessage` / `ServerMessage`), tag `1` = `Replay` (a `ReplayClientMessage` / `ReplayServerMessage`). The tags never move. The upstream v2 message types carry no TurboTwin variant.
@@ -88,50 +94,35 @@ You do not need this to use the SDK; it is here for anyone writing a client by h
 
 ## ReplayController API
 
-Every `DbConnection` exposes a `replay` property of type `ReplayController`. On connections built without `withReplay()`, calling `start()` will error.
+Control playback with `conn.replay` after starting a session. Each replay connection needs at least one active subscription.
 
 ### Starting Replay
 
-The member path is `startReplayAuthorized` on the connection itself -- it names a replay grant procedure, serializes its typed arguments, and starts the session under the returned grant:
+Use the same start time for the grant and playback options. The procedure takes a `bigint`, while the options take a `number`. Both use microseconds since the Unix epoch.
 
 ```typescript
-conn.startReplayAuthorized(
-  'replayTelemetry',                  // grant procedure accessor name
-  { fromMicros: BigInt(fromMicros) }, // the procedure's typed arguments
-  {                                    // start options (same as replay.start)
-    fromMicros: number,          // Start timestamp (microseconds since Unix epoch)
-    speed?: number,              // Playback rate (default: 1). 0 = unpaced (as fast as possible)
-    direction?: 'forward' | 'backward',  // Default: 'forward'
-    resolution?: number,         // 1-100, density of commits per frame (default: 100)
-  },
+const fromMicros = (Date.now() - 30 * 60 * 1000) * 1000;
+await conn.startReplayAuthorized(
+  'replayTelemetry',
+  { fromMicros: BigInt(fromMicros) },
+  { fromMicros, speed: 10 },
 );
 ```
 
-The raw form (admin/owner surface -- see [Authorization](#authorization-two-ways-to-start)) takes just the start options:
+For [raw replay](#authorization-two-ways-to-start), pass only the options.
 
 ```typescript
-conn.replay.start({
-  fromMicros: number,
-  speed?: number,
-  direction?: 'forward' | 'backward',
-  resolution?: number,
-});
+await conn.replay.start({ fromMicros, speed: 10 });
 ```
 
-Both return a `Promise<void>` that resolves when the server acknowledges with `ReplayStarted`. At least one active subscription is required before starting.
+Both promises resolve when the server acknowledges `ReplayStarted`. To move within the same session, [seek](#seeking) to a new time.
 
-**Converting timestamps:**
-
-```typescript
-// From ISO string
-const fromMicros = Date.parse('2025-06-15T10:00:00Z') * 1000;
-
-// From Date object
-const fromMicros = someDate.getTime() * 1000;
-
-// Relative (30 minutes ago)
-const fromMicros = (Date.now() - 30 * 60 * 1000) * 1000;
-```
+| Option | Meaning | Default |
+|---|---|---|
+| `fromMicros` | Start time. Use `date.getTime() * 1000` or `Date.parse(isoString) * 1000`. | Required |
+| `speed` | Playback rate. Zero runs as fast as possible. | `1` |
+| `direction` | `'forward'` or `'backward'` | `'forward'` |
+| `resolution` | Percentage of commits to include (1–100) | `100` |
 
 ### Speed Control
 
@@ -151,6 +142,8 @@ await conn.replay.resume();
 ```
 
 ### Seeking
+
+Use microseconds for an absolute position and milliseconds for a relative jump.
 
 ```typescript
 // Jump to absolute timestamp
@@ -193,7 +186,7 @@ await conn.replay.setDensity(100);  // Every commit (full detail)
 
 ## Events
 
-Subscribe to replay lifecycle events:
+Listen for playback changes to update your controls and show errors.
 
 ```typescript
 conn.replay.on('started', ({ fromMicros, speed, direction }) => {
@@ -223,12 +216,12 @@ conn.replay.on('error', (error) => {
   console.error('Replay error:', error.message);
 });
 
-conn.replay.on('ended', ({ reason, error? }) => {
+conn.replay.on('ended', ({ reason, error }) => {
   // reason: 'endOfHistory' | 'error'
 });
 ```
 
-All `on()` calls return a disposer function:
+Each `on()` call returns a function you can use to remove that listener.
 
 ```typescript
 const dispose = conn.replay.on('speedChanged', handler);
@@ -238,10 +231,10 @@ dispose();  // Removes the listener
 
 ## Per-Row Timestamps
 
-In replay mode, every row delivered to your callbacks carries the original commit timestamp. Access it via `ctx.replayTimestamp`:
+Use `ctx.replayTimestamp` for chart positions when the server sends per-row commit times. Check for the timestamp before plotting.
 
 ```typescript
-conn.db.myTable.onInsert((ctx, row) => {
+conn.db.primitiveTelemetryDouble.onInsert((ctx, row) => {
   if (ctx.replayTimestamp) {
     const originalTime = ctx.replayTimestamp.toDate();
     console.log('This row was committed at:', originalTime);
@@ -249,54 +242,27 @@ conn.db.myTable.onInsert((ctx, row) => {
 });
 ```
 
-This is the actual server-side commit time, not a wall-clock estimate. Use it for accurate timeline positioning in charts and visualizations.
+The timestamp records the database commit. Use event-time queries if you need the [time of measurement](temporal-queries.md#event-time-vs-system-time).
 
 ## React Integration
 
-For React applications, the SDK provides a `useReplayConnection` hook that manages the replay connection lifecycle, data buffering, and React state:
+Store the replay connection outside the render loop. Subscribe to status changes in an effect and remove each listener when the component unmounts or the connection changes.
 
-```typescript
-import { useReplayConnection } from './hooks/useReplayConnection';
+```tsx
+import { useEffect, useState } from 'react';
+import type { TelemetryDbConnection } from '@turbotwin/sdk';
 
-function ReplayChart({ host, dbName }) {
-  const {
-    status,
-    direction,
-    dataRef,           // MutableRef to sliding-window data buffer
-    getCurrentReplayMs,
-    startReplay,
-    pauseReplay,
-    resumeReplay,
-    setReplaySpeed,
-    setReplayDirection,
-    setDensity,
-    seek,
-    seekBy,
-    stopReplay,
-    error,
-    replayTimeMicros,
-    isAtLiveTail,
-    currentSpeed,
-    currentDensity,
-  } = useReplayConnection({ host, dbName, timeWindowMs: 30_000 });
-
-  const handleStart = () => {
-    const fromMicros = Date.parse('2025-06-15T10:00:00Z') * 1000;
-    startReplay(fromMicros, 10);  // 10x speed
-  };
-
-  // dataRef.current is an array of historical readings
-  // Updated imperatively (no React re-renders for data updates)
-  // Read from your own rAF loop for chart rendering
+function PlaybackStatus({ conn }: { conn: TelemetryDbConnection }) {
+  const [speed, setSpeed] = useState(conn.replay.speed);
+  useEffect(() => {
+    setSpeed(conn.replay.speed);
+    return conn.replay.on('speedChanged', setSpeed);
+  }, [conn]);
+  return <span>{speed === 0 ? 'Unpaced' : `${speed}×`}</span>;
 }
 ```
 
-**Key design decisions in the hook:**
-
-- **No React state for data updates** -- `dataRef` is a mutable ref updated imperatively. This avoids re-rendering on every incoming row (~hundreds per second at high speeds).
-- **Sliding window** -- Old entries are pruned automatically based on `timeWindowMs`.
-- **Drift correction** -- The display clock re-anchors from server timestamps every 200ms to prevent wall-clock drift at high replay speeds.
-- **Gate on ReplayStarted** -- Rows from the initial `SubscribeApplied` are dropped until `ReplayStarted` fires, preventing live-state bleed into the replay chart.
+For fast streams, keep the latest readings in a bounded `useRef` buffer and draw once per animation frame. Start filling the buffer when playback starts. Clear it on seek and use server timestamps to keep the display clock aligned.
 
 ## Performance Tips
 
@@ -308,7 +274,9 @@ function ReplayChart({ host, dbName }) {
 | Smooth chart scrolling | Use `speed: 1-100`, read `replayTimeMicros` for X-axis |
 | Reducing bandwidth | `withCompression('gzip')` is on by default |
 
-**Throughput benchmarks** (62 Hz data source):
+**Example throughput with a 62 Hz source**
+
+Use these measurements as a guide. Your throughput depends on row size, the connection and the client.
 
 | Speed | Effective Rate |
 |-------|---------------|
@@ -319,15 +287,17 @@ function ReplayChart({ host, dbName }) {
 
 ## Complete Example: Replay Dashboard
 
+Pass the current token provider to `startReplayDashboard`. Replace `updateChart` and `showStatus` with your UI callbacks, and clear the previous chart when you start a new session.
+
 ```typescript
-import { DbConnection } from './module_bindings';
+import { TelemetryDbConnection as DbConnection } from '@turbotwin/sdk';
 
 let replayConn: DbConnection | null = null;
 
-async function startReplayDashboard(
+function startReplayDashboard(
   host: string,
   dbName: string,
-  token: string,
+  getAuthToken: () => string,
   fromTime: Date,
   speed: number
 ) {
@@ -336,22 +306,26 @@ async function startReplayDashboard(
     replayConn.disconnect();
   }
 
-  replayConn = await DbConnection.builder()
+  replayConn = DbConnection.builder()
     .withUri(host)
     .withDatabaseName(dbName)
+    .withToken(getAuthToken())
     .withTokenProvider(() => getAuthToken())
     .withReplay()
     .withCompression('gzip')
     .onConnect((conn) => {
-      // Wire up data handlers
-      conn.db.primitive_telemetry_double.onInsert((ctx, row) => {
-        updateChart(row, ctx.replayTimestamp?.toDate());
+      const readings = conn.db.primitiveTelemetryDouble;
+      readings.onInsert((ctx, row) => {
+        if (ctx.replayTimestamp) updateChart(row, ctx.replayTimestamp.toDate());
+      });
+      readings.onUpdate((ctx, previous, row) => {
+        if (ctx.replayTimestamp) updateChart(row, ctx.replayTimestamp.toDate());
       });
 
       // Wire up replay events
       conn.replay.on('started', () => showStatus('Playing'));
       conn.replay.on('paused', () => showStatus('Paused'));
-      conn.replay.on('caughtUp', () => showStatus('Live'));
+      conn.replay.on('caughtUp', () => showStatus('Caught up'));
       conn.replay.on('endOfHistory', () => showStatus('End of history'));
       conn.replay.on('error', (err) => showStatus(`Error: ${err.message}`));
 
@@ -363,17 +337,15 @@ async function startReplayDashboard(
             'replayTelemetry',
             { fromMicros: BigInt(fromMicros) },
             { fromMicros, speed },
-          );
+          ).catch(err => showStatus(String(err)));
         })
         .subscribe('SELECT * FROM primitive_telemetry_double');
     })
     .build();
 }
 
-// UI controls -- no reconnection needed
-document.getElementById('pauseBtn').onclick = () => replayConn?.replay.pause();
-document.getElementById('resumeBtn').onclick = () => replayConn?.replay.resume();
-document.getElementById('speedSlider').oninput = (e) => {
-  replayConn?.replay.setSpeed(parseFloat(e.target.value));
-};
+document.getElementById('pauseBtn')?.addEventListener('click', () => replayConn?.replay.pause());
+document.getElementById('resumeBtn')?.addEventListener('click', () => replayConn?.replay.resume());
+const slider = document.querySelector<HTMLInputElement>('#speedSlider');
+slider?.addEventListener('input', () => replayConn?.replay.setSpeed(slider.valueAsNumber));
 ```

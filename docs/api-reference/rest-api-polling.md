@@ -1,34 +1,41 @@
 # REST API Polling Reducers
 
-REST API polling reducers enable server-side polling of external REST APIs, with automatic extraction of response fields into telemetry streams. All reducers run in the **Telemetry Module**.
+Configure Telemetry to fetch a REST endpoint on a schedule. Each mapping selects a field in the JSON response and writes it to a stream. See the [polling guide](../guides/rest-api-polling.md) for the web client workflow.
 
 ## Quick Start
 
+Use a test endpoint that returns a number at `data.temperature`. Replace the sample URL, configure a Double stream and supply `apiKey` from your secret store. Subscribe to `rest_endpoint` first so you can look up the assigned ID. This example stops after three polls.
+
 ```typescript
 // 1. Create an endpoint
-connections.telemetry.reducers.createRestEndpoint({
+await connections.telemetry.reducers.createRestEndpoint({
   name: 'Weather Station',
   description: 'Local weather data',
   url: 'https://api.weather.example.com/v1/current',
-  method: { Get: {} },
+  method: { tag: 'Get' },
   headersJson: '{}',
   queryParamsJson: '{"station_id": "WS-001"}',
   pathParamsJson: '{}',
   bodyTemplate: '',
-  authType: { ApiKeyQuery: {} },
+  authType: { tag: 'ApiKeyQuery' },
   enabled: true,
   specId: 0n
 });
 
-// 2. Set credentials
-connections.telemetry.reducers.setRestCredentials({
-  endpointId: 1n,
-  credentialJson: '{"key_name": "api_key", "key_value": "your-key-here"}'
+// 2. Read back the ID before attaching credentials.
+const station = [...connections.telemetry.db.restEndpoint.iter()]
+  .find(row => row.name === 'Weather Station');
+if (!station) throw new Error('Check the rest_endpoint subscription');
+const endpointId = station.endpointId;
+
+await connections.telemetry.reducers.setRestCredentials({
+  endpointId,
+  credentialJson: JSON.stringify({ key_name: 'api_key', key_value: apiKey })
 });
 
 // 3. Add a response mapping
-connections.telemetry.reducers.createResponseMapping({
-  endpointId: 1n,
+await connections.telemetry.reducers.createResponseMapping({
+  endpointId,
   jsonPath: 'data.temperature',
   targetStreamName: 'weather_station_temp',
   targetTwinId: 'weather-station-001',
@@ -41,11 +48,11 @@ connections.telemetry.reducers.createResponseMapping({
   detectedType: 'number'
 });
 
-// 4. Start polling (every 60 seconds, unlimited)
-connections.telemetry.reducers.startRestPolling({
-  endpointId: 1n,
+// 4. Start polling (every 60 seconds, three requests)
+await connections.telemetry.reducers.startRestPolling({
+  endpointId,
   intervalMs: 60000n,
-  maxPolls: 0n
+  maxPolls: 3n
 });
 ```
 
@@ -53,19 +60,19 @@ connections.telemetry.reducers.startRestPolling({
 
 ### createRestEndpoint
 
-Create a new REST API endpoint definition.
+Replace the sample URL with a reachable HTTPS endpoint. The remaining examples use sample endpoint, mapping and polling IDs. Look up the actual IDs in your project before making changes.
 
 ```typescript
-connections.telemetry.reducers.createRestEndpoint({
+await connections.telemetry.reducers.createRestEndpoint({
   name: 'ISS Position',
   description: 'International Space Station current position',
-  url: 'https://api.open-notify.org/iss-now.json',
-  method: { Get: {} },
+  url: 'https://api.example.com/iss-now.json',
+  method: { tag: 'Get' },
   headersJson: '{}',
   queryParamsJson: '{}',
   pathParamsJson: '{}',
   bodyTemplate: '',
-  authType: { None: {} },
+  authType: { tag: 'None' },
   enabled: true,
   specId: 0n  // 0 = manually created
 });
@@ -76,7 +83,7 @@ connections.telemetry.reducers.createRestEndpoint({
 | `name` | string | Unique endpoint name |
 | `description` | string | Human-readable description |
 | `url` | string | Full URL to poll |
-| `method` | HttpMethod | `{ Get: {} }`, `{ Post: {} }`, `{ Put: {} }`, `{ Patch: {} }`, `{ Delete: {} }` |
+| `method` | HttpMethod | `{ tag: 'Get' }`, `{ tag: 'Post' }`, `{ tag: 'Put' }`, `{ tag: 'Patch' }`, `{ tag: 'Delete' }` |
 | `headersJson` | string | JSON object of custom headers |
 | `queryParamsJson` | string | JSON object of query parameters. Store plain values: the poller percent-encodes keys and values (an existing `%XX` escape is kept as is) |
 | `pathParamsJson` | string | JSON object of `{name}` placeholder values, percent-encoded as one path segment each |
@@ -90,19 +97,28 @@ connections.telemetry.reducers.createRestEndpoint({
 Update an existing endpoint. Same parameters as create, plus `endpointId`. Turning `enabled` off pauses its running sessions. Changing `authType` or the URL origin (scheme, host, port) deletes the stored credentials, so set them again with `setRestCredentials`.
 
 ```typescript
-connections.telemetry.reducers.updateRestEndpoint({
+await connections.telemetry.reducers.updateRestEndpoint({
   endpointId: 1n,
   name: 'ISS Position v2',
-  // ... all other fields
+  description: 'Current position',
+  url: 'https://api.example.com/iss-now.json',
+  method: { tag: 'Get' },
+  headersJson: '{}',
+  queryParamsJson: '{}',
+  pathParamsJson: '{}',
+  bodyTemplate: '',
+  authType: { tag: 'None' },
+  enabled: true,
+  specId: 0n,
 });
 ```
 
 ### deleteRestEndpoint
 
-Delete an endpoint. **Fails if any polling session is Running or Paused** — stop polling first.
+Stop all Running or Paused sessions for the endpoint before deleting it. Otherwise the server rejects the call.
 
 ```typescript
-connections.telemetry.reducers.deleteRestEndpoint({ endpointId: 1n });
+await connections.telemetry.reducers.deleteRestEndpoint({ endpointId: 1n });
 ```
 
 ### enableRestEndpoint / disableRestEndpoint
@@ -110,23 +126,23 @@ connections.telemetry.reducers.deleteRestEndpoint({ endpointId: 1n });
 Toggle an endpoint's enabled state. Disabling pauses the endpoint's Running polling sessions and drops their pending ticks. Enabling does not resume them: call `resumeRestPolling`.
 
 ```typescript
-connections.telemetry.reducers.enableRestEndpoint({ endpointId: 1n });
-connections.telemetry.reducers.disableRestEndpoint({ endpointId: 1n });
+await connections.telemetry.reducers.enableRestEndpoint({ endpointId: 1n });
+await connections.telemetry.reducers.disableRestEndpoint({ endpointId: 1n });
 ```
 
 ## Response Mapping
 
-Response mappings define how to extract values from the API response JSON and write them to telemetry streams.
+For a scalar, map one JSON field to one stream. For a position, map latitude and longitude to different components of the same stream.
 
 ### createResponseMapping
 
 ```typescript
-connections.telemetry.reducers.createResponseMapping({
+await connections.telemetry.reducers.createResponseMapping({
   endpointId: 1n,
   jsonPath: 'iss_position.latitude',
   targetStreamName: 'iss_location',
   targetTwinId: 'iss-001',
-  valueType: { Location: {} },
+  valueType: { tag: 'Location' },
   eventTimeJsonPath: '',
   eventTimeFormat: '',
   description: 'ISS latitude',
@@ -167,11 +183,11 @@ connections.telemetry.reducers.createResponseMapping({
 | `{ tag: 'Double' }` | `primitive_telemetry_double` | Floating-point values |
 | `{ tag: 'Float' }` | `primitive_telemetry_float` | Lower-precision floats |
 | `{ tag: 'Integer' }` | `primitive_telemetry_integer` | 32-bit integers (a value outside that range is refused with an error that says to map it as Long) |
-| `{ Long: {} }` | `primitive_telemetry_long` | 64-bit integers |
-| `{ Bool: {} }` | `primitive_telemetry_bool` | Boolean values |
+| `{ tag: 'Long' }` | `primitive_telemetry_long` | 64-bit integers |
+| `{ tag: 'Bool' }` | `primitive_telemetry_bool` | Boolean values |
 | `{ tag: 'String' }` | `primitive_telemetry_string` | String values |
-| `{ Location: {} }` | `twin_transform` | GPS coordinates (grouped by stream, see below) |
-| `{ Array: {} }` | `complex_telemetry` | Array values |
+| `{ tag: 'Location' }` | `twin_transform` | GPS coordinates (grouped by stream, see below) |
+| `{ tag: 'Array' }` | `complex_telemetry` | Array values |
 
 ### Type Compatibility
 
@@ -190,16 +206,16 @@ When mapping discovered fields, the `detectedType` determines which `valueType` 
 
 ### Location Components
 
-To map GPS/position data, create multiple mappings with the same `targetStreamName` and `valueType: { Location: {} }`, each with a different `targetComponent`:
+To map GPS/position data, create multiple mappings with the same `targetStreamName` and `valueType: { tag: 'Location' }`, each with a different `targetComponent`:
 
 ```typescript
 // Latitude
-connections.telemetry.reducers.createResponseMapping({
+await connections.telemetry.reducers.createResponseMapping({
   endpointId: 1n,
   jsonPath: 'iss_position.latitude',
   targetStreamName: 'iss_location',
   targetTwinId: 'iss-001',
-  valueType: { Location: {} },
+  valueType: { tag: 'Location' },
   eventTimeJsonPath: '', eventTimeFormat: '',
   description: 'ISS latitude',
   enabled: true,
@@ -208,12 +224,12 @@ connections.telemetry.reducers.createResponseMapping({
 });
 
 // Longitude
-connections.telemetry.reducers.createResponseMapping({
+await connections.telemetry.reducers.createResponseMapping({
   endpointId: 1n,
   jsonPath: 'iss_position.longitude',
   targetStreamName: 'iss_location',
   targetTwinId: 'iss-001',
-  valueType: { Location: {} },
+  valueType: { tag: 'Location' },
   eventTimeJsonPath: '', eventTimeFormat: '',
   description: 'ISS longitude',
   enabled: true,
@@ -226,11 +242,11 @@ All components for the same `targetStreamName` are grouped and written as a sing
 
 ### mapResponseField / unmapResponseField
 
-Convenience reducers for mapping/unmapping discovered fields:
+Assign a discovered field to a stream or clear the assignment without deleting the field.
 
 ```typescript
 // Map a field to a stream
-connections.telemetry.reducers.mapResponseField({
+await connections.telemetry.reducers.mapResponseField({
   mappingId: 5n,
   targetStreamName: 'sensor_001_temp',
   targetComponent: '',
@@ -238,17 +254,17 @@ connections.telemetry.reducers.mapResponseField({
 });
 
 // Unmap a field (clear stream assignment)
-connections.telemetry.reducers.unmapResponseField({ mappingId: 5n });
+await connections.telemetry.reducers.unmapResponseField({ mappingId: 5n });
 ```
 
 ## Polling Control
 
 ### startRestPolling
 
-Start polling an endpoint at a regular interval.
+Pick a polling interval and a request limit. An unlimited session continues even after the client disconnects.
 
 ```typescript
-connections.telemetry.reducers.startRestPolling({
+await connections.telemetry.reducers.startRestPolling({
   endpointId: 1n,
   intervalMs: 5000n,   // every 5 seconds
   maxPolls: 100n        // stop after 100 polls (0 = unlimited)
@@ -266,9 +282,9 @@ The first poll fires about 100 ms after the call.
 ### stopRestPolling / pauseRestPolling / resumeRestPolling
 
 ```typescript
-connections.telemetry.reducers.stopRestPolling({ pollingId: 1n });
-connections.telemetry.reducers.pauseRestPolling({ pollingId: 1n });
-connections.telemetry.reducers.resumeRestPolling({ pollingId: 1n });
+await connections.telemetry.reducers.pauseRestPolling({ pollingId: 1n });
+await connections.telemetry.reducers.resumeRestPolling({ pollingId: 1n });
+await connections.telemetry.reducers.stopRestPolling({ pollingId: 1n });
 ```
 
 ### stopAllRestPolling
@@ -276,7 +292,7 @@ connections.telemetry.reducers.resumeRestPolling({ pollingId: 1n });
 Stop all active polling sessions:
 
 ```typescript
-connections.telemetry.reducers.stopAllRestPolling({});
+await connections.telemetry.reducers.stopAllRestPolling({});
 ```
 
 ### Polling Lifecycle
@@ -291,16 +307,16 @@ connections.telemetry.reducers.stopAllRestPolling({});
 | Paused → Stopped | `stopRestPolling` |
 | Error → Stopped | `stopRestPolling` |
 
-> **Backoff:** On consecutive errors, the polling interval increases exponentially (up to 64x the base interval). On success, the interval resets to normal. After 10 consecutive errors, polling auto-stops with `Error` status — call `stopRestPolling` then `startRestPolling` to retry.
+After consecutive errors the interval doubles up to 64 times the original delay. A successful poll restores the normal interval. After 10 consecutive errors, polling enters `Error`. Correct the cause, call `stopRestPolling`, then call `startRestPolling` to try again.
 
 ## Credentials
 
-Credentials are stored in a **private table** — they are never sent to client subscriptions.
+The server stores credentials in a private table excluded from client subscriptions. Supply secrets at runtime. Keep them out of source files, URLs and logs.
 
 ### setRestCredentials
 
 ```typescript
-connections.telemetry.reducers.setRestCredentials({
+await connections.telemetry.reducers.setRestCredentials({
   endpointId: 1n,
   credentialJson: '{"token": "your-bearer-token"}'
 });
@@ -309,40 +325,19 @@ connections.telemetry.reducers.setRestCredentials({
 ### deleteRestCredentials
 
 ```typescript
-connections.telemetry.reducers.deleteRestCredentials({ endpointId: 1n });
+await connections.telemetry.reducers.deleteRestCredentials({ endpointId: 1n });
 ```
 
 ### Auth Type Examples
 
-**Bearer Token:**
+Use the tag in the endpoint's `authType` field. Pass the corresponding JSON string to `setRestCredentials` as `credentialJson`. Replace placeholders with values from your secret store.
 
-```typescript
-// Set auth type on endpoint
-authType: { BearerToken: {} }
-// Set credentials
-credentialJson: '{"token": "eyJhbGciOiJIUzI1NiIs..."}'
-```
-
-**Basic Auth:**
-
-```typescript
-authType: { BasicAuth: {} }
-credentialJson: '{"username": "user", "password": "pass"}'
-```
-
-**API Key in Header:**
-
-```typescript
-authType: { ApiKeyHeader: {} }
-credentialJson: '{"key_name": "X-API-Key", "key_value": "abc123"}'
-```
-
-**API Key in Query String:**
-
-```typescript
-authType: { ApiKeyQuery: {} }
-credentialJson: '{"key_name": "api_key", "key_value": "abc123"}'
-```
+| `authType` | JSON contents |
+|---|---|
+| `{ tag: 'BearerToken' }` | `{"token":"<token>"}` |
+| `{ tag: 'BasicAuth' }` | `{"username":"<user>","password":"<password>"}` |
+| `{ tag: 'ApiKeyHeader' }` | `{"key_name":"X-API-Key","key_value":"<key>"}` |
+| `{ tag: 'ApiKeyQuery' }` | `{"key_name":"api_key","key_value":"<key>"}` |
 
 ## OpenAPI Import
 
@@ -351,7 +346,7 @@ Upload an OpenAPI v3.0 or v3.1 specification to auto-generate endpoints and disc
 ### uploadOpenapiSpec
 
 ```typescript
-connections.telemetry.reducers.uploadOpenapiSpec({
+await connections.telemetry.reducers.uploadOpenapiSpec({
   name: 'Weather API v2',
   specJson: JSON.stringify(openapiSpec)  // must be JSON, not YAML
 });
@@ -369,7 +364,7 @@ This creates a `RestEndpoint` row for each operation in the spec (enabled for GE
 ### deleteOpenapiSpec
 
 ```typescript
-connections.telemetry.reducers.deleteOpenapiSpec({
+await connections.telemetry.reducers.deleteOpenapiSpec({
   specId: 1n,
   deleteEndpoints: true  // cascade-delete endpoints + mappings
 });
@@ -377,10 +372,10 @@ connections.telemetry.reducers.deleteOpenapiSpec({
 
 ### reparseOpenapiSpec
 
-Re-parse a stored spec (deletes and recreates endpoints/mappings):
+Reparse a stored specification only when you intend to delete and recreate its endpoints and mappings.
 
 ```typescript
-connections.telemetry.reducers.reparseOpenapiSpec({ specId: 1n });
+await connections.telemetry.reducers.reparseOpenapiSpec({ specId: 1n });
 ```
 
 ### replaceOpenapiSpec
@@ -388,26 +383,26 @@ connections.telemetry.reducers.reparseOpenapiSpec({ specId: 1n });
 Replace a spec with new JSON in one transaction. Its endpoints and mappings are regenerated and their stored credentials are deleted; a spec that fails to parse leaves the old one untouched:
 
 ```typescript
-connections.telemetry.reducers.replaceOpenapiSpec({ specId: 1n, name: 'Weather API', specJson });
+await connections.telemetry.reducers.replaceOpenapiSpec({ specId: 1n, name: 'Weather API', specJson });
 ```
 
 ## Monitoring
 
-Subscribe to polling tables for real-time status:
+Subscribe to `rest_polling` and `rest_poll_log` before starting a session. Check the first response code and verify that the target stream receives a value.
 
 ```typescript
 // Watch polling status
-connections.telemetry.db.rest_polling.onInsert((polling) => {
+connections.telemetry.db.restPolling.onInsert((_ctx, polling) => {
   console.log(`Polling started: endpoint ${polling.endpointId}, interval ${polling.intervalMs}ms`);
 });
 
-connections.telemetry.db.rest_polling.onUpdate((oldPolling, newPolling) => {
-  console.log(`Poll #${newPolling.totalPolls}: status=${newPolling.status}, ` +
+connections.telemetry.db.restPolling.onUpdate((_ctx, oldPolling, newPolling) => {
+  console.log(`Poll #${newPolling.totalPolls}: status=${newPolling.status.tag}, ` +
     `last HTTP ${newPolling.lastStatusCode}`);
 });
 
 // Watch poll logs for errors
-connections.telemetry.db.rest_poll_log.onInsert((log) => {
+connections.telemetry.db.restPollLog.onInsert((_ctx, log) => {
   if (log.level === 'error') {
     console.error(`Poll error: ${log.message}`);
   }
@@ -418,10 +413,10 @@ connections.telemetry.db.rest_poll_log.onInsert((log) => {
 
 ```typescript
 // Remove stopped polling records
-connections.telemetry.reducers.clearStoppedPolls({});
+await connections.telemetry.reducers.clearStoppedPolls({});
 
 // Remove old log entries
-connections.telemetry.reducers.clearOldPollLogs({ maxAgeHours: 24n });
+await connections.telemetry.reducers.clearOldPollLogs({ maxAgeHours: 24n });
 ```
 
 ## See Also

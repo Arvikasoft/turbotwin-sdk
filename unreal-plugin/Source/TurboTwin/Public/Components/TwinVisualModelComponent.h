@@ -24,7 +24,7 @@ class UTurboTwinAssetMountSubsystem;
 namespace TurboTwinTileset { class FLoad; }
 
 /**
- * @brief Info about a resolved visual asset from STDB.
+ * @brief Info about a resolved visual asset from Spacetime.
  */
 USTRUCT(BlueprintType)
 struct FVisualAssetInfo
@@ -45,7 +45,7 @@ struct FVisualAssetInfo
 
 	/**
 	 * Asset module asset_id when @c AssetSource == AssetModule. -1 means unset
-	 * (mirrors the SpacetimeDB `Option<u64>` row column). Meaningful for every
+	 * (mirrors the Spacetime `Option<u64>` row column). Meaningful for every
 	 * AssetModule row (pak, laz / las, 3dtiles).
 	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Visual Model")
@@ -58,7 +58,7 @@ struct FVisualAssetInfo
  * @brief Component that handles visual model loading for a twin actor.
  *
  * Dynamically added at runtime only when a twin has a visual asset association
- * in SpacetimeDB. Handles STDB lookup, file resolution, USD cache interaction,
+ * in Spacetime. Handles Spacetime lookup, file resolution, USD cache interaction,
  * and mesh instancing.
  *
  * Reads TwinId and ConnectionName from the owning ATwinActor.
@@ -72,7 +72,7 @@ public:
 	UTwinVisualModelComponent();
 
 	/**
-	 * Orchestrates visual model loading: settings check -> STDB resolve -> format dispatch.
+	 * Orchestrates visual model loading: settings check -> Spacetime resolve -> format dispatch.
 	 * Safe to call multiple times — skips if a model is already loaded.
 	 *
 	 * When UTurboTwinVisualLoadQueueSubsystem is present and enabled, this stops
@@ -124,7 +124,7 @@ public:
 	void StartQueuedLoad();
 
 	/**
-	 * Queue priority: volume (cm³) of the queued asset's STDB AABB scaled by its
+	 * Queue priority: volume (cm³) of the queued asset's Spacetime AABB scaled by its
 	 * effective correction. 0 when unknowable — disk assets, or bounds rows that
 	 * haven't synced yet (the queue re-reads at every pop, so late bounds still
 	 * sort right).
@@ -181,7 +181,7 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	/**
-	 * Resolve visual asset info from the STDB binding tables.
+	 * Resolve visual asset info from the Spacetime binding tables.
 	 * Priority: twin_asset_binding (by TwinId) -> model_asset_binding (by DTMI) -> empty.
 	 */
 	virtual FVisualAssetInfo ResolveVisualAsset() const;
@@ -463,7 +463,7 @@ private:
 	FVisualAssetInfo QueuedAssetInfo;
 
 	/**
-	 * Read the asset's scaled AABB from STDB (1m placeholder when not synced yet)
+	 * Read the asset's scaled AABB from Spacetime (1m placeholder when not synced yet)
 	 * and show the download bounds box for it. Extracted from LoadStoreRendition so the
 	 * box can appear at ENQUEUE time, before any download starts. Safe to call
 	 * again at dispatch: the box spawn is guarded, and a fresher bounds read just

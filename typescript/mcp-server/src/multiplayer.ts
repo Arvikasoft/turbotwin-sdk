@@ -4,7 +4,7 @@
  * Two modes, selected at startup via `TT_MCP_AGENT_MODE`:
  *
  * 1. User mode (default): the MCP server runs on a user's machine alongside
- *    their webclient or UE5 client. Same WorkOS identity → same SpacetimeDB
+ *    their webclient or UE5 client. Same WorkOS identity → same Spacetime
  *    identity. The webclient/UE owns the presence row + heartbeat; we just
  *    look it up so tools that need a presence_id (e.g., agent_*) can use it.
  *    This is what Claude Code does.

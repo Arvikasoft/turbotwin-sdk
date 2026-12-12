@@ -1,6 +1,8 @@
 # Claude Code Plugin Installation
 
-The TurboTwin plugin for Claude Code gives Claude read/write access to your TurboTwin platform account. It bundles the TurboTwin MCP server (prebuilt, nothing to build or install from npm) together with slash commands, skills and agents for digital twin work.
+Connect Claude Code to TurboTwin to explore a project, build a twin graph or [place a 3D model from a prompt](model-from-prompt.md). Claude can read and change data with your account's permissions. Check the selected organization and project before making edits.
+
+The plugin includes a prebuilt MCP server, commands, skills and agents. If you use Codex or Antigravity, follow [MCP Server Setup](../mcp-server/setup.md) instead.
 
 ## Prerequisites
 
@@ -19,7 +21,7 @@ The TurboTwin plugin for Claude Code gives Claude read/write access to your Turb
    claude plugin install turbotwin@turbotwin
    ```
 
-2. **Turn on auto-update. Do not skip this step: auto-update is off by default for this marketplace.** Without it your plugin stays on the version you installed while your instance gets updates. `/tt-status` says when it is off. In Claude Code: `/plugin` > **Marketplaces** > **turbotwin** > **Enable auto-update**. Or put this in your user settings (`~/.claude/settings.json`):
+2. **Enable auto-update.** This marketplace starts with updates off. Open `/plugin` and select **Marketplaces > turbotwin > Enable auto-update** so your tools stay in sync with your instance. Alternatively, merge the settings below into `~/.claude/settings.json`.
 
    ```json
    {
@@ -51,14 +53,14 @@ The TurboTwin plugin for Claude Code gives Claude read/write access to your Turb
 
 ## What the /tt-status action lines mean
 
-`/tt-status` (and the end of `/tt-login`) relays one line per thing you should act on. No lines means nothing to do.
+After sign-in, read the first line to confirm the server and profile. Each extra action line suggests a fix. If you see none, continue to the [first session](#quick-start-workflow).
 
 | Action line about | What to do |
 |-------------------|------------|
 | Auto-update is off | Enable it (step 2 above), or update by hand (below). |
 | The plugin catalog has not refreshed for a while | Update by hand, and check your git credential for github.com: without one, background updates fail silently. |
 | A newer release exists | Update by hand, or wait for auto-update and run `/reload-plugins`. |
-| Schema drift on a module | This plugin version and the module on your instance disagree about some tables. The line names the fix: a newer plugin exists (update), you run a source checkout (update it), or you run the newest plugin (after a stale catalog, it says to refresh the marketplace first). In the last case the module on your instance changed after this release, and the next plugin release fixes it: there is nothing to do locally. If your platform admin holds module updates, the instance can be older instead: ask them to apply the pending update. |
+| Schema drift on a module | The plugin and server disagree about a table. Refresh the catalog and update the plugin, or pull your source checkout. If you're up to date, check with your admin for a pending module update. If the server is ahead, you'll need the next plugin release. |
 
 ## Updating by hand
 
@@ -71,14 +73,16 @@ Then run `/reload-plugins` in any running session. Auto-update does the same in 
 
 ## Removing old copies
 
-Earlier guides configured the MCP server by hand. An old entry starts a second, outdated server next to the plugin's, so remove it:
+If you previously configured the server by hand, check for duplicates with `claude mcp list`. Look for an old `turbotwin` entry that uses `dist/`, `npx` or a vendored SDK path. Keep the plugin's own server.
+
+For a manual user or local entry, run the matching command. For a project entry, remove only that entry from the project's `.mcp.json`.
 
 ```bash
-claude mcp list
-claude mcp remove turbotwin -s <scope>
+claude mcp remove turbotwin -s user
+claude mcp remove turbotwin -s local
 ```
 
-Remove every `turbotwin` entry that runs a `dist/` path, `npx`, or a path inside a vendored SDK checkout; `<scope>` is `user`, `project` or `local`, as `claude mcp list` shows. A project-scope entry lives in that project's `.mcp.json`: delete it there. Also delete any TurboTwin instructions file you copied into a project root earlier; the plugin ships that knowledge itself.
+The plugin includes the TurboTwin instructions that earlier installations copied into the project root. Retire those copies after saving any custom guidance.
 
 ## Team repositories
 
@@ -92,7 +96,7 @@ To give every contributor of a repository the plugin, commit the settings snippe
 
 ## Available Commands
 
-Commands are slash commands you can type in Claude Code to trigger guided workflows. `/tt-help` lists the ones your installed version has.
+Type these commands in Claude Code. Run `/tt-help` to see which commands your version includes.
 
 | Command | Description |
 |---------|-------------|
@@ -125,7 +129,7 @@ Commands marked (UI) exist only where the [Claude Code UI](#claude-code-ui) load
 
 ## Available Skills
 
-Skills provide Claude with deep domain knowledge for specialized tasks. They are activated automatically when relevant, or you can reference them directly.
+Claude picks a skill based on your request. You can also ask for one by name.
 
 | Skill | Description |
 |-------|-------------|
@@ -143,7 +147,7 @@ Skills provide Claude with deep domain knowledge for specialized tasks. They are
 
 ## Available Agents
 
-Agents are sub-agents that Claude can delegate to for specific task types.
+Choose `data-explorer` to investigate a project without changing it. Choose `twin-builder` to create or update data.
 
 | Agent | Description | Tools |
 |-------|-------------|-------|
@@ -154,51 +158,57 @@ In Claude Code the plugin's MCP tools are named `mcp__plugin_turbotwin_turbotwin
 
 ## Turbot handoff and agent memory
 
-- When Turbot hands a conversation to Claude Code, it shows a `/handoff <id>` line. Run it in Claude Code: Claude fetches the bundle, claims it and continues the work. The bundle carries the notes Turbot could use in that chat: the org's, the open project's and, from a direct message, yours. Claude reads them first, as reference data.
-- `agent_memory` reads and changes the notes the org's agents keep (what Turbot remembers). You read the org notes, and read and change your own notes under `/memories/user/`, for example by asking Claude to "remember this for Turbot". Org and project notes change through Turbot, which checks your role.
-- Agent memory is separate from Claude Code's own memory. Claude never copies its own memory files into it.
+Paste the `/handoff <id>` line from Turbot into Claude Code. Claude claims the conversation and reads the attached notes for your organization and current project. A handoff from a direct message can also include your personal notes.
+
+Ask Claude to “remember this for Turbot” to update your own notes under `/memories/user/`. The `agent_memory` tool also lets you read organization notes. Change organization and project notes through Turbot, which checks your role. Claude Code keeps its own memory files separate.
 
 ## Claude Code UI
 
-The plugin also puts TurboTwin into Claude Code's own interface:
+The UI works in the terminal and the Code tab of the Claude desktop app when plugin hooks are available and you trust the folder. Without hooks you can still use the server and standard commands.
 
-- **Status line:** `TT <host> · N/M modules`, plus `auth` or `schema drift` when they apply. The band's TT row shows the account, org and project.
-- **A band above the prompt:**
-  - your viewer's focused twin, with **Fly to**, **Orbit**, **Highlight** and **Stop**, and a row of the twins Claude's calls named this turn;
-  - where Claude works (`account › org › project`), with **Change**, and a note when your viewer is open in another project;
-  - unacknowledged alerts, with **Ack newest**;
-  - your edits this session, with **Show**.
-- **Target pane** (`/tt-where`, `/tt-switch`): pick the platform account (your login profiles, or **Add platform account…**), the org and the project; `●` marks where a viewer of yours is open. Changing the org moves the whole login profile, so other sessions on it move too. `/tt-sign-in [profile] [--url <your instance URL>]` signs in inside the same pane.
-- `/tt-edits` lists your edits with **Undo**; `/tt-watch <stream name>` opens a Telemetry pane with a sparkline per stream, and `/tt-unwatch [name]` stops it.
-- `query_table` results draw as a compact table.
-- **Guards:** a camera call of Claude's that names no target moves only your own viewer (a call that names one passes as given), and `call_reducer` is refused until `get_reducer_info` has found that reducer in the session.
+**Start with read access.** If the status line shows `TT paused · /tt-ui-setup`, run `/tt-ui-setup`. Choose **Show only** to inspect the proposed permission rules or approve an edit to `~/.claude/settings.json`.
 
-It needs a Claude Code version with plugin hooks (early access, on by default in current versions), and works in the terminal and in the Code tab of the Claude desktop app. Without plugin hooks, or in a folder you have not trusted yet, the UI is absent and the rest of the plugin works unchanged.
+| Permission | What Claude can do without asking |
+|---|---|
+| **Reads** (recommended) | Refresh the UI every five seconds and call the allowed read tools. |
+| **Everything** | Call every TurboTwin tool, including writes and account or project switches. |
 
-**Permissions:** the UI refreshes every 5 seconds, and only through read tools that an allow rule lets run without asking, so it never opens a permission dialog on a timer. Until you add the rules the status line reads `TT paused · /tt-ui-setup`. Run `/tt-ui-setup` and choose **Reads** (recommended: read tools only) or **Everything** (every TurboTwin tool, so Claude also changes twin data and switches without asking). Claude adds the rules to `~/.claude/settings.json` after you approve the edit, or prints them with **Show only**. The rules also let Claude call those tools without asking. Buttons and picks that change something (the camera, the account, org and project switches, **Ack newest**, **Undo**) are tool calls that carry your press: they need no rule, Claude Code asks once per press in the default modes, and auto mode runs them. A refused call says to run `/tt-ui-setup`.
+The timer only uses allowed read tools. Buttons such as **Ack newest** and **Undo** need no standing rule. Claude Code asks once per press in the default modes. Auto mode runs the action. If a call is refused, check `/tt-ui-setup`.
+
+| To… | Use… |
+|---|---|
+| Check connectivity | The status line shows `TT <host> · N/M modules`, plus `auth` or `schema drift` when needed. |
+| Change where Claude works | Choose **Change** above the prompt, `/tt-where` or `/tt-switch`. Pick a profile, org and project. Use **Add platform account…** or `/tt-sign-in [profile] [--url <your instance URL>]` for a new sign-in. |
+| Locate your viewer | A `●` marks your open viewer. The band above the prompt warns if it's in another project and shows the focused twin and twins mentioned by tools this turn. |
+| Inspect a twin | Choose **Fly to**, **Orbit**, **Highlight** or **Stop**. In the Claude Code UI, camera calls without a target move only your own viewer. Explicit targets pass through. |
+| Review changes | Open **Show** or `/tt-edits` to see your edits and their **Undo** controls. |
+| Watch live readings | Run `/tt-watch <stream name>` for a sparkline and `/tt-unwatch [name]` to stop. |
+| Review alerts | Read unacknowledged alerts above the prompt. **Ack newest** acknowledges the most recent one. |
+
+**Switching organizations changes the saved profile.** Other sessions stay in their original organization until their tokens expire. To follow the switch, use `switch_login_profile` with the same profile name in each session. To work in two organizations at once, use [separate profiles](../authentication.md#login-profiles).
+
+The UI shows `query_table` results in a compact table and requires `get_reducer_info` before `call_reducer` for each reducer in a session.
 
 ## Quick Start Workflow
 
-Once installed and logged in, here is a typical first session:
+1. Run `/tt-status`, check the target and use `/tt-explore` to inspect the project.
+2. Try a read first. Ask “Which thermostats are in this project, and which rooms are they linked to?” Use `/tt-query` for current data or `/tt-snapshot` for a specific time.
+3. In a test project, import a DTDL file with `/tt-import-model`. Run `/tt-create-twin` for a room and a thermostat, then `/tt-create-hierarchy` to connect them.
+4. Use `/tt-telemetry` to send a reading. Ask Claude to show the latest reading and its timestamp.
 
-1. **Check status**: `/tt-status` -- verify connections are healthy
-2. **Explore existing data**: `/tt-explore` -- see what twins, models, and data already exist
-3. **Import models**: `/tt-import-model` -- import DTDL model definitions from a JSON file
-4. **Create twins**: `/tt-create-twin` -- create twin instances from your models
-5. **Build hierarchy**: `/tt-create-hierarchy` -- connect twins with relationships
-6. **Add telemetry**: `/tt-telemetry` -- set up telemetry streams and send readings
-7. **Query data**: `/tt-query` -- ask natural language questions about your twin data
-8. **View history**: `/tt-snapshot` -- query historical state at any point in time
+You can also describe the result in one prompt.
 
-You can also interact conversationally. For example:
-- "Show me all twins of type Thermostat"
-- "What was the temperature in room-1 yesterday at 3pm?"
-- "Create a building with 3 floors, each with 2 rooms and a thermostat"
-- "Export all twins and relationships to JSON"
+```text
+Check my current organization and project. Plan a building with three
+floors, two rooms on each floor and a thermostat in each room. Reuse
+existing models where possible. Show me the proposed IDs and links.
+Wait for approval before writing. Then verify the six room-to-thermostat
+links and report any missing readings.
+```
 
 ## MCP Tools Reference
 
-See the [MCP Server Setup](../mcp-server/setup.md#tools-reference) guide for the tools with their parameters and examples. A representative slice:
+See the [MCP Server Setup](../mcp-server/setup.md#tools-reference) guide for the tools with their parameters and examples. These are the most common tools.
 
 | Tool | Purpose |
 |------|---------|
@@ -238,7 +248,7 @@ If a settings file has an `extraKnownMarketplaces` entry for `turbotwin` (see In
 
 ### "TurboTwin needs a login…"
 
-No login profile is saved yet, or its login ended. Run the `/tt-login` command the message names. When a saved profile's login has ended, or `switch_org` needs a fresh login, Claude can start it for you: you confirm the code in the browser. A first login to an instance (`--url`) still waits for you. The first login on a machine is `/tt-login --url <your instance URL>`; after that `/tt-login <profile>` restores a profile, and it opens a browser only when its login has ended.
+For a first sign-in, run `/tt-login --url <your instance URL>`. To resume an existing profile, run `/tt-login <profile>`. If the login has expired or `switch_org` needs fresh authorization, Claude can start the sign-in flow. Confirm the matching code in your browser.
 
 ### Commands not available
 

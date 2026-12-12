@@ -133,7 +133,7 @@ export function createTableTools(ctx: ToolContext): McpToolDef[] {
       name: 'list_tables',
       // Not the shared TABLE_TOOL_DESCRIPTIONS string: the Turbot agent keeps the shared wording, which its tool-choice tests graded.
       description:
-        'List all available tables of the connected SpacetimeDB modules with their fields and descriptions. Dynamically discovers tables from the live connection. A table this session does not hold has `rowCount: null` and a `rowCountNote`; get_table_info counts one table.',
+        'List all available tables of the connected Spacetime modules with their fields and descriptions. Dynamically discovers tables from the live connection. A table this session does not hold has `rowCount: null` and a `rowCountNote`; get_table_info counts one table.',
       inputSchema: TABLE_TOOL_SCHEMAS.list_tables,
       handler: async (args) => answer(undefined, await handleListTablesOneOff(ctx.connections, args as ListTablesArgs, userCounter(ctx), cachedTables(ctx))),
     },
@@ -150,7 +150,7 @@ export function createTableTools(ctx: ToolContext): McpToolDef[] {
     {
       name: 'query_table',
       description:
-        'Read rows from a SpacetimeDB table. READ-ONLY — it never creates, updates, or deletes anything, so it cannot fulfil a request to add or change data (use call_reducer for that). Can list all rows or filter by a specific field (or multiple AND filters), project selected fields, sort, and paginate. Returns serialized rows with BigInt/Timestamp/Identity values converted to strings.',
+        'Read rows from a Spacetime table. READ-ONLY — it never creates, updates, or deletes anything, so it cannot fulfil a request to add or change data (use call_reducer for that). Can list all rows or filter by a specific field (or multiple AND filters), project selected fields, sort, and paginate. Returns serialized rows with BigInt/Timestamp/Identity values converted to strings.',
       inputSchema: TABLE_TOOL_SCHEMAS.query_table,
       handler: async (args) => {
         const a = args as QueryTableArgs;
@@ -162,7 +162,7 @@ export function createTableTools(ctx: ToolContext): McpToolDef[] {
     {
       name: 'search_tables',
       description:
-        'Full-text search across the tables of the connected SpacetimeDB modules. Searches string fields for the given query and returns matching tables with sample rows; tables it does not search are listed in `skipped`.',
+        'Full-text search across the tables of the connected Spacetime modules. Searches string fields for the given query and returns matching tables with sample rows; tables it does not search are listed in `skipped`.',
       inputSchema: TABLE_TOOL_SCHEMAS.search_tables,
       handler: async (args) => {
         const a = args as SearchTablesArgs;

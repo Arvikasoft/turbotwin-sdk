@@ -1,75 +1,64 @@
-# CAD Import Reference
+# CAD import reference
 
-This page gives the details of the [CAD & Survey
-Import](cad-survey-import.md): which file to upload, the scope of an asset, the
-layers, and what happens when you leave the import before it ends. For
-coordinates, see [CAD Coordinates & Placement](cad-placement.md).
+Use this reference to choose a file, decide who can access the asset and
+check what happens to each layer. For the full workflow, see
+[Import a CAD drawing or survey surface](cad-survey-import.md).
 
 ## Which file to upload
 
-TurboTwin reads the 3D faces (triangles) of a drawing. The DXF reader reads
-`3DFACE` entities. Lines, polylines and other entities are counted and left
-out. The **Layers** step says how much was left out, for example "12 line
-drawings are not imported (LINE: 8, POLYLINE: 4)."
+| Source | Upload |
+| --- | --- |
+| DXF with 3D faces, such as a terrain surface, pit design or stockpile | The `.dxf` file or a ZIP containing it |
+| DXF over 100 MB | A ZIP to reduce upload time |
+| DXF with a matching `.prj` file | A ZIP containing both files so TurboTwin can read the coordinate system |
+| Survey STL | A single `.stl` or a ZIP with several STL files |
+| DWG | Export the drawing as DXF first |
 
-| You have | Upload |
-|---|---|
-| A DXF with 3D faces (a terrain surface, a pit design, a stockpile) | The `.dxf`, or a `.zip` that holds it |
-| A DXF over 100 MB | A `.zip` that holds it (often about 7 times smaller, so the upload is faster) |
-| A DXF with a `.prj` file next to it | A `.zip` that holds both: the `.prj` gives the coordinate system |
-| STL files in survey coordinates | The `.stl`, or a `.zip` of several `.stl` files |
-| A DWG | Not available yet. Export DXF from your CAD software. |
+The DXF reader imports `3DFACE` entities. It counts and skips lines,
+polylines and other entities. Check **Layers** for the count of omitted
+entities.
 
-An STL in local coordinates (near 0, 0, 0) is not a survey file. It uses the
-short one-click import, like a GLB. An STL in survey coordinates can lose
-precision: see [STL precision](cad-placement.md#stl-precision).
+STL files near the local origin (0, 0, 0) use the same short import as GLB
+models. For STL files in survey coordinates, check [precision limits](cad-placement.md#stl-precision).
 
 ## Scope
 
-**Scope** in the **New Asset** window tells where the asset is saved. For a
-project member with the Writer role, it shows your project already. It can
-show **Organization** for an admin. Then change it to your project ([Step
-1](cad-survey-import.md#step-1-start-a-new-asset) of the import tells how). An
-**Organization** asset is shared with every project of your organization, and
-only an admin can change it later.
+**Scope** in **New Asset** controls where TurboTwin saves the asset.
+
+- **Project** is the usual choice for a Writer. Check that the selected short
+  name matches your project.
+- **Organization** shares the asset with every project in the organization.
+  Only an admin can change it later. If you're an admin and want a project
+  asset, [select the project before uploading](cad-survey-import.md#step-1-start-a-new-asset).
 
 ## Layers
 
-A drawing with only one layer skips the **Layers** step.
-
-When you keep more than one layer, each layer becomes its own asset, named
-`<asset name> – <layer name>`. When you keep only one layer, the asset keeps
-the name that you typed.
+TurboTwin skips **Layers** for a single-layer drawing. If you keep one
+layer, the asset keeps the name you entered. If you keep several, each becomes
+an asset named `<asset name> – <layer name>`.
 
 ### How TurboTwin suggests Terrain
 
-The Layers step suggests **Terrain** for an open surface with at least 100
-triangles that covers a large part of the drawing, or whose layer name says
-topo, terrain, surface, DTM, DEM, ground, pit or grade. Every other layer is
-suggested as **Object**.
+TurboTwin looks for an open surface with at least 100 triangles and either
+a large footprint relative to the drawing or a name containing a terrain term
+such as topo, terrain, surface, DTM, DEM, ground, pit or grade. It suggests
+**Object** for other layers. Review the suggestions before conversion.
 
 ### The layers in the 3D viewer
 
-In the **Layers** widget, under **Terrain & surfaces**, the terrain layer you
-chose to show is on, other terrain layers are off, object layers are on, and
-nothing cuts the ground. Turn on clipping from the Layers widget if a layer
-should open the terrain under it. See [Terrain & Surfaces](terrain-surfaces.md).
+Open **Layers → Terrain & surfaces**. The chosen terrain layer and all object
+layers start visible. Other terrain layers start hidden. No layer cuts through
+the ground until you [enable clipping](terrain-surfaces.md).
 
-On the asset's page, the switch **Terrain surface in this project** is on for
-each model that the import added to the project. This is also true for
-objects. It means "this model is one of the project's layers".
+**Terrain surface in this project** on an asset means the model belongs to the
+project's layers. The switch can be on for object layers too.
 
 ## Leave the import before it ends
 
-**After the upload**, you can close the window. The upload is kept, and you
-can continue from the asset's page. But then all layers stay in one asset:
-they are not split into one asset for each layer. We recommend that you wait.
+| When you leave | What happens | How to continue |
+| --- | --- | --- |
+| After upload, before the layer split | TurboTwin keeps the file as one asset with all layers. | Resume on the asset page. Keep the importer open if you need separate assets. |
+| During conversion, after all rows start | **Continue in background** lets the server finish. It leaves the models out of the 3D view. | Open each asset with **Not in this project's 3D view yet** and select **Add to project**. |
 
-**During the conversion**, when all rows have started, you can click
-**Continue in background**. The conversion continues on the server. But
-TurboTwin then does not add the models to the project's 3D view. Later, open
-each asset. At the top left, the message "Not in this project's 3D view yet."
-shows. Click **Add to project**.
-
-A row of the conversion that says done is converted and placed: its position
-and its outline are already saved.
+A completed conversion row means TurboTwin has saved the model's position and
+outline if you supplied a coordinate system. Check the project layer separately.

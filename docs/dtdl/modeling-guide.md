@@ -1,6 +1,8 @@
 # DTDL Modeling Guide
 
-This guide covers how to author DTDL (Digital Twins Definition Language) models for TurboTwin. DTDL is the schema language that defines the structure of your digital twins — their properties, telemetry streams, components, and relationships.
+Define a model once, then use it to create as many twins as you need. For example, a `Room` model describes what every room can store. A twin like `room-204` holds one room's values and links to its floor.
+
+Write models in JSON using the Digital Twins Definition Language (DTDL). Start with an interface, give it a unique ID, then choose which fields describe state, incoming readings or links to other twins.
 
 ## Supported DTDL Versions
 
@@ -12,7 +14,10 @@ TurboTwin supports **DTDL v2, v3, and v4**. When creating models through the web
   "@id": "dtmi:com:example:Thermostat;1",
   "@type": "Interface",
   "displayName": "Thermostat",
-  "contents": [...]
+  "contents": [
+    { "@type": "Property", "name": "targetTemperature", "schema": "float" },
+    { "@type": "Telemetry", "name": "currentTemperature", "schema": "float" }
+  ]
 }
 ```
 
@@ -38,7 +43,7 @@ dtmi:<path>;<version>
 
 ## Interface Structure
 
-An Interface is the top-level element in DTDL. It defines the blueprint for a type of digital twin.
+Each `Interface` describes one type of twin. This room has a temperature property, a humidity stream, a link to a floor and a built-in thermostat.
 
 ```json
 {
@@ -81,22 +86,22 @@ An Interface is the top-level element in DTDL. It defines the blueprint for a ty
 | **Telemetry** | Yes | Same type support as properties |
 | **Component** | Yes | Properties and telemetry only (see [Components](#components)) |
 | **Relationship** | Yes | Optional target typing (v4 compatible) |
-| **Command** | **No** | Use SpacetimeDB reducers instead |
+| **Command** | **No** | Use Spacetime reducers instead |
 
 ### Why No Commands?
 
-TurboTwin uses SpacetimeDB reducers instead of DTDL commands. Reducers provide real-time execution with ACID guarantees, subscription-based updates, and type-safe generated bindings. See the [Reducer API Reference](../api-reference/index.md) for available operations.
+TurboTwin uses Spacetime reducers instead of DTDL commands. Reducers provide real-time execution with ACID guarantees, subscription-based updates, and type-safe generated bindings. See the [Reducer API Reference](../api-reference/index.md) for available operations.
 
 ## Properties vs Telemetry
 
-Choose the right element type based on how the data behaves:
+Use a property for a setting like a thermostat target. Use telemetry to record each temperature reading, even when two consecutive readings match.
 
 | Aspect | Property | Telemetry |
 |--------|----------|-----------|
 | **Purpose** | State/configuration data | Time-series streaming data |
 | **Update pattern** | Overwrite previous value | Append new values |
-| **Frequency** | Low (user-driven) | High (sensor-driven) |
-| **History** | Current value only | Full time-series with temporal queries |
+| **Typical frequency** | Low (user-driven) | High (sensor-driven) |
+| **History** | Latest state, with historical queries where retained | Timestamped readings within retention |
 | **Module** | Core Module | Telemetry Module |
 | **Example** | Device name, room capacity | Temperature readings, GPS coordinates |
 
@@ -138,11 +143,13 @@ Choose the right element type based on how the data behaves:
 | `unsignedShort` | Unsigned 16-bit | Port numbers |
 | `uuid` | UUID string | Unique identifiers |
 
-Usage in DTDL:
+Use the type name as the `schema` in a model's `contents` array.
 
 ```json
-{ "@type": "Property", "name": "temperature", "schema": "double" }
-{ "@type": "Telemetry", "name": "status", "schema": "string" }
+[
+  { "@type": "Property", "name": "temperature", "schema": "double" },
+  { "@type": "Telemetry", "name": "status", "schema": "string" }
+]
 ```
 
 ### Complex Types
@@ -279,7 +286,7 @@ High-precision decimal values for financial or scientific data:
 
 ## Relationships
 
-Relationships define directed connections between twins. They are defined in the source model's contents:
+Define a link on the model where it starts. For example, a floor can contain rooms.
 
 ```json
 {
@@ -320,13 +327,11 @@ A relationship can carry its own `properties` array. Each property is written pe
 }
 ```
 
-Each entry follows the same shape as a top-level Property (schema, writable, displayName, description, comment). The same primitive and complex schemas are supported.
+For a conveyor that feeds two other belts, each transfer point can have a different drop height. Store the height on each `feedsInto` link. Relationship properties accept the same primitive and complex schemas and optional fields (`writable`, `displayName`, `description`, `comment`) as top-level properties.
 
-Use relationship properties for state that belongs to the connection itself rather than to either endpoint, like the drop height at a conveyor transfer point or whether a `feedsInto` link has dust suppression.
+In the web client, open **Create DTDL Model** or **Add Relationship** and edit [**Relationship properties**](../guides/relationships.md#in-the-web-client).
 
-In the web client, author them under **Relationship properties** on each relationship in Create DTDL Model or Add Relationship (see [In the web client](../guides/relationships.md#in-the-web-client)).
-
-Inheritance: if a parent interface defines a relationship with properties, child interfaces inherit both the relationship and its properties. Redefining a relationship in a child interface overrides it as a whole (DTDL does not support adding a single property to an inherited relationship in place).
+Children inherit the relationship and its properties together. Edit the declaring model to add a property across the hierarchy. You can't extend a single inherited relationship in place.
 
 See [Relationship Patterns: Relationships with Properties](../guides/relationships.md#relationships-with-properties) for the runtime API.
 
@@ -395,7 +400,7 @@ Child models inherit all properties, telemetry, components, and relationships fr
 
 ### All Models Should Extend a BaseTwin
 
-Define a `BaseTwin` interface with shared properties and relationships that every twin needs, then extend it from all other models. This ensures consistency across your twin graph.
+If every twin shares a few fields or relationships, define them once on a `BaseTwin` interface. A common base is optional. Leave it out if the models have little in common.
 
 ```json
 {
@@ -475,7 +480,7 @@ Then all other models extend it and add domain-specific content:
 
 ### Property Tier Lists (T1/T2/T3)
 
-The `T1_Hero_properties`, `T2_Advanced_properties`, and `T3_Hidden_properties` arrays on BaseTwin control how the UI renders twin properties:
+In a custom client, you can use the three arrays above to decide which properties appear on a card. Your client must implement this convention. Hiding a property does not restrict access to its value.
 
 | Tier | Label | Behavior |
 |------|-------|----------|
@@ -484,7 +489,7 @@ The `T1_Hero_properties`, `T2_Advanced_properties`, and `T3_Hidden_properties` a
 | **T3** | Hidden | Internal platform properties — never shown in the UI |
 | *(unlisted)* | Detail | Properties not in any tier list are shown in the standard detail table |
 
-Set these per-twin-instance to control the card layout:
+For example, the following fields on a sensor tell your client to highlight its status and temperature.
 
 ```json
 {
@@ -497,17 +502,9 @@ Set these per-twin-instance to control the card layout:
 
 ### Do Not Model Location as DTDL Properties
 
-**Do not** add `latitude`, `longitude`, or `elevation` as DTDL properties on your models. Location and orientation are handled by the [`$turboTwin` extension](turbotwin-extension.md), which stores spatial data in a separate `turbotwin_metadata` table with indexed spatial queries.
+Put a twin's position and orientation in the [`$turboTwin` extension](turbotwin-extension.md). TurboTwin uses `turbotwin_metadata` for spatial queries. Ordinary properties named `latitude`, `longitude` and `elevation` won't place the twin on the map.
 
 ```json
-// WRONG — do not do this
-{
-  "@type": "Property",
-  "name": "latitude",
-  "schema": "double"
-}
-
-// RIGHT — use $turboTwin extension on the twin instance
 {
   "$turboTwin": {
     "locationMode": "Static",
@@ -517,14 +514,13 @@ Set these per-twin-instance to control the card layout:
 }
 ```
 
-**Exception:** Geospatial *shapes* like area boundaries and road centerlines should be DTDL properties using GeoJSON types, because they describe geometry rather than a twin's point location:
+A road's centerline or a site's boundary describes a shape. Define these as GeoJSON properties in the model's `contents` array.
 
 ```json
-{ "@type": "Property", "name": "boundary", "schema": "polygon", "writable": true,
-  "description": "Geographic boundary as a GeoJSON Polygon" }
-
-{ "@type": "Property", "name": "centerline", "schema": "lineString", "writable": true,
-  "description": "Geographic centerline as a GeoJSON LineString" }
+[
+  { "@type": "Property", "name": "boundary", "schema": "polygon", "writable": true },
+  { "@type": "Property", "name": "centerline", "schema": "lineString", "writable": true }
+]
 ```
 
 ### Twin Properties Must Be Defined in the Model
@@ -533,13 +529,13 @@ Properties set on a twin instance are **silently dropped** on import if they are
 
 ### Do Not Put Custom Fields in `$turboTwin`
 
-The `$turboTwin` block has a fixed schema. On **models**, only `visualAsset` and `ueClass` are valid. On **twins**, only `locationMode`, `location`, `orientation`, `streamName`, `visualAsset`, and `ueClass` are valid. Custom fields like `domain`, `isPlaced`, `defaultScale`, or `defaultOrientation` will be ignored or cause errors. Use DTDL properties for any custom data.
+Only use fields from the extension schema. On **models**, only `visualAsset` and `ueClass` are valid. On **twins**, only `locationMode`, `location`, `orientation`, `streamName`, `visualAsset`, and `ueClass` are valid. Custom fields like `domain`, `isPlaced`, `defaultScale`, or `defaultOrientation` will be ignored or cause errors. Use DTDL properties for any custom data.
 
 See [TurboTwin Extension](turbotwin-extension.md) for the complete schema reference.
 
 ## Complete Example
 
-Here is a complete model for a smart building scenario:
+Use this standalone array for a building example. Import it separately from the earlier snippets, which reuse some model IDs.
 
 ```json
 [
@@ -605,15 +601,15 @@ Here is a complete model for a smart building scenario:
 
 ## Importing Models
 
-Import models using the graph import reducer. Parent models must be included before child models (or in the same batch):
+For a models-only import, pass the interface array as JSON. Include parent interfaces in the same batch or import them first.
 
 ```typescript
-// Import all models as a JSON array
-connections.core.reducers.addModelsFromJson({ modelsJson: JSON.stringify(models) });
+await connections.core.reducers.addModelsFromJson({ json: JSON.stringify(models) });
 ```
 
-Or import a complete graph (models + twins + relationships) in one operation.
-Both modes are tagged unions per the SpacetimeDB 2.x SDK convention:
+For a graph with models, twins and relationships, choose how to handle existing data. The TypeScript SDK expects a tagged object for each mode.
+
+> **Before replacing a model**, check which properties the import omits. `UpdateExisting` removes omitted properties and their values on every affected twin. [Review the other effects of replacement](turbotwin-extension.md#import_dtdl_graph_from_json).
 
 - `conflictMode` (`ImportModeConflict`): `{ tag: 'SkipExisting' }` |
   `{ tag: 'UpdateExisting' }` | `{ tag: 'FailOnConflict' }`
@@ -621,10 +617,10 @@ Both modes are tagged unions per the SpacetimeDB 2.x SDK convention:
   `{ tag: 'UpdateExisting' }` | `{ tag: 'ReplaceAll' }`
 
 ```typescript
-connections.core.reducers.importDtdlGraphFromJson({
+await connections.core.reducers.importDtdlGraphFromJson({
   graphJson: JSON.stringify(graph),
-  conflictMode: { tag: 'UpdateExisting' },  // update/replace existing rows
-  configMode:   { tag: 'UpdateExisting' }   // merge system config
+  conflictMode: { tag: 'FailOnConflict' },  // Stop if an item already exists.
+  configMode: { tag: 'SkipExisting' }       // Keep existing settings.
 });
 ```
 

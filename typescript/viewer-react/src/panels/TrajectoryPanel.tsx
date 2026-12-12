@@ -10,7 +10,7 @@
  * viewer (`<TwinViewer3D trails>`); the viewer runs the temporal query itself
  * and projects + renders. See `trajectoryData.ts`.
  *
- * **Live trail** (#720): a switch turns the trails into a moving window that
+ * **Live trail**: a switch turns the trails into a moving window that
  * follows the twins live and fades out at the old end (`trail.live`, protocol
  * 37), for all moving twins or only the selected one, over a minutes slider (the
  * desktop app's location trail). See `liveTrail.ts`. While it is on, the

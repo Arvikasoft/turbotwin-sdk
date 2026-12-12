@@ -43,7 +43,7 @@ protected:
 
 	// Re-shape the icon when the twin's metadata (and therefore LocationMode)
 	// becomes known. GetLocationMode() returns Static by default while the
-	// STDB cache is empty, so the BeginPlay-time SetLocationMode call would
+	// Spacetime cache is empty, so the BeginPlay-time SetLocationMode call would
 	// otherwise leave Dynamic twins drawing as circles.
 	virtual void OnMetadataInserted_Implementation(const FString& InTwinId, const FTTcTurboTwinMetadataType& MetadataData) override;
 	virtual void OnMetadataUpdated_Implementation(const FString& InTwinId, const FTTcTurboTwinMetadataType& OldData, const FTTcTurboTwinMetadataType& NewData) override;

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40" fill="none" stroke="#e07012" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+  <title>Building, twin, app and coding agent</title>
+  <path d="M3 32h34M7 32V10l16-6v28M23 13l10 4v15M12 14l5-2m-5 8 5-2m-5 8 5-2m11-3v1m0 4v1"/>
+  <path d="m60 4 15 8v16l-15 8-15-8V12zM45 12l15 8 15-8M60 20v16"/>
+  <path d="m53 8 14 8v7" stroke="#14b8a6"/>
+  <path d="M85 7h30v26H85zM85 14h30M90 10.5h2m2 0h1m1 9-5 4 5 4m8-8 5 4-5 4"/>
+  <path d="m102 18-4 11" stroke="#14b8a6"/>
+  <path d="M126 12h28v18h-14l-8 6v-6h-6zM140 5v7m-5 7v4m10-4v4M126 18h-3v6h3m28-6h3v6h-3"/>
+  <circle cx="140" cy="5" r="2" fill="#14b8a6" stroke="#14b8a6"/>
+</svg>

@@ -1,146 +1,81 @@
-# TurboTwin SDK
+# TurboTwin documentation
 
-Build real-time digital twin applications on the TurboTwin platform.
+A digital twin connects a physical object to its data. Start with a building, follow a room to its thermostat, then see how the temperature changes.
+
+## Getting started
+
+- **[Explore a sample building](quickstart.md)**
+  Import Riverside HQ and follow the connections between 11 twins. No code required.
+- **[Create your first twin](first-twin.md)**
+  Define a thermostat, set its target temperature and send a reading.
+- **[Build an app](typescript/getting-started.md)**
+  Connect to a project with TypeScript and read the twins your user can see.
+- **[Work with a coding agent](guides/coding-agent.md)**
+  Choose a 3D greenhouse or a pump dashboard. Check production access first.
+
+Need an invitation? [Get access](getting-access.md) explains where to sign in and how to find your project.
 
 ## Use the app
 
-Working in the TurboTwin web app, with no code? Follow this path:
+| What are you working with? | Start here |
+| --- | --- |
+| A spreadsheet or an existing graph | [Map columns to twins](guides/import-studio.md) or [import a graph](guides/import-export.md) |
+| A survey, drawing or building model | [Place a drawing](guides/cad-survey-import.md), [import IFC](guides/bim-ifc.md) or [check the terrain](guides/terrain-surfaces.md) |
+| A 3D scene | [Measure a distance](guides/measuring.md), [save a view](guides/saved-views.md) or [animate a part](guides/rigged-assets.md) |
+| Sensor readings | [Connect a data source](guides/rest-api-polling.md), [check a stream](guides/telemetry.md) or [build a dashboard](guides/dashboards.md) |
+| Changes made by your team | [Find an edit and undo it](guides/edit-history.md) |
+| A project for the Unreal desktop app | [Set its location and startup map](guides/unreal-app-project-setup.md) |
 
-1. **Sign in** at your instance URL (the web address you got with your account). No account yet? See [Getting Access](getting-access.md).
-2. **Open a project** from the start page of your organization: [Quickstart](quickstart.md#your-first-10-minutes).
-3. **Import a CAD drawing** or a survey surface into the project: [CAD & Survey Import](guides/cad-survey-import.md).
-4. **Look at it in the 3D viewer**, and show, order and clip its layers: [Terrain & Surfaces](guides/terrain-surfaces.md).
+## Which SDK should I use?
 
-More app guides: [Import Studio](guides/import-studio.md) for spreadsheets and files, [Dashboards](guides/dashboards.md), and the rest under **Guides** in the menu.
+### TypeScript SDK
 
-## Getting Started
+Use [TypeScript](typescript/getting-started.md) for a web or Node.js app. [Install the packages](typescript/packages.md), [sign users in](typescript/browser-client.md) and [connect to your modules](typescript/connection-manager.md). Use [replay](typescript/replay.md) to play back a shift or [temporal queries](typescript/temporal-queries.md) to inspect a particular moment.
 
-New to TurboTwin? Start here:
+### Python SDK
 
-- [Quickstart](quickstart.md) -- from login to a live twin graph in about 10 minutes
-- [Create Your First Twin](first-twin.md) -- build a twin by hand: model, twin, properties, telemetry, 3D
-- [Core Concepts](concepts.md) -- key terms and definitions (SpacetimeDB, modules, reducers, twins, DTDL, etc.)
-- [Getting Access](getting-access.md) -- how to get an account, platform structure, finding your config values
-- [Authentication](authentication.md) -- browser login, service tokens, credential management
+Use [Python](python/getting-started.md) for a script or data pipeline. Read a snapshot, watch for changes or send new values.
+
+### MCP server
+
+Connect an existing coding assistant through [MCP](mcp-server/setup.md). To build your own agent, use the [Agent SDK](typescript/agent-sdk.md).
+
+### Claude Code plugin
+
+[Install the plugin](claude-plugin/installation.md) for guided workflows in Claude Code. It includes the MCP server.
+
+### Unreal Engine plugin
+
+[Install the plugin](unreal-plugin/install.md) for Unreal Engine 5.8, check [build limits](unreal-plugin/limits.md) and [connect your project](unreal-plugin/integration-guide.md). For a browser app, see the [3D viewer protocol](typescript/viewer-protocol.md).
 
 ## Components
 
-### TypeScript SDK
-Connection manager, reducer/table registries, and temporal query helpers for Node.js and browser applications.
-
-- [Getting Started](typescript/getting-started.md)
-- [Connection Manager](typescript/connection-manager.md)
-- [Browser Client](typescript/browser-client.md) -- WorkOS sign-in and a connection to your own Server Module, without React
-- [Temporal Queries](typescript/temporal-queries.md)
-- [Agent SDK](typescript/agent-sdk.md)
-- [Org Module](typescript/org-module.md)
-- [Viewer Protocol](typescript/viewer-protocol.md) -- embed the 3D viewer and drive it from your host page
-
-### Python SDK
-Typed reducer calls, SQL and temporal reads, and `watch()` for scripts and data pipelines.
-
-- [Getting Started](python/getting-started.md)
-
-### MCP Server
-The Model Context Protocol server that gives an AI agent read/write access to your TurboTwin platform account. It ships inside the Claude Code plugin below, and Codex, Antigravity and other MCP clients can start the same server.
-
-- [Tools and Configuration Reference](mcp-server/setup.md)
-
-### Claude Code Plugin
-Domain knowledge, skills, and commands for Claude Code. Pre-built workflows for twin management, telemetry, and DTDL modeling. The plugin includes the MCP server — you do not need to install both.
-
-- [Installation](claude-plugin/installation.md)
-
-### Unreal Engine Plugin
-A C++ plugin for Unreal Engine 5.8. Real-time twin visualization, multiplayer collaboration, and Cesium geospatial integration.
-
-- [Install the Plugin from Fab](unreal-plugin/install.md)
-- [The Plugin's Levels](unreal-plugin/levels.md)
-- [Limits of the Fab Build](unreal-plugin/limits.md)
-- [Integration Guide](unreal-plugin/integration-guide.md)
-- [Georeferencing](unreal-plugin/georeferencing.md)
-- [What the Plugin Adds to Your Project](unreal-plugin/project-additions.md)
-- [Module Reference](unreal-plugin/modules.md)
-- [Keybindings Reference](unreal-plugin/keybindings.md)
-
 ### Server Modules (Rust)
-Publish your own SpacetimeDB module under your organization, gated by your organization's WorkOS sign-in.
 
-- [Server Modules](guides/server-modules.md) -- starts with a quickstart checklist
-- [Server Module Operations](guides/server-module-operations.md) -- versions, deploys, HTTP calls, rate limits, limits, data export
-- [Players and Identities](guides/players-and-identities.md) -- players, invitations, bot identities
+[Publish a Server Module](guides/server-modules.md) to run your own database logic. Use [service containers](guides/service-containers.md) to run a worker, connector or simulator.
 
 ### Launcher
-Distribute desktop applications to your organization's users. Chunked uploads with deduplication, release channels, and a native helper app for install/launch.
 
-- [Distribution Guide](launcher/distribution-guide.md)
-
-## Which SDK Should I Use?
-
-| I want to... | Use this | Get started |
-|---|---|---|
-| Build a web or Node.js app | TypeScript SDK | [Getting Started](typescript/getting-started.md) |
-| Build an AI agent (LangGraph) | Agent SDK | [Agent SDK Guide](typescript/agent-sdk.md) |
-| Run my own SpacetimeDB module under my org | Server Modules (Rust) | [Server Modules](guides/server-modules.md) |
-| Deploy my own container (simulator, connector, worker) | TypeScript SDK + `@turbotwin/sdk/service` | [Service Containers](guides/service-containers.md) |
-| Give Claude Code access to my twins | Claude Plugin (includes MCP) | [Plugin Installation](claude-plugin/installation.md) |
-| Build 3D visualization in Unreal | Unreal Plugin | [Integration Guide](unreal-plugin/integration-guide.md) |
-| Import a BIM building model (IFC) | Webclient | [BIM / IFC Import](guides/bim-ifc.md) |
-| Import a CAD or survey drawing (DXF, STL) | Webclient | [CAD & Survey Import](guides/cad-survey-import.md) |
-| Import data from spreadsheets / files | Import Studio | [Import Studio](guides/import-studio.md) |
-| Review who changed a twin, or undo an edit | Webclient / MCP Server | [Edit History & Undo](guides/edit-history.md) |
-| Arrange a project dashboard of widgets | Webclient | [Dashboards](guides/dashboards.md) |
-| Show lengths in feet and miles instead of metres | Webclient | [Display Units](guides/display-units.md) |
-| Draw a line, area or point on a twin | Webclient | [Geospatial Properties](guides/geospatial-properties.md) |
-| Measure a distance, slope or area in 3D | Webclient | [Measuring in 3D](guides/measuring.md) |
-| Save a camera view, or pick where a project opens | Webclient / Unreal Plugin | [Saved Views](guides/saved-views.md) |
-| Distribute apps to my org's users | Launcher | [Distribution Guide](launcher/distribution-guide.md) |
-| Host my web app's built files, with my own domain | Org console | [Hosted Web Apps](guides/hosted-web-apps.md) |
-
-## Guides
-
-- [Module Updates](guides/module-updates.md) -- how platform module updates roll out to your organization
-- [Rigged Assets](guides/rigged-assets.md) -- animated and articulated 3D assets
-- [Cascade Rules](guides/cascade-rules.md) -- propagate visual state along relationships, or restyle the selected twin itself
-- [Custom Branding](guides/custom-branding.md) -- logo, colors and naming per organization
-- [Reality Capture](guides/reality-capture.md) -- point clouds and photogrammetry
-- [CAD & Survey Import](guides/cad-survey-import.md) -- DXF and STL drawings, placed by their coordinate system
-- [Feedback and Bug Reports](guides/feedback-and-bug-reports.md) -- what a report sends and who can see it
-- [Display Units](guides/display-units.md) -- metric or imperial, per browser, display only
-- [Hosted Web Apps](guides/hosted-web-apps.md) -- a static site per web app, deployed from your CI, with custom domains
+[Distribute a desktop app](launcher/distribution-guide.md) through release channels. For a web app, [host the build](guides/hosted-web-apps.md) on your own domain.
 
 ## Modules
 
-The SDK connects to these SpacetimeDB modules:
+Each project stores its graph in Core. Other modules depend on your project and organization. See [where the data lives](architecture.md), [who can access it](concepts.md#roles-and-permissions) and [how clients authenticate](authentication.md).
 
-| Module | Purpose | Required |
-|--------|---------|----------|
-| **core** | Twins, models, relationships, properties, auth | Yes |
-| **telemetry** | Time-series data, streams, temporal queries | Yes |
-| **multiplayer** | Presence, cursors, annotations, collaboration | Yes |
-| **memory** | AI agent memory and handoff bundles | Yes |
-| **org** | Organization management, projects, users | Optional |
-| **simulator** | Device telemetry simulation | Optional |
-| **connector** | External data ingestion (Modbus, MQTT, OPC UA) | Optional |
-| **asset** | File storage, versioning, commands | Optional |
+## Data model
 
-An app that connects only to its own [Server Module](guides/server-modules.md) gives `''` as the name of each required module, and the SDK does not connect it (see [Browser Client](typescript/browser-client.md)).
+A [model](dtdl/modeling-guide.md) defines what each twin can store. [Relationships](guides/relationships.md) connect twins into a graph. The [API reference](api-reference/index.md) lists the operations you can call.
 
-## Data Model
+### DTDL extensions
 
-TurboTwin uses [DTDL](https://github.com/Azure/opendigitaltwins-dtdl) (Digital Twins Definition Language) for schema definitions. Versions **v2, v3, and v4** all parse; **v4 is the default** applied when a model omits `@context`. Models are portable and compatible with Azure Digital Twins.
-
-### DTDL Extensions
-
-- [TurboTwin Extension](dtdl/turbotwin-extension.md) -- spatial metadata, visual assets, and geolocation for digital twins
+Use the [TurboTwin extension](dtdl/turbotwin-extension.md) to add positions, orientations and visual assets.
 
 ## License
 
-TurboTwin SDK code is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
-Copyright 2024-2026 Arvika Software Services AB ("Arvikasoft").
+The TurboTwin SDK and the Unreal plugin in the SDK repository use the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The copy distributed on Fab uses the Fab Standard License. The plugin’s `NOTICE` lists third-party material, including Google Material Icons and the SpacetimeDB Unreal SDK.
 
-The Unreal Engine plugin (`unreal-plugin`) is Apache 2.0 too. Its `NOTICE` lists the third-party material it includes (Google Material Icons, the SpacetimeDB Unreal SDK). The copy of the plugin on Fab is licensed under the Fab Standard License instead.
+The SDK includes SpacetimeDB clients and module crates from Clockwork Labs, with changes by Arvikasoft. Both use Apache 2.0. See each component’s `LICENSE` or `LICENSE.txt` and `NOTICE` for details.
 
-One exception is `typescript/turbot` (Turbot, the knowledge agent), which only licensees receive. It is proprietary, not Apache: it is licensed only to Arvikasoft licensees, under their agreement (see its `LICENSE`).
+The TurboTwin platform, including the web client, server modules and cloud service, is proprietary. The Turbot knowledge agent (`typescript/turbot`) is available to licensees under their agreement with Arvikasoft. See its `LICENSE`.
 
-The SDK includes SpacetimeDB client SDKs and module crates from Clockwork Labs under the Apache License 2.0, with changes by Arvikasoft that are Apache 2.0 too. The `LICENSE` or `LICENSE.txt` and the `NOTICE` file of each component give the licence text and list the changes. The TurboTwin platform itself (server modules, web client, cloud service) is proprietary.
+Copyright 2024–2026 Arvika Software Services AB (Arvikasoft).

@@ -4,7 +4,7 @@
  * Generalized version of the Turbot-specific multiplayer logic.
  * No hardcoded names, colors, or agent types.
  *
- * Note: SpacetimeDB generated bindings use snake_case table names.
+ * Note: Spacetime generated bindings use snake_case table names.
  * We cast through `any` to access the table handles directly.
  */
 
@@ -95,7 +95,7 @@ export async function joinMultiplayer(
     canReregister = () => true,
   } = options;
 
-  // Access db tables using snake_case names (SpacetimeDB binding convention)
+  // Access db tables using snake_case names (Spacetime binding convention)
   const db = multiplayer.db;
   const presenceConn = multiplayer as unknown as PresenceLifecycleConnectionLike;
 

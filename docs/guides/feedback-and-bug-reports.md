@@ -1,64 +1,53 @@
 # Feedback and Bug Reports
 
-Found a bug, missing a feature, or stuck on a question? Send a report
-straight from the webclient. It reaches the people who triage reports for
-your organization, together with the technical details they need to
-reproduce the problem, so you don't have to collect them yourself.
+Use **Feedback** in the web client to report a bug, ask a question or
+request a feature. Your organization receives the report along with
+[technical details](#what-is-attached-automatically) that help reproduce the problem.
 
 ## Sending a report
 
-1. Click the **Feedback** button in the header. Its tooltip reads
-   **Feedback**, or **Feedback: N new** when your reports have updates you
-   haven't seen.
-2. In the popover, click **New**. The **New report** dialog opens.
-3. Pick a **Kind**: **Bug**, **Feature**, **Question** or **Feedback**.
-4. Write a short **Summary** and a **Description** (what happened, and
-   what you expected to happen). Both are required.
-5. Add attachments if they help (see below), then click **Submit**.
+1. Open **Feedback** in the header and choose **New**.
+2. Under **Kind**, choose **Bug**, **Feature**, **Question** or **Feedback**.
+3. Fill in both **Summary** and **Description**. For a bug, describe what you did, what you expected and what happened.
+4. Review the [attachments](#attachments), then choose **Submit**.
 
-After submitting you land on the report, where you can follow its status
-and comments. The popover lists your recent reports, and **View all**
-opens the full list.
-
-You can also ask Turbot in chat ("report this bug", "file a feature
-request"). It drafts the report and shows you the exact text with
-**Confirm** and **Cancel**. Only when you click **Confirm** is the report
-filed, as you, with no attachments. It then shows under **My Reports**
-like any other.
-
-From Claude Code with the TurboTwin plugin, ask Claude to attach a
-screenshot to a report you filed and give it the file's path. The
-`attach_bug_report_image` tool adds up to 5 images per report (PNG,
-JPEG, WebP or GIF, up to 15 MB each), the same as **Attach images**. It
-checks that the file really is an image, whatever its name, and tells
-you the file name and size it attached.
+The report opens so you can follow its status and comments. Return to
+**Feedback** for recent reports or choose **View all**. The tooltip
+**Feedback: N new** tells you how many reports have updates.
 
 ## Attachments
 
-- **Attach images**: add your own screenshots. This is usually the
-  clearest option, since you can capture the exact window or menu, across
-  screens.
-- **Also capture a screenshot of this tab**: off by default. When you
-  submit, your browser asks for permission to share the tab, and one frame
-  of it is attached.
-- **Include session log**: on by default. Attaches the webclient's recent
-  console output and the pages you visited in this session.
+!!! warning "Check for sensitive data before submitting"
+    Anyone who can view the report or a linked GitHub issue can see its
+    attachments. The session log is on by default.
 
-!!! warning "Attachments can contain sensitive data"
-    Images and logs can contain sensitive project data, and they are
-    visible to anyone who can see the report, including anyone who can see
-    a GitHub issue linked to it. Check what you attach.
+| Option | What it shares |
+|---|---|
+| **Attach images** | Up to five PNG, JPEG, WebP or GIF files per report, up to 15 MB each. Use this to show a specific menu or a window on another screen. |
+| **Also capture a screenshot of this tab** | One frame of the tab. Off by default. Your browser asks for permission when you submit. |
+| **Include session log** | Recent console output and the pages you visited during this session. Turn it off to leave out the log. |
+
+## Report through chat
+
+Ask Turbot to “report this bug” or “file a feature request.” Review the
+draft, then choose **Confirm** to submit it under your name without
+attachments, or **Cancel** to discard it. Confirmed reports appear in
+**My Reports**.
+
+To add a screenshot to a report you've already filed, give Claude Code
+with the TurboTwin plugin the file path and ask it to attach the image.
+`attach_bug_report_image` verifies the image content and reports the file
+name and size. The same upload limits apply.
 
 ## What is attached automatically
 
-Every report carries some context so it can be reproduced without a round
-of follow-up questions:
+The web client includes these details with your report.
 
 - Your name and the email address you sign in with, so that the people
   who triage reports can reach you
 - Your organization, and the project name and ID when you report from
   inside a project
-- The webclient build and the page you were on
+- The web client build and the page you were on
 - Your browser, screen size, CPU count, device memory and graphics
   adapter
 - The connection state of each project module (connected, disconnected,
@@ -75,13 +64,11 @@ system details, stays in TurboTwin.
 
 ## Bug reports from your own app (for app developers)
 
-The TypeScript SDK holds the bug-report bindings, so your own web app can
-file reports. A report belongs to the reporter's organization: the
-organization's admins see and triage it on the Feedback page, as for a
-report sent from TurboTwin itself.
+Reports from your app go to the reporter's organization. Its administrators
+can review them on the **Feedback** page.
 
-A web app that files reports through `@turbotwin/sdk/bug-report` can add
-its own lines to the system details, and mask text before it is sent:
+Use `@turbotwin/sdk/bug-report` to add context and mask sensitive text.
+This example records a match ID and move number and masks email addresses.
 
 ```ts
 import {
@@ -102,21 +89,11 @@ await conn.reducers.submitBugReport({
 });
 ```
 
-- The report takes the reporter's email address from their sign-in, so
-  `reporterEmail` is ignored. Pass their name in `reporterDisplayName`; an
-  email address is not accepted there.
-- Your lines stay in TurboTwin. A linked GitHub issue gets only the
-  **Build** and **Page** rows, and the built-in names (such as `Build`
-  and `URL`) are reserved: `setReportContext` throws on them.
-- Each line is one line: newlines in a value become spaces, and a long
-  value is cut at 2000 characters. Setting a name again replaces it;
-  passing `null` removes it.
-- The session log and the system details are redacted for you. Pass the
-  summary and the description through `redactReportText` yourself.
-- A provider that throws is noted in the report as
-  `<context provider failed: …>`, and the report still goes out. A
-  redactor that throws replaces that whole text with
-  `[redaction failed: <name>]`, so unredacted text is never sent.
+- TurboTwin uses the email from sign-in and ignores `reporterEmail`. Set `reporterDisplayName` to the person's name. Email addresses are invalid in that field.
+- Custom context stays in TurboTwin. Of the system details, only **Build** and **Page** reach a linked GitHub issue. `setReportContext` throws for reserved names such as `Build` and `URL`.
+- Each value occupies one line. Newlines become spaces and values stop at 2,000 characters. Reuse a name to replace its value or pass `null` to remove it.
+- Redaction runs automatically on the session log and system details. Call `redactReportText` on the summary and description yourself.
+- If a provider throws, the report includes `<context provider failed: …>`. If a redactor throws, the entire affected text becomes `[redaction failed: <name>]`.
 
 ## Related
 

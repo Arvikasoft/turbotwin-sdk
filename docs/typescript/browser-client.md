@@ -1,48 +1,24 @@
 # Browser Client
 
-A recipe for a browser app without React that signs players in with WorkOS
-and connects to your [Server Module](../guides/server-modules.md) through the
-TurboTwin SDK's `ConnectionManager`.
-
-The platform can host the built app for your organization: see
-[Hosted Web Apps](../guides/hosted-web-apps.md). Sign-in for a hosted app is
-set up as below.
+Sign players in with WorkOS and connect a browser app to your [server module](../guides/server-modules.md). The example uses plain TypeScript and the SDK's `ConnectionManager`. It also works for [apps hosted by TurboTwin](../guides/hosted-web-apps.md).
 
 ## 1. Get the values from the platform team
 
-Ask the TurboTwin platform team for:
+Use the platform's WorkOS environment. Your server accepts tokens issued by that environment. Ask the platform team for your **WorkOS client ID** and **organization ID** (`org_…`).
 
-- the **WorkOS client id** that your app uses on your platform account;
-- your organization's **WorkOS organization id** (`org_…`).
+Send the team these three exact values for registration.
 
-The platform team also registers three entries for your app in their WorkOS
-environment. Give them the exact values:
+| Setting | Example | Purpose |
+|---|---|---|
+| Redirect URI | `https://game.example.com/callback` | Receives the sign-in code |
+| Sign-out URI | `https://game.example.com` | Returns players to your app after sign-out |
+| Web origin | `https://game.example.com` | Allows your browser to exchange the code with WorkOS |
 
-- the **redirect URI** (for example `https://game.example.com/callback`);
-- the **sign-out URI** (for example `https://game.example.com`);
-- the **web origin** (for example `https://game.example.com`). The browser
-  exchanges the sign-in code with WorkOS directly, and WorkOS answers that
-  request with a CORS header only for an origin that is listed exactly. A
-  wildcard entry is not enough. Without this entry, sign-in returns to your
-  app and then loops back to the sign-in page. You cannot use your own WorkOS
-environment: the server accepts sign-in tokens from the platform's WorkOS
-environment only.
+A wildcard web origin won't work. If the origin doesn't match, players can get stuck in a sign-in loop.
 
 ## 2. Install the packages
 
-Use the `spacetimedb` client package from the TurboTwin SDK, so the client
-matches the server's version. The SDK's `ConnectionManager` gives
-`config.stdbToken` to each connection for its first connect (`withToken`) and
-reads it again for every reconnect (`withTokenProvider`), so the first connect
-carries your token. If you build a `DbConnection` yourself, call `.withToken`
-as well: the `spacetimedb` package asks a token provider only after one
-connect succeeded, so a connection with only a provider starts without a token
-and your module's gate refuses it.
-
-Add `@turbotwin/sdk` and its `spacetimedb` line as
-[Install the SDK Packages](packages.md) says. Your generated bindings
-(`spacetime generate --lang typescript`) import `spacetimedb`, so that line
-gives them the same client as the SDK. Then add AuthKit:
+Follow [Install the SDK Packages](packages.md) to add `@turbotwin/sdk` and the `spacetimedb` alias. The bindings you generate with `spacetime generate --lang typescript` use this alias. Add AuthKit to your dependencies too.
 
 ```json
 {
@@ -54,11 +30,7 @@ gives them the same client as the SDK. Then add AuthKit:
 
 ## 3. Sign in to your organization
 
-Each player signs in to your organization. The token's `org_id` claim must be
-your organization's id, or `verify_org_membership` refuses the connection. A
-player who is a member of several organizations, or whose session started
-while they accepted an invitation, can have a token for another organization
-or with no `org_id`. Check the claim and switch:
+Check the token's `org_id` before opening a connection. Players who belong to several organizations or just accepted an invitation can start with a different organization or none at all. Switch to your organization's ID so the server can verify membership.
 
 ```typescript
 import { createClient, getClaims } from '@workos-inc/authkit-js';
@@ -99,12 +71,9 @@ if (getClaims(token).org_id !== ORG_ID) {
 config.stdbToken = token;
 ```
 
-Do not set `apiHostname`. A custom WorkOS API domain changes the token's
-issuer, and the server refuses that token.
+Leave `apiHostname` unset. A custom WorkOS API domain changes the token issuer and the server will refuse the token.
 
-`devMode` keeps the WorkOS refresh token in `localStorage`. Use a strict
-Content Security Policy on your app, because any script on the page can read
-it.
+**Protect the refresh token.** This example sets `devMode` to keep the session across page reloads. That stores the refresh token in `localStorage`, where any script running on your page can read it. Restrict scripts with a strict Content Security Policy.
 
 ## 4. Connect to your module
 
@@ -124,14 +93,11 @@ const connections = await manager.connect();
 const game = connections.game as DbConnection;
 ```
 
-The manager keeps a reference to your `config` object and reads
-`config.stdbToken` on each connection attempt. So the `onRefresh` callback in
-step 3 is all that a routine token refresh needs. `manager.updateToken()` does
-the same and keeps every open connection; it also reconnects at once a module
-that is down. An open connection stays open after its token expires.
+`ConnectionManager` reads `config.stdbToken` on the first attempt and every reconnect. The `onRefresh` callback above keeps it current. For an immediate retry on a disconnected module, call `manager.updateToken(token)`. Open connections stay open when the token expires.
 
-The rest of the `ConnectionManager` API (reconnects, status, reducer calls) is
-in [Connection Manager](connection-manager.md).
+If you build a `DbConnection` directly, pass both `.withToken(token)` for the first connection and `.withTokenProvider(() => config.stdbToken)` for retries. The provider alone leaves the first connection unauthenticated.
+
+See [Connection Manager](connection-manager.md) for status, reconnects and reducer calls.
 
 ## Sign-in loops back to the sign-in page
 
@@ -139,7 +105,7 @@ If the browser console shows a CORS error on
 `https://api.workos.com/user_management/authenticate`, the code exchange
 failed, and the browser hides the real reason. WorkOS sends no CORS header
 on an error response, and none on any response to an origin that is not
-listed. Check these:
+listed. Check the following before retrying.
 
 - Your exact origin is registered as a web origin (see step 1).
 - `createClient` also runs when the page loads at your redirect URI, so the
@@ -147,14 +113,11 @@ listed. Check these:
 - Sign-in starts on the same origin that receives the callback.
 - A service worker does not answer the redirect URI from its cache.
 
-Ask the platform team to read the WorkOS event log for your sign-in attempt:
-it shows the real result.
+If the loop continues, ask the platform team to check the WorkOS event log for your sign-in attempt.
 
 ## 5. Show why a connection was refused
 
-When your module's `client_connected` refuses a player, the WebSocket closes
-with no reason. The manager then asks the server once for the reason, and
-puts it in the module's status:
+If `client_connected` refuses a player, the WebSocket can close without a reason. The manager asks the server for details and records them on the module's status. Wrap the `manager.connect()` call from step 4 to display that message.
 
 ```typescript
 try {
@@ -168,14 +131,6 @@ try {
 }
 ```
 
-Things to know:
+The manager allows up to 30 seconds for each initial connection. A refusal can arrive sooner. If `connect()` rejects, other modules may still be connected. The manager retries failed connections in the background and updates `getConnections()` as they recover.
 
-- A refused first connection makes `connect()` reject after about 30
-  seconds, not at once.
-- After `connect()` rejects, the manager keeps trying in the background, but
-  `getConnections()` stays `null`, also after a later success. Call
-  `disconnect()`, and create a new `ConnectionManager` for the next try (for
-  example after the player switched organization).
-- A refusal does not go away by itself. Common causes: the player is not a
-  member of your organization, the token is for another organization (step
-  3), or the module is not bootstrapped yet.
+The example calls `disconnect()` to stop retries while the player fixes their sign-in. Check organization membership, the `org_id` claim and whether the module has completed setup before trying again.

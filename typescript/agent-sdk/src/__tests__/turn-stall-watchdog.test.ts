@@ -130,7 +130,7 @@ type FakeGraph = AsyncIterable<Chunk> | typeof NEVER_OPENS | Error;
 
 /**
  * An agent whose graph streams `stream`, with the config `over` and nothing else:
- * no model, no SpacetimeDB, no network. The SDK default for turnStallWarnMs
+ * no model, no Spacetime, no network. The SDK default for turnStallWarnMs
  * applies unless `over` sets it.
  */
 function makeAgentWith(stream: FakeGraph, over?: Partial<BaseAgentConfig>): TestAgent {

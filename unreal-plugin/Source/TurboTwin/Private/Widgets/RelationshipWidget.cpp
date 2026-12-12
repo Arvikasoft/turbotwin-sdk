@@ -589,10 +589,10 @@ void URelationshipWidget::OnRelationshipDeleteButtonClicked(TSharedPtr<URelation
 {
 	UE_LOG(LogTemp, Log, TEXT("[RelationshipWidget] OnRelationshipDeleteButtonClicked - RelationshipId: %llu"), Item->RelationshipInstanceType.RelationshipId);
 
-	// Only delete from STDB if this is an existing relationship (not in edit mode for new item)
+	// Only delete from Spacetime if this is an existing relationship (not in edit mode for new item)
 	if (!Item->bEditMode && Item->RelationshipInstanceType.RelationshipId > 0)
 	{
-		// Call STDB to delete the relationship
+		// Call Spacetime to delete the relationship
 		if (USTDBConnectionManager* ConnectionManager = GEngine->GetEngineSubsystem<USTDBConnectionManager>())
 		{
 			if (UTTcDbConnection* CoreConnection = ConnectionManager->GetCoreConnection(_ConnectionName))
@@ -628,7 +628,7 @@ void URelationshipWidget::OnRelationshipSaveButtonClicked(TSharedPtr<URelationsh
 		return;
 	}
 
-	// Call STDB to create the relationship
+	// Call Spacetime to create the relationship
 	if (USTDBConnectionManager* ConnectionManager = GEngine->GetEngineSubsystem<USTDBConnectionManager>())
 	{
 		if (UTTcDbConnection* CoreConnection = ConnectionManager->GetCoreConnection(_ConnectionName))
@@ -667,10 +667,10 @@ TArray<FTTcTwinRelationshipInstanceType> URelationshipWidget::FetchRelationships
 	_ConnectionName = InConnectionName;
 	_DigitalTwinID = InDigitalTwinID;
 
-	// Get the twin's model DTMI - try from STDB first, then use provided ModelDtmi
+	// Get the twin's model DTMI - try from Spacetime first, then use provided ModelDtmi
 	_ModelDtmi = USTDBFunctionLibrary::GetTwinDtmi(InDigitalTwinID, InConnectionName);
 
-	// If twin doesn't exist in STDB yet (new twin), use the provided ModelDtmi
+	// If twin doesn't exist in Spacetime yet (new twin), use the provided ModelDtmi
 	if (_ModelDtmi.IsEmpty() && !InModelDtmi.IsEmpty())
 	{
 		_ModelDtmi = InModelDtmi;

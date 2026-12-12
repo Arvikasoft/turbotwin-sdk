@@ -1,12 +1,18 @@
-# SDK root page ordering
-# Files listed here appear in this order; unlisted files are appended alphabetically.
-# Folders are ordered the same way, after the files: guides (how to use the app) comes
-# before the reference folders, which follow alphabetically.
+# The first visit, then the reference pages and guides.
 index.md
 quickstart.md
 first-twin.md
-concepts.md
 getting-access.md
-authentication.md
+concepts.md
 architecture.md
+authentication.md
 guides
+example
+typescript
+python
+claude-plugin
+mcp-server
+unreal-plugin
+launcher
+dtdl
+api-reference

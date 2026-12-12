@@ -57,7 +57,7 @@ void ULocalSyncWidget::NativeConstruct()
 	}
 
 	// Bind delegates from WBP_FileTreeBase (from JSON K2Node_ComponentBoundEvent)
-	// NOTE: Refresh/Save buttons removed - models are updated via STDB callbacks
+	// NOTE: Refresh/Save buttons removed - models are updated via Spacetime callbacks
 	if (WBP_FileTreeBase)
 	{
 		WBP_FileTreeBase->OnRemoveClicked.AddDynamic(this, &ULocalSyncWidget::HandleFileTreeOnRemoveClicked);
@@ -235,7 +235,7 @@ void ULocalSyncWidget::BuildWidgetTree()
 
 void ULocalSyncWidget::MarkLocalChanges()
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// From JSON: Gets FileTreeSubsystem, calls GetFileTreeModel for Local and DTBackend,
 	// then calls MarkTargetFileTreeHelperChangesModelsOnly
 
@@ -270,7 +270,7 @@ void ULocalSyncWidget::SetThrobberVisibility(bool bVisible)
 
 void ULocalSyncWidget::CheckTTCompOnAllModels()
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// From JSON: Check if TurboTwin component model exists in Local data source
 	// If it does, list all models that need the component and show warning on their workspace items
 	// Also show the "Add Component" button if component model exists
@@ -324,7 +324,7 @@ void ULocalSyncWidget::CheckTTCompOnAllModels()
 
 void ULocalSyncWidget::UpdateContextOnAllModelsIfNeeded()
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// From JSON: Get all models from Local file tree and call SetModelContext3IfNeeded on each
 	// This updates model contexts if they need updating
 
@@ -391,17 +391,17 @@ void ULocalSyncWidget::Refresh()
 
 	if (WBP_FileTreeBase)
 	{
-		// First try refreshing from STDB if DataSource is not Local
+		// First try refreshing from Spacetime if DataSource is not Local
 		if (WBP_FileTreeBase->DataSource != EDataSource::STDB)
 		{
 			WBP_FileTreeBase->RefreshFromDatabase();
 		}
 		else
 		{
-			// For Local data source, also try STDB refresh first (will fall back to FileTree if no models)
+			// For Local data source, also try Spacetime refresh first (will fall back to FileTree if no models)
 			WBP_FileTreeBase->RefreshFromDatabase();
 
-			// If no models found from STDB, fall back to FileTree system
+			// If no models found from Spacetime, fall back to FileTree system
 			if (WBP_FileTreeBase->AllModels.Num() == 0)
 			{
 				WBP_FileTreeBase->FullRefresh();
@@ -434,7 +434,7 @@ void ULocalSyncWidget::UpdateDefaults()
 
 void ULocalSyncWidget::SubmitSingleModel(const FTTcDtdlInterfaceType& InModel)
 {
-	// TODO: Implement model submission via STDB reducer
+	// TODO: Implement model submission via Spacetime reducer
 }
 
 void ULocalSyncWidget::WidgetRefresh()
@@ -474,7 +474,7 @@ void ULocalSyncWidget::HandleEditModelOnSaveAndClose()
 
 void ULocalSyncWidget::HandleFileTreeOnRemoveClicked(const FString& FilePath)
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// From JSON: On Remove Clicked (WBP_FileTreeBase)
 	// NOTE: FilePath parameter is disconnected in BP, using WorkspaceItemRef instead
 	// Flow: WorkspaceItemRef → GetFileTreeModel → IsValid → DeleteModel → Branch logic
@@ -582,12 +582,12 @@ void ULocalSyncWidget::HandleFileTreeOnSelectionChange(bool AnyObjectSelected, U
 
 	// Additional selection handling can be added here
 	// The RightCenterAnchor can be used for positioning context menus
-	// The Dtmi identifies the selected model in STDB
+	// The Dtmi identifies the selected model in Spacetime
 }
 
 void ULocalSyncWidget::HandleFileTreeAddBaseModelButtonClicked()
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// From JSON: Add Base Model Button Clicked (WBP_FileTreeBase)
 	// 1. Hide the add base model button
 	// 2. Call TurboTwinComponentHandler::AddTurboTwinComponentModelToLocal
@@ -619,7 +619,7 @@ void ULocalSyncWidget::HandleFileTreeAddBaseModelButtonClicked()
 
 void ULocalSyncWidget::HandleFileTreeAddComponentButtonClicked()
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// From JSON: Add Component Button Clicked (WBP_FileTreeBase)
 	// 1. Hide the add component button
 	// 2. Call TurboTwinComponentHandler::AddComponentToDataSourceObjects with Local data source
@@ -675,7 +675,7 @@ void ULocalSyncWidget::HandleFileTreeOnModelEdited(const FString& InConnectionNa
 		// Store the workspace item reference in EditModel
 		WBP_EditModel->WorkspaceItemRef = InWorkspaceItemRef;
 
-		// Load the model data from STDB using the Dtmi
+		// Load the model data from Spacetime using the Dtmi
 		WBP_EditModel->LoadModel(InConnectionName, InSTDBModelRef.Dtmi);
 
 		// Make edit fields editable

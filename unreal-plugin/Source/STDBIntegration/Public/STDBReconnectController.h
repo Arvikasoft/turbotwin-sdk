@@ -1,6 +1,6 @@
 // Copyright 2026 Arvikasoft.
 
-// Generic, binding-agnostic reconnect scheduler for SpacetimeDB module connections.
+// Generic, binding-agnostic reconnect scheduler for Spacetime module connections.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -13,7 +13,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogSTDBReconnect, Log, All);
 /**
  * Owns the generic half of auto-reconnect: per-key retry counting, exponential backoff,
  * one-shot ticker scheduling, and cancellation. It knows nothing about any specific
- * SpacetimeDB module binding (Core, Telemetry, a customer module, ...). Callers supply the one
+ * Spacetime module binding (Core, Telemetry, a customer module, ...). Callers supply the one
  * type-specific step (rebuilding their typed connection) as a TFunction.
  *
  * Intended to be shared by every connection owner so the backoff/ticker/state-machine

@@ -249,7 +249,7 @@ export async function resolveInstanceConfig(domainOrUrl: string): Promise<{ serv
 }
 
 /**
- * The SpacetimeDB server + platform control-plane db a token belongs to. A login
+ * The Spacetime server + platform control-plane db a token belongs to. A login
  * profile's own `server_url`/`platform_db` (pinned when it was written), never
  * this process's env — the same profile must reach the same databases from every
  * MCP and script. `creds === null` is an STDB_TOKEN, whose instance only the env names.
@@ -847,7 +847,7 @@ export async function resolveToken(name: string = profileName()): Promise<TokenR
 
 // --- Proactive token refresh ---
 //
-// SpacetimeDB doesn't renegotiate a token mid-connection, so each MCP refreshes
+// Spacetime doesn't renegotiate a token mid-connection, so each MCP refreshes
 // its bound profile ~120 s before expiry (min 30 s). The profiles.json watcher
 // in index.ts then swaps the new token into the connections. Transient failures
 // back off 30/60/120/300 s with the same refresh token; only a terminal failure

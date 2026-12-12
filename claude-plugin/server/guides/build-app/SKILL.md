@@ -71,14 +71,16 @@ const manager = new ConnectionManager({
   stdbUri: STDB_URI!,                      // wss://<your instance>
   stdbToken: STDB_TOKEN!,
   stdbCoreModule: `${org}-${project}-core`,
-  stdbTelemetryModule: `${org}-${project}-telemetry`,
-  stdbMemoryModule: `${org}-agents`,
-  stdbMultiplayerModule: `${org}-mp`,
+  stdbTelemetryModule: '', // '' skips a database; see below
+  stdbMemoryModule: '',
+  stdbMultiplayerModule: '',
 });
 const connections = await manager.connect();
 const twins = new TableRegistry(connections).queryTable('digitalTwin');
-connections.core.reducers.addTwin({ twinId: 'pump-01', dtmi: 'dtmi:com:example:Pump;1' }); // object params
+await connections.core.reducers.addTwin({ twinData: { twinId: 'pump-01', dtmi: 'dtmi:com:example:Pump;1' } }); // object params
 ```
+
+A new project has only its Core database. Set `stdbTelemetryModule` to `${org}-${project}-telemetry` only when the project has Telemetry: its org `module_deployment` row is Active (`deployedOptionalModules` reads it from the `{org}-org` connection, so also set `stdbOrgModule` (`${org}-org`)). A name for a database that does not exist makes `connect()` fail and retry. Set `stdbMultiplayerModule` (`${org}-mp`) for presence and chat, and `stdbMemoryModule` (`${org}-agents`) only for agent memory.
 
 Python (`turbotwin`):
 

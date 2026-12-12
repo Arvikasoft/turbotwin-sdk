@@ -280,7 +280,7 @@ class Rows:
 
 
 class Connection:
-    """A live connection to one SpacetimeDB database over its HTTP API, with
+    """A live connection to one Spacetime database over its HTTP API, with
     ``reducers``/``procedures`` proxies synthesized from ``/schema``."""
 
     def __init__(self, transport: HttpTransport, module_schema: ModuleSchema):

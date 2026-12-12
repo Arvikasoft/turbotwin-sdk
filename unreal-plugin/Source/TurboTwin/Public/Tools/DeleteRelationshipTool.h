@@ -9,7 +9,7 @@
 
 /**
  * Tool for deleting relationships between twins
- * Integrates with SpacetimeDB to persist deletions
+ * Integrates with Spacetime to persist deletions
  */
 UCLASS()
 class TURBOTWIN_API UDeleteRelationshipTool : public UScriptableModularBehaviorTool
@@ -57,7 +57,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTTcDbConnection> CachedConnection;
 
-	// ===== STDB Callbacks =====
+	// ===== Spacetime Callbacks =====
 
 	/**
 	 * Callback when DeleteRelationshipByTwins reducer completes

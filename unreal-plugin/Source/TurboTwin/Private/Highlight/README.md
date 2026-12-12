@@ -9,11 +9,11 @@ Each file below documents its own behaviour in its header.
 | File | Role |
 |------|------|
 | `TwinHighlightSubsystem.cpp` | `UTickableWorldSubsystem`. Explicit highlight API for AI agents and scripts: `HighlightTwin`, `HighlightGeo` (named geo properties of any geometry, labelled, the twin's other geo dimmed; the `HighlightGeo` player command), `HighlightArea`, `HighlightRoute`. Manages pulse animation, auto-clear timers, and overlay MIDs. Broadcasts `OnHighlightCreated` / `OnHighlightCleared`. |
-| `TwinRelationshipCascadeSubsystem.cpp` | `UWorldSubsystem`. Listens to selection and highlight events. When a twin is triggered, traverses its DTDL relationships and applies cascaded visual effects (Transparent, Highlight, Hide, Wireframe) to related twins. Rules are loaded from the STDB `relationship_cascade_rule` table at session-ready and live-synced via table events. |
+| `TwinRelationshipCascadeSubsystem.cpp` | `UWorldSubsystem`. Listens to selection and highlight events. When a twin is triggered, traverses its DTDL relationships and applies cascaded visual effects (Transparent, Highlight, Hide, Wireframe) to related twins. Rules are loaded from the Spacetime `relationship_cascade_rule` table at session-ready and live-synced via table events. |
 
 ## Quick reference — cascade rules
 
-Rules are stored in the SpacetimeDB core module's `relationship_cascade_rule` table. They are managed via reducers (`add_relationship_cascade_rule`, `update_relationship_cascade_rule`, `delete_relationship_cascade_rule`) and synced live to all connected Unreal clients. The `FCascadeRule` struct in `TwinRelationshipCascadeSubsystem.h` is the Unreal-side representation.
+Rules are stored in the Spacetime core module's `relationship_cascade_rule` table. They are managed via reducers (`add_relationship_cascade_rule`, `update_relationship_cascade_rule`, `delete_relationship_cascade_rule`) and synced live to all connected Unreal clients. The `FCascadeRule` struct in `TwinRelationshipCascadeSubsystem.h` is the Unreal-side representation.
 
 | Field | Meaning |
 |-------|---------|
@@ -54,7 +54,7 @@ Every material setting under Project Settings > Plugins > TurboTwin > Materials 
 
 ## Command-driven transparency (not cascade-rule-driven)
 
-`UTwinRelationshipCascadeSubsystem` also exposes a public API used by the multiplayer `cmd_set_transparency` command (issue #439) to fade specific twins on demand, with no `relationship_cascade_rule` involved:
+`UTwinRelationshipCascadeSubsystem` also exposes a public API used by the multiplayer `cmd_set_transparency` command to fade specific twins on demand, with no `relationship_cascade_rule` involved:
 
 ```cpp
 void SetCommandTransparency(const FString& TwinId, float Opacity, float DurationSeconds);
@@ -94,7 +94,7 @@ Category: `LogTwinCascade`. Set to `Verbose` (`Log LogTwinCascade Verbose`) to s
 Key messages to watch:
 - `TwinRelationshipCascadeSubsystem initialized (binding deferred to OnWorldBeginPlay)` — subsystem construction.
 - `Bound to UTwinHighlightSubsystem (world=...)` / `Bound to UTurboTwinToolsFrameworkSubsystem (world=...)` — delegate binding on `OnWorldBeginPlay`. Errors at this step mean the matching trigger type won't fire.
-- `Loaded N cascade rules from STDB` — fired by `RebuildActiveRules` on session-ready and on every table change. `N=0` means no rules are published for this project.
+- `Loaded N cascade rules from Spacetime` — fired by `RebuildActiveRules` on session-ready and on every table change. `N=0` means no rules are published for this project.
 - `Created N cascade effects for selection on twin '...'` — a rule fired and produced effects.
 - `Rule '...' matched trigger on '...' but found no related twins` — probable relationship-name mismatch or no instances in the DB.
 - `twin '...' has no visual model meshes` — likely `bAutoLoadVisualModels=False` and the target's model isn't loaded.
@@ -105,6 +105,6 @@ Key messages to watch:
 1. **Delegate binding must happen in `OnWorldBeginPlay`**, not `Initialize`. `UWorldSubsystem` Initialize order is not guaranteed — both dependent subsystems may still be null at that point.
 2. **Relationship name is case-sensitive** and must match the DTDL spelling exactly. `locatedIn` ≠ `isLocatedIn` ≠ `LocatedIn`.
 3. **`Direction=Incoming`** means "the trigger twin is the TARGET" of the relationship. For "fade everything located in the selected area", the rule is `locatedIn / Incoming`.
-4. **Rules live in STDB, not INI.** Earlier versions backed rules with `+RelationshipCascadeRules=...` entries in `DefaultGame.ini`. That UPROPERTY has been removed — INI entries are silently ignored. Use the webclient Project Config → Cascade Rules tab, or call the `add_relationship_cascade_rule` reducer directly.
+4. **Rules live in Spacetime, not INI.** Earlier versions backed rules with `+RelationshipCascadeRules=...` entries in `DefaultGame.ini`. That UPROPERTY has been removed — INI entries are silently ignored. Use the webclient Project Config → Cascade Rules tab, or call the `add_relationship_cascade_rule` reducer directly.
 
 See the full doc for architecture diagrams, the OnSelectionModified lifecycle, debugging walkthroughs, and known limitations.

@@ -1,6 +1,6 @@
 # DTDL Inheritance
 
-DTDL models support inheritance via the `extends` keyword, allowing child models to inherit properties, telemetry, components, and relationships from one or more parent models.
+Use `extends` when several models need the same fields. Here, a device defines the manufacturer and serial number once. A sensor inherits those properties and adds its own accuracy and temperature readings.
 
 ## Single Inheritance
 
@@ -35,7 +35,20 @@ A twin of type `Sensor;1` will have all four fields: `manufacturer`, `serialNumb
 
 ## Multiple Inheritance
 
-Use an array to extend multiple parents:
+A networked sensor can inherit both sensing and networking fields. Define the second parent first.
+
+```json
+{
+  "@context": "dtmi:dtdl:context;4",
+  "@id": "dtmi:com:example:NetworkDevice;1",
+  "@type": "Interface",
+  "contents": [
+    { "@type": "Property", "name": "hostname", "schema": "string" }
+  ]
+}
+```
+
+List both parent IDs in `extends`.
 
 ```json
 {
@@ -56,41 +69,37 @@ Use an array to extend multiple parents:
 
 ## Import Ordering
 
-Parent models must exist before child models. You can either:
-
-1. Import parents first, then children:
+The easiest way to import a hierarchy is to put all the interfaces in one array. TurboTwin resolves dependencies within the batch.
 
 ```typescript
-connections.core.reducers.addModelsFromJson({ modelsJson: JSON.stringify(baseModels) });
-connections.core.reducers.addModelsFromJson({ modelsJson: JSON.stringify(derivedModels) });
+await connections.core.reducers.addModelsFromJson({ json: JSON.stringify(allModels) });
 ```
 
-2. Import all models in one batch (the system resolves the dependency order):
+If you split the import, wait for the parents to finish before adding their children. Use one batch per level if necessary.
 
 ```typescript
-connections.core.reducers.addModelsFromJson({ modelsJson: JSON.stringify(allModels) });
+await connections.core.reducers.addModelsFromJson({ json: JSON.stringify(baseModels) });
+await connections.core.reducers.addModelsFromJson({ json: JSON.stringify(derivedModels) });
 ```
 
 ## Inherited Content
 
-Child models inherit all content types from parents:
+Create a sensor, then write an inherited property and a sensor-specific property. Both writes use the sensor's twin ID.
 
 ```typescript
-// Twin created from derived model
-connections.core.reducers.addTwin({
-  twinId: 'sensor-001',
-  dtmi: 'dtmi:com:example:Sensor;1'
+await connections.core.reducers.addTwin({
+  twinData: { twinId: 'sensor-001', dtmi: 'dtmi:com:example:Sensor;1' }
 });
 
-// Can set inherited properties
-connections.core.reducers.updatePropertyString({
+// Device defines manufacturer.
+await connections.core.reducers.updatePropertyString({
   twinId: 'sensor-001',
   propertyName: 'manufacturer',  // from Device;1
   value: 'ACME Corp'
 });
 
-// Can set own properties
-connections.core.reducers.updatePropertyFloat({
+// Sensor defines accuracy.
+await connections.core.reducers.updatePropertyFloat({
   twinId: 'sensor-001',
   propertyName: 'accuracy',  // from Sensor;1
   value: 0.5
@@ -140,18 +149,19 @@ All sensor types automatically get `manufacturer`, `serialNumber`, `firmwareVers
 
 ## Querying Inherited Content
 
-TurboTwin maintains a materialized inheritance chain for efficient lookups. Use the `dtdlInheritanceChain` table to find all ancestors or check compatibility:
+Subscribe to `dtdl_inheritance_chain` and `dtdl_property` on Core and wait for the initial rows. The SDK reads from the local cache. Depth zero identifies the model itself, depth one its direct parents, and so on.
 
 ```typescript
-// Get all ancestors of a model (sorted by depth: 0 = self, 1 = parent, etc.)
-const ancestors = connections.core.db.dtdl_inheritance_chain
+const chain = Array.from(connections.core.db.dtdl_inheritance_chain.iter());
+const properties = Array.from(connections.core.db.dtdl_property.iter());
+const ancestors = chain
   .filter(row => row.childDtmi === 'dtmi:com:example:TemperatureSensor;1')
   .sort((a, b) => a.depth - b.depth);
 
-// Collect properties from all ancestors
-const allProperties = ancestors.flatMap(ancestor =>
-  connections.core.db.dtdl_property
-    .filter(p => p.parentDtmi === ancestor.ancestorDtmi)
+// Exclude properties that belong to relationships.
+const modelIds = new Set(ancestors.map(row => row.ancestorDtmi));
+const allProperties = properties.filter(
+  p => modelIds.has(p.parentDtmi) && p.parentRelationshipId == null
 );
 ```
 
@@ -159,7 +169,7 @@ const allProperties = ancestors.flatMap(ancestor =>
 
 ```typescript
 // Check if SmartSensor is compatible with Sensor (i.e., extends it)
-const isCompatible = connections.core.db.dtdl_inheritance_chain
+const isCompatible = chain
   .find(row =>
     row.childDtmi === 'dtmi:com:example:SmartSensor;1' &&
     row.ancestorDtmi === 'dtmi:com:example:Sensor;1'
@@ -170,7 +180,7 @@ const isCompatible = connections.core.db.dtdl_inheritance_chain
 
 ```typescript
 // Find all models that extend BaseDevice
-const descendants = connections.core.db.dtdl_inheritance_chain
+const descendants = chain
   .filter(row =>
     row.ancestorDtmi === 'dtmi:com:example:BaseDevice;1' &&
     row.depth > 0
@@ -179,11 +189,9 @@ const descendants = connections.core.db.dtdl_inheritance_chain
 
 ## Validation Rules
 
-- Parent models must exist before importing child models (or be included in the same batch)
-- Circular inheritance is not allowed
-- Child models cannot redefine content names from parent models (names must be unique across the hierarchy)
-- Inheritance depth is unlimited
-- Multiple inheritance is fully supported
+- Include every parent in the import or add it beforehand.
+- Keep the hierarchy acyclic. A model cannot inherit from itself, even indirectly.
+- Give fields distinct names across the hierarchy. Check both parents before combining them.
 
 ## Next Steps
 

@@ -1,5 +1,5 @@
 /**
- * Connection Tools - Let the agent check its own SpacetimeDB connection status
+ * Connection Tools - Let the agent check its own Spacetime connection status
  */
 
 import { tool } from '@langchain/core/tools';
@@ -170,7 +170,7 @@ export function createConnectionTools(connections: SpacetimeConnections, options
     {
       name: 'get_connection_status',
       description:
-        'Check the connection status to all SpacetimeDB modules. Shows connection state, reconnect attempts, and auto-reconnect timing. Use this to verify you are connected and receiving data.',
+        'Check the connection status to all Spacetime modules. Shows connection state, reconnect attempts, and auto-reconnect timing. Use this to verify you are connected and receiving data.',
       schema: z.object({}),
     },
   );

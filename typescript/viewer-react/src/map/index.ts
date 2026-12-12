@@ -1,7 +1,7 @@
 /**
  * @turbotwin/viewer-react/map — shared pieces for 2D Leaflet maps of twins.
  *
- * No MUI and no SpacetimeDB: the app reads its own data and passes it in. The
+ * No MUI and no Spacetime: the app reads its own data and passes it in. The
  * package's main entry never re-exports this one, so a page without a map
  * pulls in none of it. It loads no Leaflet either, so a test or worker can use
  * it without a browser: the components are in `@turbotwin/viewer-react/map/leaflet`.

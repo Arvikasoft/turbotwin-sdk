@@ -111,7 +111,10 @@ class ModuleNames:
 
 
 def resolve_module_names(org_slug: str, project_name: str) -> ModuleNames:
-    """Database names for a project's modules plus its org's shared ones."""
+    """Database names for a project's modules plus its org's shared ones.
+
+    Names every module whether it exists or not: a new project has only core,
+    and telemetry, simulator and connector exist once an org admin deploys them."""
     project = to_org_db_name(project_name)
     return ModuleNames(
         core=f"{org_slug}-{project}-core",

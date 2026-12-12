@@ -20,7 +20,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnProjectPinClicked, AProjectPinActor* /*Pi
  * Sits on the globe surface at the project's latitude/longitude and shows the same
  * UDefaultIconWidget as a twin marker (one generic project icon, the project name as label
  * and tooltip, the cluster badge), so the icon-cluster manager merges, splits and
- * spiderfies pins exactly like twins. No twin components and no STDB lifecycle.
+ * spiderfies pins exactly like twins. No twin components and no Spacetime lifecycle.
  *
  * Registers itself with the subsystem's cluster manager in BeginPlay (creating one through
  * UTurboTwinSubsystem::EnsureClusterManager if needed) and unregisters in EndPlay.

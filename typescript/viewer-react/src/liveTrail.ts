@@ -1,5 +1,5 @@
 /**
- * The History panel's live trail (#720): which moving twins get one, and the
+ * The History panel's live trail: which moving twins get one, and the
  * trail config each of them is sent with.
  *
  * A live trail is a moving window. The viewer seeds it from saved history, then

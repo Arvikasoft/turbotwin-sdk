@@ -22,7 +22,7 @@ import {
   type ViewerContextMenuItem,
   type ViewerHostValue,
 } from '@turbotwin/viewer-react';
-import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/src/generated/core';
+import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/generated/core';
 
 export interface ExtendedViewerProps {
   /** Your app's live core-module connection and viewer token. */

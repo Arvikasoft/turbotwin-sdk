@@ -1,7 +1,7 @@
 /**
- * SpacetimeDB Connection Manager
+ * Spacetime Connection Manager
  *
- * Manages typed connections to all SpacetimeDB modules with auto-reconnect
+ * Manages typed connections to all Spacetime modules with auto-reconnect
  * capability using exponential backoff. Config-injectable (no env reads).
  */
 
@@ -275,7 +275,7 @@ export function subscriptionBatches(tableNames?: SubscriptionTable[], viewNames?
 /**
  * Per-module tables the ConnectionManager must NOT blanket-`SELECT *` subscribe to.
  *
- * STDB subscriptions deliver WHOLE rows, so a table carrying large inline blobs makes
+ * Spacetime subscriptions deliver WHOLE rows, so a table carrying large inline blobs makes
  * the initial snapshot huge → the apply is slow or repeatedly times out. Concretely:
  * MP `tts_cache.audio_bytes` (~80MB inline audio) stalled the agent's multiplayer
  * subscription ~43s on every start and was heavy enough to 502 the node on any
@@ -539,7 +539,7 @@ const MANIFEST_KEY_OVERRIDES: Record<string, string> = {
 };
 
 /**
- * Connection Manager - handles all SpacetimeDB connections with auto-reconnect
+ * Connection Manager - handles all Spacetime connections with auto-reconnect
  */
 export class ConnectionManager {
   private moduleStates: Map<ModuleKey, ModuleState> = new Map();
@@ -808,7 +808,8 @@ export class ConnectionManager {
   }
 
   /**
-   * Check if all configured modules are connected
+   * Check if all configured modules are connected. A skipped built-in (empty
+   * database name) counts as not connected, so a Core-only setup returns false.
    */
   isFullyConnected(): boolean {
     for (const moduleConfig of this.moduleConfigs) {
@@ -919,7 +920,7 @@ export class ConnectionManager {
    * Create initial connections to all modules
    */
   async connect(): Promise<SpacetimeConnections> {
-    this.logger.info('Connecting to SpacetimeDB modules...');
+    this.logger.info('Connecting to Spacetime modules...');
     this.isShuttingDown = false;
 
     // Try to load optional modules that have config values set
@@ -980,7 +981,7 @@ export class ConnectionManager {
     const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
     if (failed) throw failed.reason;
 
-    this.logger.info(`All SpacetimeDB connections established (${this.moduleConfigs.length} modules)`);
+    this.logger.info(`All Spacetime connections established (${this.moduleConfigs.length} modules)`);
 
     return this.connections;
   }
@@ -1236,7 +1237,7 @@ export class ConnectionManager {
           if (stable) state.reconnectAttempts = state.unavailableRetries = 0;
           if (stable || state.downSince === undefined) state.downSince = Date.now();
 
-          // Retain the reason: stdb's whole contribution on a drifted-shape decode
+          // Retain the reason: Spacetime's whole contribution on a drifted-shape decode
           // is the "generated bindings are out of date" message, and before this it
           // reached a log line and nothing else — no consumer could branch on it.
           const reason = error ? formatConnectionError(error) : undefined;
@@ -1287,7 +1288,7 @@ export class ConnectionManager {
           // without the guard the old crash-loop becomes a silent RECONNECT loop
           // that hammers the server (cf. the WS-token rate-limit storms) while
           // the process looks alive. Not string-matched on the message — we read
-          // the same flag stdb's own ConnectionManager checks, because ours
+          // the same flag Spacetime's own ConnectionManager checks, because ours
           // builds a FRESH DbConnection per attempt and never consults it.
           //
           // Recovery is regenerate-bindings + redeploy, not a retry. The reason
@@ -1634,7 +1635,7 @@ export class ConnectionManager {
    */
   disconnect(): void {
     this.isShuttingDown = true;
-    this.logger.info('Disconnecting from SpacetimeDB modules...');
+    this.logger.info('Disconnecting from Spacetime modules...');
 
     // Clear all reconnect timers
     for (const moduleConfig of this.moduleConfigs) {

@@ -45,17 +45,6 @@
 
 #include "ModuleBindings/Tables/TTcTwinPropertyTable.g.h"
 
-// Implementation of FTurboTwinModuleConnections::IsFullyConnected()
-bool FTurboTwinModuleConnections::IsFullyConnected() const
-{
-    return CoreConnection != nullptr &&
-           TelemetryConnection != nullptr &&
-           MultiplayerConnection != nullptr &&
-           CoreConnection->IsActive() &&
-           IsTelemetryConnectionActive(TelemetryConnection) &&
-           IsMultiplayerConnectionActive(MultiplayerConnection);
-}
-
 FString FSpacetimeConnectionParams::GetMultiplayerModuleName()
 {
     // Org name resolution lives in TurboTwinConfig so cmdline overrides (-TurboTwinOrg=)
@@ -229,7 +218,7 @@ void USTDBConnectionManager::ConnectToSpacetimeDB(const FString& ConnectionId, c
 	// Set the token in connection params
 	ConnectionParams.Token = EffectiveToken;
 
-	// Create the SpacetimeDB connection
+	// Create the Spacetime connection
     if (!bIsManagement) {
         MakeSpacetimeDBConnection(ConnectionParams);
     }
@@ -333,7 +322,8 @@ void USTDBConnectionManager::MakeSpacetimeDBConnection(FSpacetimeConnectionParam
     // Check if connection already exists or is pending
     if (const FTurboTwinModuleConnections* ExistingConnection = Connections.Find(ConnectionParams.ConnectionName))
     {
-        if (IsValid(ExistingConnection->CoreConnection) && ExistingConnection->TelemetryConnection != nullptr)
+        if (IsValid(ExistingConnection->CoreConnection)
+            && (ExistingConnection->TelemetryConnection != nullptr || !HasTelemetryModule(ConnectionParams.ConnectionName)))
         {
             UE_LOG(LogTemp, Warning, TEXT("STDBConnectionManager: A connection with ID '%s' already exists."), *ConnectionParams.ConnectionName);
             return;
@@ -384,9 +374,29 @@ void USTDBConnectionManager::MakeSpacetimeDBConnection(FSpacetimeConnectionParam
     // If we got here, it's not pending and not connected, so we can proceed.
     UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: Attempting to connect with ID '%s'..."), *ConnectionParams.ConnectionName);
 
+    // A new project deploys Core only, so open Telemetry only when the project has it. Decided
+    // here, once per connect: reconnects reuse the answer (ScheduleModuleReconnect), and a
+    // Telemetry deployed while the client runs is picked up on the next connect.
+    const USTDBOrganizationSubsystem* OrgSubsystem = GEngine->GetEngineSubsystem<USTDBOrganizationSubsystem>();
+    const bool bTelemetryDeployed = !OrgSubsystem || OrgSubsystem->HasTelemetryDeployment(ConnectionParams.ConnectionName);
+    if (bTelemetryDeployed)
+    {
+        ConnectionsWithoutTelemetry.Remove(ConnectionParams.ConnectionName);
+    }
+    else
+    {
+        ConnectionsWithoutTelemetry.Add(ConnectionParams.ConnectionName);
+        // A retry left over from an earlier connect with Telemetry must not open one now.
+        if (ReconnectController)
+        {
+            ReconnectController->Cancel(MakeReconnectKey(ConnectionParams.ConnectionName, ESTDBModuleKind::Telemetry));
+        }
+    }
+
     // Initialize pending connection tracker
     FPendingModuleConnection PendingConnection;
     PendingConnection.Token = ConnectionParams.Token;
+    PendingConnection.bTelemetryRequired = bTelemetryDeployed;
     PendingConnections.Add(ConnectionParams.ConnectionName, PendingConnection);
 
     // Store URI for potential reconnection after token refresh
@@ -407,18 +417,25 @@ void USTDBConnectionManager::MakeSpacetimeDBConnection(FSpacetimeConnectionParam
     UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: Connecting to Core module '%s'..."), *ConnectionParams.GetCoreModuleName());
 
     // ===== CREATE TELEMETRY MODULE CONNECTION =====
-    UTTtDbConnection* TelemetryConnectionObj = CreateTelemetryConnection(
-        ConnectionParams.Uri,
-        ConnectionParams.GetTelemetryModuleName(),
-        ConnectionParams.Token,
-        this,
-        GET_FUNCTION_NAME_CHECKED(USTDBConnectionManager, OnTelemetryModuleConnect),
-        GET_FUNCTION_NAME_CHECKED(USTDBConnectionManager, OnTelemetryModuleDisconnect),
-        GET_FUNCTION_NAME_CHECKED(USTDBConnectionManager, OnTelemetryModuleConnectError)
-    );
+    if (bTelemetryDeployed)
+    {
+        UTTtDbConnection* TelemetryConnectionObj = CreateTelemetryConnection(
+            ConnectionParams.Uri,
+            ConnectionParams.GetTelemetryModuleName(),
+            ConnectionParams.Token,
+            this,
+            GET_FUNCTION_NAME_CHECKED(USTDBConnectionManager, OnTelemetryModuleConnect),
+            GET_FUNCTION_NAME_CHECKED(USTDBConnectionManager, OnTelemetryModuleDisconnect),
+            GET_FUNCTION_NAME_CHECKED(USTDBConnectionManager, OnTelemetryModuleConnectError)
+        );
 
-    PendingTelemetryConnectionIds.Emplace(TelemetryConnectionObj, ConnectionParams.ConnectionName);
-    UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: Connecting to Telemetry module '%s'..."), *ConnectionParams.GetTelemetryModuleName());
+        PendingTelemetryConnectionIds.Emplace(TelemetryConnectionObj, ConnectionParams.ConnectionName);
+        UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: Connecting to Telemetry module '%s'..."), *ConnectionParams.GetTelemetryModuleName());
+    }
+    else
+    {
+        UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: Telemetry is not deployed for this project ('%s'); connecting Core and Multiplayer only."), *ConnectionParams.ConnectionName);
+    }
 
     // ===== CREATE MULTIPLAYER MODULE CONNECTION =====
     FString MultiplayerModuleName = FSpacetimeConnectionParams::GetMultiplayerModuleName();
@@ -532,7 +549,7 @@ void USTDBConnectionManager::CheckAndBroadcastFullConnection(const FString& Conn
     // Check if both modules are connected
     if (PendingConn->IsFullyConnected())
     {
-        UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: BOTH modules connected for ID '%s'. Broadcasting OnConnected event."), *ConnectionId);
+        UE_LOG(LogTemp, Log, TEXT("STDBConnectionManager: All modules connected for ID '%s'. Broadcasting OnConnected event."), *ConnectionId);
 
         // Get the module connections
         if (FTurboTwinModuleConnections* ModuleConnections = Connections.Find(ConnectionId))
@@ -1233,6 +1250,13 @@ void USTDBConnectionManager::OnManagementModuleDisconnect(UTTcDbConnection* Conn
 
 void USTDBConnectionManager::ScheduleModuleReconnect(const FString& ConnectionId, ESTDBModuleKind Module, bool bImmediate)
 {
+    // No Telemetry deployment, no Telemetry socket to bring back (ReconnectNow and
+    // RetryGivenUpModules walk every project module and land here).
+    if (Module == ESTDBModuleKind::Telemetry && !HasTelemetryModule(ConnectionId))
+    {
+        return;
+    }
+
     // Mark as network-drop reconnect (unless already marked as token refresh).
     //
     // Asset is excluded on purpose. CurrentReconnectReason is PROJECT-SESSION state:

@@ -1,5 +1,5 @@
 /**
- * The SDK runs on the runtime's own WebSocket. The SpacetimeDB client opens
+ * The SDK runs on the runtime's own WebSocket. The Spacetime client opens
  * its socket as `new WebSocket(url, protocols)` and sends the bearer token on a
  * separate fetch, so the WebSocket that Node.js 22 and browsers have is enough and
  * the undici polyfill is gone. These pin that: the client opens its socket on the
@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('the SpacetimeDB client opens its socket on the global WebSocket with a URL and protocols only', async () => {
+test('the Spacetime client opens its socket on the global WebSocket with a URL and protocols only', async () => {
   let socketOpened!: (args: unknown[]) => void;
   const opened = new Promise<unknown[]>((resolve) => (socketOpened = resolve));
   class RecordingWebSocket {

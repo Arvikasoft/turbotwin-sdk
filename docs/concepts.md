@@ -1,83 +1,145 @@
-# Core Concepts
+# Core concepts
 
-This page defines the key terms and concepts used throughout the TurboTwin SDK documentation.
+A thermostat has a target temperature and a measured temperature. They may use the same units, but your app reads them differently. The **target** is a property of the twin. The **measurement** comes from a telemetry stream.
 
-## SpacetimeDB
+## DTDL (Digital Twins Definition Language)
 
-SpacetimeDB is the real-time database that powers TurboTwin. It stores all twin data, handles authentication, and provides WebSocket-based subscriptions so clients receive updates instantly. Each SpacetimeDB instance hosts multiple **modules** (databases), each responsible for a different domain.
+A [DTDL model](dtdl/modeling-guide.md) defines a type of object. Its Interface lists the properties, telemetry, relationships and components a twin can have. Each model has a Digital Twin Model Identifier (DTMI), such as `dtmi:com:turbotwin:example:Thermostat;1`. TurboTwin parses DTDL v2, v3 and v4. If you omit `@context`, it assumes v4.
+
+## Twins (Digital Twins)
+
+A **twin** represents one object, such as the thermostat in the lobby. Its `twinId` distinguishes it from the other thermostats in the project. Its `dtmi` identifies the model they share.
+
+## Properties
+
+A property holds a typed value on a twin. For example, `setpoint` is a number and `mode` is a string. Changing the lobby setpoint affects that thermostat alone.
+
+## Twin graph
+
+A relationship connects two twins in one direction. For example, `room-101` has a `hasThermostat` link to `thermostat-101`. Follow those links through [Riverside HQ](example/README.md) to find every thermostat on a floor.
+
+## Telemetry streams
+
+A stream receives readings over time. Each stream has a name, a numeric ID and a value type. A link in Core tells you which stream supplies the thermostat’s temperature. Streams can also exist before you link them to a twin. See [Core and Telemetry](architecture.md).
+
+## Computed channels
+
+A computed channel derives values from other streams. For example, you could display the average temperature over the last hour alongside the latest reading. Subscribe to the result as you would to a sensor stream.
+
+## Temporal queries
+
+Use [typed procedures](typescript/temporal-queries.md) such as `telemetryWindow` and `coreTablesAsOf` to read history with the caller’s project permissions. An administrator or database owner can also query the commit log with temporal SQL.
+
+| Question | SQL feature |
+| --- | --- |
+| What did the graph look like at noon? | `AS OF` |
+| What were 50 evenly spaced readings over the shift? | `BETWEEN ... SAMPLE` |
+| What was the value once an hour? | `BETWEEN ... EVERY` |
+| When did the sensor measure it, even if it arrived late? | `FOR event_time` |
+
+## Organizations and projects
+
+An organization groups people and projects within a platform account. Project databases hold the twins and their readings. The organization shares other databases, such as the asset store, across projects. Check the [database names](getting-access.md#database-naming-convention) before connecting.
+
+## Spacetime
+
+TurboTwin uses the Spacetime database to store the graph, run operations and push changes to connected clients over WebSockets. Spacetime is TurboTwin's build of [SpacetimeDB](https://spacetimedb.com) by Clockwork Labs, so packages, crates, code samples and Blueprint categories keep the `spacetimedb` and `SpacetimeDB` names.
 
 ## Modules
 
-A module is an independent SpacetimeDB database with its own tables and reducers. TurboTwin splits functionality across modules:
+A module is a database with its own tables and operations. A new project has only Core. An org admin adds Telemetry, Simulator or Connector from **Projects → ⋮ → Deploy Modules** (or **Deploy Modules** on the project's page). Org, Multiplayer, Asset and Memory are shared by the organization. Check which modules your project has before you configure [ConnectionManager](typescript/connection-manager.md).
 
-| Module | Purpose |
-|--------|---------|
-| **core** | DTDL models, digital twins, relationships, properties, auth |
-| **telemetry** | Time-series sensor data, streams, temporal queries |
-| **multiplayer** | Presence, cursors, annotations, collaboration, sessions |
-| **memory** | AI agent memory and handoff bundles |
-| **org** | Organization management, projects, users |
-| **simulator** | Device telemetry simulation |
-| **connector** | External data ingestion (Modbus, MQTT, OPC UA). Configured via `SERVICE_CONFIG_JSON`. |
-| **asset** | File storage, versioning, commands |
-
-The SDK's `ConnectionManager` connects to all required modules simultaneously over WebSocket.
-
-## Organizations and Projects
-
-TurboTwin uses a multi-tenant hierarchy: **Platform > Organization > Project**. An organization represents a company or team. Projects contain the actual digital twin data. Each project gets its own set of SpacetimeDB databases (core, telemetry, simulator, connector), while some modules (multiplayer, assets, agent memory) are shared at the org level. Database names follow the pattern `{org}-{project}-{type}` for project-scoped modules (e.g., `acme-inc-plant-demo-core`) and `{org}-{type}` for org-scoped modules. See [Getting Access](getting-access.md) for database naming conventions.
+| Module | What it handles |
+| --- | --- |
+| Core | Models, twins, relationships, properties and links to sensor streams |
+| Telemetry | Readings, computed values and moving objects |
+| Simulator | Test readings for devices |
+| Connector | Data from systems such as Modbus, MQTT and OPC UA |
+| Org | Projects, people and permissions |
+| Asset | Files, versions and processing commands |
+| Multiplayer | Presence, cursors, annotations and sessions |
+| Memory | Agent notes and handoffs |
+| Launcher | Desktop app versions and distribution channels |
 
 ## Reducers
 
-Reducers are SpacetimeDB's write operations. They are server-side functions that validate input and modify table data atomically. In the TypeScript SDK, reducer parameters are passed as a single object:
-
-```typescript
-connections.core.reducers.addTwin({ twinId: 'sensor-001', dtmi: 'dtmi:com:example:Sensor;1' });
-```
+A reducer validates a request and changes data in one transaction. If the operation fails, those changes roll back. The TypeScript SDK takes one object containing the [reducer arguments](api-reference/index.md).
 
 ## Tables
 
-Tables hold the persistent state in each module. The SDK provides a local cache that mirrors server-side tables via WebSocket subscriptions. You can iterate rows, subscribe to inserts/updates/deletes, and query the cache without network round-trips.
+A table stores rows of one type. Your client can read subscribed rows from a local cache without a network round trip. A row outside your subscription won’t appear in that cache.
 
 ## Subscriptions
 
-SpacetimeDB pushes inserts, updates, and deletes to your client in real
-time over WebSocket. The client chooses which rows to receive by
-subscribing to one or more **`SELECT`** queries. Public tables can be
-subscribed to directly; certain multiplayer/session tables are private
-and are exposed to clients only through `my_*` **views** that filter by
-the calling identity's session memberships.
+A subscription gives you the matching rows and then sends changes. Use the typed query builder when you can. If you need SQL, keep each query on the module that owns the table.
 
 ```typescript
-// Explicit subscription to specific tables/views (recommended)
-connections.core
-  .subscriptionBuilder()
-  .subscribe([
-    'SELECT * FROM digital_twin',
-    'SELECT * FROM twin_relationship_instance',
-    // multiplayer session-scoped views (server filters per user)
-    'SELECT * FROM my_chat_messages',
-    'SELECT * FROM my_annotations',
-  ]);
+// Use a direct Core connection without an existing subscription.
+core.subscriptionBuilder().subscribe([
+  'SELECT * FROM digital_twin',
+  'SELECT * FROM twin_relationship_instance',
+]);
 
-connections.core.db.digital_twin.onInsert((ctx, twin) => {
-  /* new twin created */
-});
+// These views belong to Multiplayer. Each returns only the caller’s sessions.
+multiplayer.subscriptionBuilder().subscribe([
+  'SELECT * FROM my_chat_messages',
+  'SELECT * FROM my_annotations',
+]);
 ```
 
-Some higher-level SDK adapters call `subscribeToAllTables()` for
-convenience, which subscribes to every **public** table in the module.
-That's a convenience layer, not a wire-level "subscribe to everything"
-capability — private tables still stay private.
+Wait for the subscription to apply before reading the initial rows. You can listen for later changes with `onInsert`, `onUpdate` and `onDelete`. If your connection manager already subscribes to the same rows, reuse its cache.
+
+## Sessions
+
+A multiplayer session groups chat, highlights, cursors and annotations. The first person to join a project creates its default session automatically. For a smaller audience, use an Onboarding, Collaboration or Review session. You can leave the default spatial layer to hide its avatars and cursors. Presence remains visible across sessions.
+
+One person can use several apps at once. After `register_presence`, call the Org procedure `join_project_session` over WebSocket with the project name. Check that the JSON response reports success and take the `scope` string from `data.scope`.
+
+Use that scope on the app’s Multiplayer connection. Choose a display name of up to 40 characters. Repeat both calls after reconnecting.
+
+```typescript
+await multiplayer.reducers.setClientScope({ scope });
+await multiplayer.reducers.setClientApp({ app: 'Your Portal' });
+```
+
+Members of the room can read `my_scope_peers` and `my_scope_peer_apps` to see which apps each person has open.
+
+## Roles and permissions
+
+Open the user menu to see your role. It shows your organization role on organization pages and your effective project role on project pages. The **System Status** dashboard widget also shows the project role.
+
+**Organization-level roles** (set by the org admin):
+
+| Role | Access |
+|------|--------|
+| **OrgAdmin** | Full access to all projects, users, and deployments |
+| **OrgViewer** | Sees every project of the organization, its people and its assets, read-only. Opens a project's twins and telemetry only with a project role, or when the project is public |
+| **Member** | Project-only access (must be assigned to specific projects) |
+
+**Project-level roles** (assigned per project):
+
+| Role | Access |
+|------|--------|
+| **ProjectAdmin** | Can manage project settings and assign users |
+| **ProjectWriter** | Can create and modify project content (twins, telemetry, etc.) |
+| **ProjectReader** | Read-only access to project content |
+
+OrgAdmins can access every project. Other members need an explicit role to open a private project’s twins or telemetry. A public project gives everyone in the organization read access.
+
+### Manage access
+
+- In **People → Invite people**, choose a project and a role. Leave the project blank to invite someone to the organization only. New accounts receive a seven-day invitation. Existing members get their roles immediately.
+- Only an OrgAdmin can appoint a ProjectAdmin. ProjectAdmins can grant Reader or Writer access to their own projects. They cannot change another ProjectAdmin’s role.
+- OrgAdmins and OrgViewers can inspect each person’s access and pending invitations in **People**. OrgAdmins can change roles, remove members or cancel invitations. Check explicit project roles before lowering an organization role. Those grants remain in effect.
+- Open a project’s **Manage people** view for project roles, invitations, service identities and share links. Enable **Service identities** to include agents and service tokens in the organization list. Edit their roles in the project view.
+
+## Service tokens
+
+A background service uses a token issued under **Organization → Services**. The service’s roles determine which databases it can use. If you copy a token into your own system, [renew it before it expires](authentication.md#token-lifetimes-and-renewal).
 
 ## Billing and Usage
 
-Compute draws from an allowance of **Credits**: the WASM work that reducers
-and views do. Procedures and HTTP handlers are not charged yet, but they stop
-when the Credits are used up (see below). The server charges compute to the identity
-that **owns** a database, not to the caller and not to a project. Your
-organization's identity owns all of its project databases, so their usage
-adds up on that one owner.
+**Credits** measure the work reducers and views perform. The database owner pays for that work. Your organization owns its project databases, so those projects share one balance. Procedures and HTTP handlers currently consume no Credits, but they stop when that balance runs out.
 
 **Only enrolled owners are metered and capped.** An owner is enrolled when
 the platform operator sets a Credits grant on it. An owner with no grant is
@@ -86,7 +148,7 @@ self-service top-up. A Server Module database is owned by its own identity,
 not by your organization's identity, so a grant on your organization does
 not apply to it.
 
-When an enrolled owner has used all of its Credits:
+When an enrolled owner runs out of Credits, the following limits apply.
 
 - Reducers of every database it owns fail immediately. Over HTTP `/call`
   the answer is `402` with the text "Module energy budget exhausted.", the
@@ -119,7 +181,7 @@ database, enrolled or not.
 Split large work into batches, for example a scheduled reducer that does one
 part in each call.
 
-To tell the two reducer `402` answers apart:
+Both limits can return `402`. Check whether small calls still succeed.
 
 | | Owner grant used | Per-call fuel ceiling |
 |---|---|---|
@@ -127,109 +189,6 @@ To tell the two reducer `402` answers apart:
 | When it fails | Immediately | After the call has used its instruction budget |
 | Applies to | Enrolled owners only | Every database |
 
-## Computed Channels
+## Next steps
 
-Computed channels are server-side derivations on top of raw telemetry —
-e.g. a rolling average, a rate-of-change, or a unit conversion. They
-appear alongside primitive telemetry streams from the client's point of
-view: same subscribe shape, same `send_telemetry_*`-shaped `on_insert`.
-The difference is that the source rows come from a computation the
-telemetry module runs, not from an external ingester.
-
-## Service Tokens
-
-Headless applications (import scripts, MCP servers, custom agents,
-simulators) authenticate with **service tokens** instead of the
-interactive OIDC flow. A service token is a JWT for one service in your
-organization, provisioned via **Organization → Services** in the web client. It lives
-90 days, except a Server Module publish token, which does not expire. The
-Services page produces a `.env` block containing `STDB_URI`, `STDB_TOKEN`,
-`STDB_ORG`, and `STDB_PROJECT` — everything a headless client needs to
-connect. Tokens are rotatable (except a Server Module publish token) and the
-access they were granted is revocable.
-A service registered for a project gets roles on that project's modules; a
-service with no project works at the organization level. The platform renews
-the tokens of the containers it runs; a token you copy out you renew yourself
-before it expires. See [Token lifetimes and renewal](authentication.md#token-lifetimes-and-renewal).
-
-## DTDL (Digital Twins Definition Language)
-
-[DTDL](https://github.com/Azure/opendigitaltwins-dtdl) is the schema language for defining twin types. TurboTwin's parser accepts **DTDL v2, v3, and v4**; **v4 is the default context** applied when a model omits `@context`. A DTDL **Interface** describes the properties, telemetry, relationships, and components that instances of that type can have. Models are identified by a **DTMI** (Digital Twin Model Identifier), e.g., `dtmi:com:example:Thermostat;1`.
-
-## Twins (Digital Twins)
-
-A twin is an instance of a DTDL model. Each twin has a unique `twinId` string and references its model via `dtmi`. Twins represent real-world assets — buildings, sensors, machines, rooms — and carry properties that describe their current state.
-
-## Properties
-
-Digital twins have properties that store their current state. Properties are typed (string, double, integer, boolean, datetime, etc.) and can be updated individually. Properties are defined in the DTDL model and instantiated on each twin when it is created.
-
-## Twin Graph
-
-The twin graph is the network of twins connected by **relationship instances**. Each relationship has a source twin, a target twin, and a relationship name (e.g., building → "hasFloor" → floor). The graph lets you model physical hierarchies and navigate between related assets.
-
-## Telemetry Streams
-
-Telemetry streams carry time-series sensor data. Each stream has a numeric `streamId`, is linked to a twin, and has a data type (double, string, integer, boolean, float, long, or complex JSON). Streams are defined in the telemetry module and data is sent via reducers like `SendTelemetryDoubleByStreamId`.
-
-## Temporal Queries
-
-Temporal queries let you query historical state using time-travel SQL against the SpacetimeDB commit log:
-
-- **AS OF** — point-in-time snapshot: what did the data look like at a specific moment?
-- **BETWEEN ... SAMPLE** — time range with downsampling: get N evenly-spaced samples over a period
-- **BETWEEN ... EVERY** — interval sampling: get one sample per time interval (e.g., every 1 hour)
-- **FOR event_time** — query by when the event actually occurred (vs. when it was ingested)
-
-Applications read history through **curated module procedures** (e.g. `telemetryWindow`, `coreTablesAsOf`) — typed calls that express these same shapes and enforce project roles inside the module. Raw time-travel SQL remains available as an admin/owner surface.
-
-See the [Temporal Queries](typescript/temporal-queries.md) guide for the procedure API, full syntax, and examples.
-
-## Sessions
-
-Sessions are an opt-in scoping layer within the multiplayer module that isolate collaboration features (chat, highlights, annotations, cursors) while keeping **presence global**. Each project has a **default session** that is auto-created when the first user joins — this maintains backward compatibility so existing users see the same behavior as before sessions were introduced.
-
-Non-default session types (Onboarding, Collaboration, Review) enable private or focused workflows. For example, an AI agent can create an Onboarding session for a 1:1 guided tour without other users seeing the agent's highlights and chat. When a user enters a private session, they can optionally leave the default session's spatial layer (avatars, cursors) to work without distractions.
-
-Presence is one row per person, but each live connection says two more things about itself. `set_client_scope` names the project room it is in (the scope the org module's `join_project_session` returns), and `set_client_app` names the app it is, a display name of at most 40 characters. Player lists use them to show who is in a project and with which apps: someone with the 3D client and your portal open shows both icons, and the web icon's tooltip reads "Web client: Your Portal". Members of a project room read them through the `my_scope_peers` and `my_scope_peer_apps` views, so a name shows only for a connection that is in a room. Call it after `register_presence`, and again after a reconnect, since a new connection starts with no name:
-
-```typescript
-await conn.reducers.setClientApp({ app: 'Your Portal' });
-```
-
-## Roles and Permissions
-
-TurboTwin uses role-based access control (RBAC) at the organization and project level.
-
-**Organization-level roles** (set by the org admin):
-
-| Role | Access |
-|------|--------|
-| **OrgAdmin** | Full access to all projects, users, and deployments |
-| **OrgViewer** | Sees every project of the organization, its people and its assets, read-only. Opens a project's twins and telemetry only with a project role, or when the project is public |
-| **Member** | Project-only access (must be assigned to specific projects) |
-
-**Project-level roles** (assigned per project):
-
-| Role | Access |
-|------|--------|
-| **ProjectAdmin** | Can manage project settings and assign users |
-| **ProjectWriter** | Can create and modify project content (twins, telemetry, etc.) |
-| **ProjectReader** | Read-only access to project content |
-
-OrgAdmins have implicit full access to all projects. Members and OrgViewers must be explicitly assigned a project-level role for each private project whose twins and telemetry they need to open; a public project is open to every member of the organization, read-only.
-
-An OrgAdmin, or a project's ProjectAdmin for that project, adds people from **People** in the organization sidebar, with **Invite people**: pick the project, then pick an existing member or type an email address to invite someone new. A member is added at once with the chosen role, and has nothing to accept; a new address gets an invitation email only if it has no account yet, and the role is granted automatically at the person's first sign-in (the invitation is valid for 7 days). Only an OrgAdmin can grant the ProjectAdmin role. A ProjectAdmin can grant Reader or Writer but cannot change or remove another ProjectAdmin. Opening a project from that page (or **Manage people** in a project's drawer) shows that project's people, roles, invitations, service identities and share links.
-
-An OrgAdmin or OrgViewer opens **People** in the organization sidebar to see, for each person, which projects they can open and why — an explicit project role, or full access as an OrgAdmin — along with any invitation that is still pending. An OrgAdmin can change a role, remove it, or add the person to another project there. A person with full access as an OrgAdmin can also be given an explicit project role, which stays if their organization role is later lowered. The list shows people. Turn on **Service identities** to add service tokens and agents to it; they are read-only there, and their roles are managed in that project's view on this page. An OrgAdmin also manages the organization itself from the same page: pick a person to change their organization role (Member, Org Viewer or Org Admin) or choose **Remove from organization**, cancel an invitation to the organization, or choose **Invite people** and leave the project empty to invite someone to the organization alone. Share links are listed in the project's view, not in the people list.
-
-To see your own role in the webclient, open the user menu: its role chip shows **Project role** on a project's pages and **Org role** on the organization's pages. The dashboard's **System Status** widget also lists your **Project role**. On a project page, an OrgAdmin without a project assignment sees the project role their access maps to (for example ProjectWriter), not OrgAdmin.
-
-## Next Steps
-
-- [Getting Access](getting-access.md) -- how to get an account and find your configuration values
-- [TypeScript SDK](typescript/getting-started.md) -- build applications with the SDK
-- [Agent SDK](typescript/agent-sdk.md) -- build AI agents with LangGraph
-- [MCP Server](mcp-server/setup.md) -- give AI assistants access to your twins
-- [Claude Plugin](claude-plugin/installation.md) -- domain knowledge and skills for Claude Code
-- [Unreal Plugin](unreal-plugin/integration-guide.md) -- 3D visualization in Unreal Engine
+[Explore the sample](quickstart.md), [build a client](typescript/getting-started.md) or [connect an agent](mcp-server/setup.md).

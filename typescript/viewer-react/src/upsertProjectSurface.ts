@@ -1,5 +1,5 @@
-import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/src/generated/core';
-import type { ProjectSurface } from '@turbotwin/sdk/src/generated/core/types';
+import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/generated/core';
+import type { ProjectSurface } from '@turbotwin/sdk/generated/core';
 
 /** What a caller says about a surface. `geo` and `footprintGeojson` are always
  *  sent; every other field left out keeps the stored row's value. */

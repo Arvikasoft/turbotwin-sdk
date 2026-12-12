@@ -1,7 +1,7 @@
 /**
  * Unit tests for ConnectionManager external/customer-module registration.
  *
- * Uses Vitest with a fake DbConnection so no real SpacetimeDB server is
+ * Uses Vitest with a fake DbConnection so no real Spacetime server is
  * needed. Run: `npm test`.
  */
 import { test, vi } from 'vite-plus/test';
@@ -245,7 +245,7 @@ test('external module with empty db name registers but does not connect', async 
 });
 
 // Schema drift: a row whose shape drifted from the bindings fails to decode,
-// and the SpacetimeDB client then disconnects instead of killing the host
+// and the Spacetime client then disconnects instead of killing the host
 // process. The SDK sets
 // isDisconnectRequested and its OWN ConnectionManager honours it — ours does
 // not consult it (we build a fresh DbConnection per attempt), so without this
@@ -950,7 +950,7 @@ test('a 503 from the token exchange keeps the escalating backoff', async ({ onTe
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
-  // What stdb's openWebSocket throws for a non-OK /v1/identity/websocket-token answer.
+  // What Spacetime's openWebSocket throws for a non-OK /v1/identity/websocket-token answer.
   const connectError = Object.assign(new Error('Failed to verify token: Service Temporarily Unavailable'), { status: 503 });
   const rec = { queries: [] as string[], disconnects: 0, builds: 0, connectError };
   const cm = new ConnectionManager(baseConfig(), silentLogger);

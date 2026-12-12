@@ -1,5 +1,5 @@
 /**
- * Table Registry - Generic tools for querying SpacetimeDB tables
+ * Table Registry - Generic tools for querying Spacetime tables
  *
  * Pure TypeScript class with no LangGraph dependencies.
  * Consumers wrap this in their own tool framework.
@@ -434,7 +434,7 @@ export function findTable(
 }
 
 /**
- * Queryable registry for all SpacetimeDB tables.
+ * Queryable registry for all Spacetime tables.
  * Pure logic - no framework dependencies.
  */
 export class TableRegistry {

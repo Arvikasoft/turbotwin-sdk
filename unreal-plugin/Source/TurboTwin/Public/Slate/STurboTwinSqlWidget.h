@@ -13,7 +13,7 @@ class SStdbResultGrid;
 template <typename OptionType> class SComboBox;
 
 /**
- * Editor window for inspecting the SpacetimeDB client cache (read-only, subscribed
+ * Editor window for inspecting the Spacetime client cache (read-only, subscribed
  * rows only). Two tabs:
  *   - Query: type a mini-SQL query (see FStdbCacheQuery) and run it.
  *   - Table Data: pick a table from a dropdown to browse all its rows.

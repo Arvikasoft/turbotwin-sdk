@@ -3,7 +3,7 @@
  *
  * A **driver** is an external container that does work a module can't: a
  * simulator generating telemetry, a scenario materializer, an ML scorer, an FMU
- * runner. A SpacetimeDB module cannot hold a WebSocket client connection (HTTP
+ * runner. A Spacetime module cannot hold a WebSocket client connection (HTTP
  * procedures only), so the compute lives in a container while its **config stays
  * server-side** — editable from the product UI with no redeploy, pushed to the
  * driver by subscription, and time-travellable like any other table.
@@ -27,7 +27,7 @@
  * This does NOT subscribe. `ConnectionManager` already owns subscription and
  * derives one `SELECT` per table from the bindings — it can never emit
  * `SELECT * FROM *` (the schema-drift crash-loop) and correctly skips
- * `subscriptionBuilder()` entirely for an empty table list, because stdb's
+ * `subscriptionBuilder()` entirely for an empty table list, because Spacetime's
  * `subscribe([])` throws. Point this at tables that are already subscribed.
  *
  *   const stop = watchDriverConfig({
@@ -57,7 +57,7 @@ import type { SdkLogger } from '../connection.js';
 /**
  * The slice of a generated table handle this needs. Structural on purpose, so it
  * works with any module's bindings without importing them. `onUpdate` is
- * optional: stdb only emits updates for tables with a primary key.
+ * optional: Spacetime only emits updates for tables with a primary key.
  */
 export interface ConfigTableLike {
   onInsert(cb: (...args: never[]) => void): void;
@@ -158,7 +158,7 @@ export function watchDriverConfig(opts: WatchDriverConfigOptions): () => void {
     }, debounceMs);
   };
 
-  // stdb's onInsert/onUpdate/onDelete return void, not unsubscribers — hold the
+  // Spacetime's onInsert/onUpdate/onDelete return void, not unsubscribers — hold the
   // named handler and hand the SAME reference back to removeOn*.
   for (const table of opts.tables) {
     table.onInsert(onRowEvent);

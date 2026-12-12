@@ -153,7 +153,7 @@ public:
 	virtual ETickableTickType GetTickableTickType() const override { return ETickableTickType::Always; }
 
 	/**
-	 * Tick in the editor as well as in game worlds. The STDB session is engine-scoped and
+	 * Tick in the editor as well as in game worlds. The Spacetime session is engine-scoped and
 	 * deliberately survives PIE stop/start, so token expiry monitoring and auto-refresh must
 	 * keep running after PIE closes. Without this, FTickableGameObject stops ticking when no
 	 * game world exists, the token silently expires, and every later reconnect fails with
@@ -181,7 +181,7 @@ public:
 	UWorkOSAuthToken* GetToken() const;
 
 	/**
-	 * Get the raw ID token string for use with SpacetimeDB connections.
+	 * Get the raw ID token string for use with Spacetime connections.
 	 *
 	 * @return The JWT ID token string, or empty string if no token is set
 	 */

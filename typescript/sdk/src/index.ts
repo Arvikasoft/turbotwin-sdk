@@ -1,5 +1,5 @@
 /**
- * TurboTwin SDK - Shared SpacetimeDB client library
+ * TurboTwin SDK - Shared Spacetime client library
  *
  * Provides typed connections, reducer/table registries, and temporal query
  * helpers for building TurboTwin applications.
@@ -11,7 +11,7 @@
 // fail `tsc` (TypeScript 7 loads no @types by default).
 /// <reference types="node" />
 
-// Polyfill Promise.withResolvers for Node.js < 22 (required by SpacetimeDB SDK)
+// Polyfill Promise.withResolvers for Node.js < 22 (required by Spacetime SDK)
 // The read is cast, not just the write: `types` points at this source file, so a
 // bare `Promise.withResolvers` would force every consumer's tsconfig to include
 // lib ES2024 or they fail to compile against us (TS2550).
@@ -188,6 +188,8 @@ export {
   TelemetryDbConnection,
   MemoryDbConnection,
   MultiplayerDbConnection,
+  OrgDbConnection,
+  SimulatorDbConnection,
   // Interfaces
   type SpacetimeConnections,
   MODULE_NAMES,
@@ -195,7 +197,7 @@ export {
   ALL_MODULE_NAMES,
   type AllModuleName,
   type ModuleKey,
-  // SpacetimeDB type helpers
+  // Spacetime type helpers
   type SpacetimeTimestamp,
   type SpacetimeIdentity,
   isTimestamp,
@@ -464,7 +466,7 @@ export {
 } from './naming.js';
 export { isPlainFileName, PLAIN_FILE_NAME_RULE } from './file-names.js';
 
-// SpacetimeDB value types, re-exported so consumers get them from one place rather than
+// Spacetime value types, re-exported so consumers get them from one place rather than
 // taking a direct dependency on the vendored `spacetimedb` package. `Identity` in
 // particular is needed to coerce hex strings into reducer args — an Identity field will
 // NOT accept a string (BSATN encodes it as 32 bytes).

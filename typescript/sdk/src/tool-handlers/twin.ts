@@ -95,7 +95,7 @@ interface DigitalTwinRow {
 }
 
 /** `edit_journal` row. `at` stays
- *  `unknown` — a SpacetimeDB Timestamp; serialized via `serializeForTool`
+ *  `unknown` — a Spacetime Timestamp; serialized via `serializeForTool`
  *  like `eventTime` on the telemetry rows. */
 interface EditJournalRow {
   editId: { toString(): string } | bigint | string;

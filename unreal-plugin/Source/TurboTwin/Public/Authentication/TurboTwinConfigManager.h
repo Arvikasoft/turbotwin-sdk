@@ -24,7 +24,7 @@
 /**
  * TurboTwin Config Manager Subsystem
  * This class manages the configuration files and digital twin backend module usage for the TurboTwin project.
- * Note: Source control functionality has been removed in the STDB migration.
+ * Note: Source control functionality has been removed in the Spacetime migration.
  */
 UCLASS(Category = "Config")
 class TURBOTWIN_API UTurboTwinConfigManager : public UEngineSubsystem

@@ -19,7 +19,7 @@ public class TurboTwin : ModuleRules
 			PrivatePCHHeaderFile = "Private/TurboTwinPCH.h";
 		}
 
-		// Desktop/mobile platforms that support native plugins (GeoReferencing, PROJ, SpacetimeDB).
+		// Desktop/mobile platforms that support native plugins (GeoReferencing, PROJ, Spacetime).
 		// Cesium is NOT a dep of this module — it's handled (optionally) by GeoreferencingHelper.
 		bool bNativePlatform =
 			Target.Platform == UnrealTargetPlatform.Win64 ||

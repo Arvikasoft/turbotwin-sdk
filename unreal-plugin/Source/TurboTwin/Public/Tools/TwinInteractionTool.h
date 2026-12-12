@@ -23,7 +23,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLocationChanged, FVector, Locatio
  * - Alt-key terrain snapping
  * - Right-click handling (delegates to HandleIconRightClicked BlueprintNativeEvent)
  * - Editor selection sync for Outliner visibility
- * - STDB location update callbacks
+ * - Spacetime location update callbacks
  */
 UCLASS()
 class TURBOTWIN_API UTwinInteractionTool : public UTwinSelectionToolBase
@@ -41,7 +41,7 @@ public:
 
 	void OnTransformUndoRedo(UTransformProxy* Proxy, FTransform NewTransform);
 
-	// STDB database update callback
+	// Spacetime database update callback
 	UFUNCTION()
 	void OnDatabaseTwinLocationUpdated(const FTTcReducerEventContext& Context,
 		const FString& TwinId,
@@ -99,6 +99,6 @@ private:
 	// Terrain snapping mode
 	bool bTerrainSnappingEnabled = false;
 
-	// Core connection the STDB location update delegate is bound on (rebound when the connection is replaced)
+	// Core connection the Spacetime location update delegate is bound on (rebound when the connection is replaced)
 	TWeakObjectPtr<UTTcDbConnection> LocationUpdateBoundConnection;
 };

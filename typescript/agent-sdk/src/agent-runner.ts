@@ -1,7 +1,7 @@
 /**
  * AgentRunner - Orchestrates agent lifecycle, connections, and health monitoring
  *
- * Handles the boilerplate of connecting to SpacetimeDB, joining multiplayer,
+ * Handles the boilerplate of connecting to Spacetime, joining multiplayer,
  * instantiating agents, running a health server, and graceful shutdown.
  *
  * Usage:
@@ -451,7 +451,7 @@ export class AgentRunner {
       this._connectionManager.registerExternalModule(ext);
     }
 
-    // Connect to SpacetimeDB
+    // Connect to Spacetime
     const manager = this._connectionManager;
     const connections = await manager.connect();
     // stop() ran during the connect: it found nothing to tear down yet.
@@ -765,7 +765,7 @@ export class AgentRunner {
    * an independent reconnect per module, so this is called N times in quick succession.
    * Restarting per-module would interleave N `stop()`→`start()` sequences on the *same*
    * agent instance: a subclass whose `running` guard flips after an `await` then lets two
-   * overlapping `start()`s through, giving duplicate subprocesses and duplicate STDB
+   * overlapping `start()`s through, giving duplicate subprocesses and duplicate Spacetime
    * handlers — every message answered twice.
    *
    * The timer collects a storm into one restart (fixed window from the FIRST reconnect —

@@ -1,7 +1,7 @@
 # Helpers
 
 Blueprint function libraries for read-only queries against the local
-SpacetimeDB cache: `DtdlHelperFunctionLibrary` (model inheritance chains),
+Spacetime cache: `DtdlHelperFunctionLibrary` (model inheritance chains),
 `ComponentHelperFunctionLibrary` (component instances/schemas), and
 `TelemetryHelperFunctionLibrary` (telemetry across the 20+ per-type tables).
 

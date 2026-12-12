@@ -1,13 +1,10 @@
-# Geospatial Properties: Draw Roads, Boundaries and Points
+# Draw roads, boundaries and points
 
-A model can give its twins geospatial properties: a road's centreline, a
-pit's boundary, the position of a pump. These are DTDL properties with a
-GeoJSON schema (see [Geospatial](../dtdl/modeling-guide.md#geospatial) in
-the modeling guide). In the webclient you draw, edit and pick them directly
-on the **Twin Map** and in the **3D viewer**, instead of typing coordinates.
+Trace a road, mark a site boundary or place a pump on the **Twin Map**
+or in the **3D viewer**. The shape lives on the twin as a
+[GeoJSON property](../dtdl/modeling-guide.md#geospatial) declared by its model.
 
-Authoring needs the Writer role on the project. Readers see the shapes and
-can open their details, but get no drawing actions.
+Writers can draw and edit. Readers can inspect shapes and their details.
 
 ## Kinds of shapes
 
@@ -18,182 +15,127 @@ can open their details, but get no drawing actions.
 | `Polygon` | An area with one outer ring of three or more vertices |
 | `MultiPoint`, `MultiLineString`, `MultiPolygon` | A list of parts, each authored like the single kind above |
 
-A Multi* value is edited part by part: you add a part, edit one part, or
-remove one part, and the rest of the value stays as it was.
+You can change one part of a multipart shape without touching the others.
 
 ## Starting from the twin menu
 
-Right-click a twin in the 3D viewer or on the Twin Map. When its model has
-at least one geospatial property, the menu has a **Geospatial** entry. Its
-submenu lists one row per property, with the property name, its kind and
-its current state, and a verb:
+Right-click a twin in the viewer or on the map. If its model declares a
+geospatial property, open **Geospatial**. Each row shows the property's
+name, type and current value or vertex count. Hover over a row to highlight
+the shape in both views.
 
-- **Draw** for an empty line or area ("boundary", "Polygon · not set").
-- **Edit** for a filled line or area ("centreline", "LineString ·
-  5 vertices"). The existing vertices get handles.
-- **Pick** for a Point ("Point · 65.52, 23.10" or "Point · not set"). The
-  next click sets it.
+| To change | Choose |
+|---|---|
+| An empty line or area | **Draw** |
+| An existing line or area | **Edit** to show the handles |
+| A point | **Pick**, then click its new position |
+| An empty multipart shape | **Add**, or **Pick** for a `MultiPoint` |
+| One part of a multipart shape | Open its row, then **Edit**, **Pick** or **Remove part** |
+| The number of parts | **Add part** or **Pick new point** |
 
-A set line, area or Point row also has a trailing **Delete value** button
-that unsets the property.
+Use **Delete value** to clear a single shape. During an edit the menu
+shows **Done editing &lt;property&gt;** or **Done drawing**.
 
-A Multi* property with parts opens a nested submenu, captioned for example
-"pipes · 2 parts". It has one row per part ("part 1", "part 2", or "point 1"
-for a MultiPoint), each with Edit (Pick for a point) and a **Remove part**
-button, and **Add part** last (**Pick new point** for a MultiPoint). An
-unset Multi* property shows a single **Add** row instead (**Pick** for a
-MultiPoint).
-
-Hovering a row lights the shape it stands for in the hover colour, in the
-3D viewer and on the map at once: a single shape, every part of a Multi*
-property, or just the part a nested row names.
-
-While an edit is in progress the Geospatial entry becomes **Done editing
-&lt;property&gt;** (or **Done drawing**), which ends it.
-
-!!! note
-    The menus in the twin graph and twin list also offer the Geospatial
-    submenu and list the parts, but cannot remove a part or delete a value.
-    Use the 3D viewer, the Twin Map or the details panel for that.
+The graph and twin list offer the same menu for drawing and editing.
+To delete a value or remove a part, use the map, viewer or details panel.
 
 ## Starting from the details panel
 
-Each geospatial property in a twin's details panel shows a summary, such
-as "LineString · 5 vertices", "Point · 65.52, 23.10", "MultiPolygon ·
-2 parts" or "Not set". While a scene edits it, the summary reads
-"editing…". Open the property to get its editor card:
+Open a geospatial property in the twin's details. Its summary shows the
+coordinates, vertex count, number of parts, “Not set” or “editing…”.
 
-- An empty line or area: **Draw in 3D** and **Draw on map**.
-- A filled line or area: **Edit in 3D** and **Edit on map**, plus
-  **Redraw**, which starts the shape over from nothing.
-- A Point: **Pick in 3D** and **Pick on map**.
-- A Multi* property: its parts ("Part 1 · 5 vertices", "Point 1 · 65.52,
-  23.10"), each with Edit (or Pick) in 3D and on the map, and **Remove**.
-  Below the list, **Add part in 3D** / **Add part on map** (**Pick new
-  point in 3D** / **on map** for a MultiPoint).
-- **Delete value** unsets a set property, every part of a Multi* one
-  included.
-- **Edit as JSON** opens the raw GeoJSON editor with Save and Cancel.
-
-The 3D and map buttons are enabled only while that view is on the page.
-With neither open they are disabled, with the tooltip "Open the 3D viewer
-or the Twin Map to draw". On a dashboard, a view in a hidden tab still
-counts: pressing its button brings that tab forward.
+- **Draw**, **Edit** and **Pick** let you choose **in 3D** or **on map**. Open the corresponding view to enable its button. On a dashboard, selecting a view brings its tab forward.
+- **Redraw** starts an existing line or area from scratch. It drops any holes.
+- For multipart shapes, edit or remove individual parts, choose **Add part** or **Pick new point**, or clear the whole property with **Delete value**.
+- **Edit as JSON** opens the GeoJSON editor with **Save** and **Cancel**.
 
 ## Right-clicking a shape
 
-Right-click a drawn line, area or point, on the map or in the 3D viewer, to
-get a menu for that shape. It names the twin and the property (and the part
-of a Multi* property), then offers:
+Right-click the shape itself to see its twin, property and part. Use
+**Edit** or **Pick** to change it, **Add part** or **Remove part** for
+multipart shapes, and **Delete value** for single shapes. **Properties**
+opens the details panel at the selected part.
 
-- **Edit** (or **Pick** for a point)
-- for a part of a Multi* property: **Add part** and **Remove part**
-- for a set single shape: **Delete value**
-- **Snap to ground** (see [Heights](#heights))
-- for a line in 3D: **Drive**, with **From start** and **From end**, which
-  drives the camera along the line. It is greyed out ("No elevation on this
-  line") until the line has heights, for example after Snap to ground.
-- **Properties**, which opens the twin's details on that property and part
+To follow a line with the 3D camera, choose **Drive → From start** or
+**From end**. If you see “No elevation on this line,” use
+[Snap to ground](#heights) first.
 
-In 3D, a twin nearer the camera keeps its own twin menu, and a hovered
-relationship line keeps the relationship menu. Shapes of hidden or ghosted
-twins cannot be clicked. Hovering a shape lights it in the hover colour in
-the view you are pointing in.
+Hovering highlights the shape in the current view. Hidden and ghosted twins
+ignore clicks. In 3D, a nearer twin or a hovered relationship line takes
+priority and opens its own menu.
 
 ## Drawing and editing
 
-Starting from any menu or button arms the tool in both the 3D viewer and
-the Twin Map, so you can work in whichever view suits you. A bar names the
-property being edited ("Editing centreline (LineString)") and holds one
-button, **Done**.
+The edit bar shows the active property and type. Switch between the map
+and viewer as you draw.
 
-- **Drawing**: click the ground in 3D or the map for each vertex. On the
-  map a double-click also ends the draw.
-- **Editing**: drag a vertex to move it, click a midpoint marker to insert
-  a vertex, Shift-click a vertex to remove it.
-- **Picking a Point**: the first click in either view sets it.
+1. Click the ground in 3D or click the map to add vertices. For a point, one click sets its position.
+2. Drag a vertex to move it. Click a midpoint to insert a vertex or **Shift+click** a vertex to remove it.
+3. Choose **Done** or press **Enter** to put the tool away. On the map you can also double-click to finish drawing.
 
-Every completed change is saved at once: the end of a vertex drag, a
-midpoint insert, a vertex removal, and each new click once the shape is
-valid (from the second vertex of a line, the third of an area). Everyone in
-the project sees each change as it happens. There is nothing to save at the
-end: **Done**, **Esc** or **Enter** just put the tool away. To take a
-change back, undo it from [Edit History](edit-history.md).
+**Edits save immediately.** Others see each new vertex once a line has
+two vertices or an area has three. Each completed drag, insertion and
+removal also saves. Use [Edit History](edit-history.md) to undo changes.
 
-Only one authoring tool runs at a time. Starting a geospatial edit puts
-away Move & rotate, the relationship wizard, a footprint draw, alignment
-and a location pick, and starting one of those ends the geospatial edit.
+!!! warning "Esc in the 3D viewer clears the current drawing"
+    Your saved changes remain. Clicking again in the viewer starts a
+    fresh line over the stored one. End the edit with **Done** or press
+    **Esc** outside the viewer.
 
-!!! note
-    **Esc** pressed inside the 3D viewer only clears the viewer's own
-    drawing, and the next click there starts a fresh line over the stored
-    one. To end an edit, use **Done**, or press Esc outside the viewer.
+Only one tool runs at a time. Starting a geospatial edit ends Move &
+rotate, the relationship wizard, footprint drawing, alignment or location
+picking. Starting any of those tools ends the geospatial edit.
 
 ## Closed lines
 
-A closed line is a `LineString` that ends where it starts: a haul circuit,
-a fence line, a conveyor loop. It is stored as standard GeoJSON, with the
-last position an exact copy of the first. It renders as a seamless loop in
-the line style, never filled, so it reads differently from a `Polygon`. Its
-summary says so: "LineString · closed · 3 vertices" (the count is distinct
-vertices).
+Use a closed `LineString` for a loop such as a fence or conveyor.
+It has an outline and no fill. The summary counts distinct vertices,
+so a triangular loop reads “LineString · closed · 3 vertices”.
 
-- **While drawing**: with at least three vertices placed, click the first
-  vertex. It turns green while you hover it ("Click to close the line" on
-  the map), and the click closes the line and ends the draw.
-- **While editing**: drag the first or the last vertex onto the other end.
-  Within reach it snaps there, both end handles turn green and the closing
-  segment shows; releasing saves the closed line. The end you did not drag
-  keeps its position and height. This needs at least four vertices, since
-  merging the ends of three would leave an out and back line. A middle
-  vertex dropped on an end does not snap.
-- **Editing a closed line**: one handle per vertex, with a midpoint marker
-  on the closing segment too. Removing a vertex is refused below three.
-- **Open line**: while a closed line is edited, the edit bar shows **Open
-  line**. It drops the closing segment, so the line runs from its first
-  vertex to its last.
-- **Open here**: right-click a vertex or the midpoint marker of a segment
-  of a closed line, on the map or in 3D, and choose **Open here**. On a
-  midpoint that segment is dropped, so the line runs from the vertex after
-  it round to the vertex before it. On a vertex the segment after it is
-  dropped, so that vertex becomes the end of the line and the next one its
-  start.
+- **Close as you draw.** Place at least three vertices, then click the first vertex when it turns green.
+- **Close an existing line.** Drag one end onto the other. When both handles turn green, release to snap to the stationary end's position and height. Start with at least four vertices so three remain after merging. Middle vertices never snap to an end.
+- **Edit a loop.** Each vertex has one handle. You can insert a vertex on the closing segment, and you must keep at least three vertices.
+- **Open line** in the edit bar removes the closing segment.
+- **Open here** in a midpoint's context menu removes that segment. On a vertex it removes the following segment, making that vertex the end and the next vertex the start.
 
-A line whose last position only nearly matches its first stays open:
-closure is an exact match of latitude and longitude (height is not
-compared). A three position line `A, B, A` is an out and back line, not a
-closed one.
+GeoJSON stores a loop by repeating the first position at the end.
+Longitude and latitude must match exactly. Height doesn't affect the
+test. `A, B, A` is an out-and-back line.
 
 ## Heights
 
-- A vertex placed in 3D takes the height of the ground you clicked.
-- A vertex dragged on the map keeps its height above the ground, so a line
-  drawn in 3D does not flatten when you adjust it on the map.
-- A new vertex added on the map, and a Point picked on the map, get an
-  approximate height sampled from the terrain.
-- **Snap to ground** in a shape's right-click menu gives every vertex the
-  height of the ground under it and keeps its position, in one change (one
-  part of a Multi* property at a time). In 3D the height comes from what the
-  viewer shows under the vertex (terrain, reality mesh or models, the twin's
-  own model left out); on the map from the project's terrain layer, so it is
-  greyed out without one. Use it to give heights to a shape imported without
-  them.
-- When only some vertices have ground under them (a line that leaves the
-  reality mesh, say), Snap to ground asks what to do with the others:
-  **Fill from neighbours** gives each the height blended from the nearest
-  snapped vertices along the line (around the ring for an area), **Leave as
-  they are** keeps each at its height, or without one when it has none (a
-  vertex without a height is drawn on the ground, the same ground clamped
-  twins stand on), and **Cancel** changes nothing. Fill from neighbours is
-  greyed out when a line or ring has no snapped vertex at all.
-- **Snapping many shapes with Turbot.** With the project's 3D viewer open,
-  ask Turbot to snap the shapes of one or more twins ("snap all the lines of
-  Tram 15 to the ground"; up to 50 twins at a time, or one property only). The
-  viewer asks you to confirm first, then snaps every shape in turn and asks
-  the question above once for the whole batch. Turbot answers it for you
-  only when you have said how to treat points with no ground under them. Each
-  property is one change written as you, and a summary names any shape it
-  skipped. This works only in the 3D viewer, not on the Twin Map.
+| Action | Result |
+|---|---|
+| Place a vertex in 3D | Uses the ground height where you clicked. |
+| Drag a vertex on the map | Preserves its height above ground. |
+| Add a vertex or pick a point on the map | Samples an approximate terrain height. |
+
+### Give an imported shape elevations
+
+Right-click a shape and choose **Snap to ground**. This changes every
+vertex's height in one operation while keeping its horizontal position.
+Work on one part at a time for multipart shapes.
+
+In 3D, the viewer samples terrain, reality meshes and models under each
+vertex, excluding the twin's own model. On the map, snapping requires a
+project terrain layer.
+
+If only some vertices have ground under them, choose how to handle gaps.
+
+- **Fill from neighbours** interpolates between the nearest snapped vertices along the line or around the ring. It requires at least one snapped vertex on that line or ring.
+- **Leave as they are** preserves existing heights. Vertices without heights display at ground level.
+- **Cancel** leaves the whole shape unchanged.
+
+### Snap several shapes with Turbot
+
+Open the project's 3D viewer and ask Turbot to “snap all the lines of
+Tram 15 to the ground.” You can specify one property or up to 50 twins.
+Batch snapping requires the 3D viewer.
+
+After you confirm, the viewer processes each shape and asks once about
+missing ground for the batch. Turbot answers only if you specified how
+to handle gaps. Each property saves as one change under your name. The
+summary lists skipped shapes.
 
 ## Limits
 

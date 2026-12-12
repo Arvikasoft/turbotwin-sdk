@@ -1189,6 +1189,15 @@ public:
     UFUNCTION(BlueprintCallable, Category = "TurboTwin|Twins|Registration", meta = (Keywords = "turbotwin twin unregister dynamic moving transform"))
     void UnregisterDynamicTwin(AActor* TwinActor);
 
+    /** Event time (microseconds since the Unix epoch) of the newest twin_transform row routed
+        for StreamName, 0 when none. OnTransformUpdated carries no event time, so a twin's
+        transform playback reads it here to keep its samples on the event timeline. */
+    int64 GetLatestTransformEventMicros(const FString& StreamName) const
+    {
+        const int64* Micros = LatestTransformEventMicros.Find(StreamName);
+        return Micros ? *Micros : 0;
+    }
+
     /**
      * @brief Fans a twin's movement-state TRANSITION out to that twin's listeners.
      *
@@ -1512,6 +1521,9 @@ private:
         (DynamicTwinRegistry hits). Received > 0 with Routed == 0 pins the failure between
         the table event and the registry lookup. */
     uint64 TransformEventsRouted = 0;
+
+    /** Event time of the newest routed twin_transform row per stream name (GetLatestTransformEventMicros). */
+    TMap<FString, int64> LatestTransformEventMicros;
 
     /** Tracks which connection the helper delegates are bound to. Used to detect database switches. */
     FString BoundConnectionName;

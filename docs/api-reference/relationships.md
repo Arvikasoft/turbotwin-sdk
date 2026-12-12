@@ -1,6 +1,6 @@
 # Relationship Reducers
 
-Relationship reducers manage directed connections between twins. All relationship reducers run in the **Core Module**.
+Use Core to link two twins. Direction matters. In `room-101 locatedIn building-a`, the room is the source and its model must define `locatedIn`. The building is the target.
 
 ## Overview
 
@@ -14,10 +14,10 @@ Relationship reducers manage directed connections between twins. All relationshi
 
 ## addRelationship
 
-Create a directed relationship between two twins, optionally with initial values for any properties defined on the relationship.
+Supply the two IDs, the relationship name and any initial property values. Pass an empty array if you have no values to set.
 
 ```typescript
-connections.core.reducers.addRelationship({
+await connections.core.reducers.addRelationship({
   sourceTwinId: 'room-101',
   targetTwinId: 'building-a',
   relationshipName: 'locatedIn',
@@ -32,7 +32,7 @@ connections.core.reducers.addRelationship({
 | `relationshipName` | string | Relationship type (must be defined in the source twin's model) |
 | `properties` | array | Initial property values (DTDL v3+ relationship properties). Empty if the relationship carries no properties or you don't want to set values yet. |
 
-**Validation** (for active twins):
+For active twins, Core checks the following conditions.
 
 - Source twin exists
 - Target twin exists
@@ -44,10 +44,10 @@ If any property fails validation, the whole creation rolls back. See [Relationsh
 
 ## addRelationships
 
-Batch-create multiple relationships:
+To link several rooms in one transaction, use this batch in place of the single call above.
 
 ```typescript
-connections.core.reducers.addRelationships({
+await connections.core.reducers.addRelationships({
   relationships: [
     { sourceTwinId: 'room-101', targetTwinId: 'building-a', relationshipName: 'locatedIn', properties: [] },
     { sourceTwinId: 'room-102', targetTwinId: 'building-a', relationshipName: 'locatedIn', properties: [] }
@@ -57,18 +57,18 @@ connections.core.reducers.addRelationships({
 
 ## deleteRelationship
 
-Delete a relationship by its ID:
+Use the ID from the relationship row to remove one link.
 
 ```typescript
-connections.core.reducers.deleteRelationship({ relationshipId: 12345n });
+await connections.core.reducers.deleteRelationship({ relationshipId: 12345n });
 ```
 
 ## deleteRelationshipByTwins
 
-Delete a specific relationship by source, target, and name:
+If you know both endpoints and the relationship name, you can skip the ID lookup.
 
 ```typescript
-connections.core.reducers.deleteRelationshipByTwins({
+await connections.core.reducers.deleteRelationshipByTwins({
   sourceTwinId: 'room-101',
   targetTwinId: 'building-a',
   relationshipName: 'locatedIn'
@@ -77,65 +77,66 @@ connections.core.reducers.deleteRelationshipByTwins({
 
 ## deleteAllRelationshipsForTwin
 
-Delete all relationships (incoming and outgoing) for a twin:
+Remove all links to and from a twin while keeping the twin itself.
 
 ```typescript
-connections.core.reducers.deleteAllRelationshipsForTwin({ twinId: 'room-101' });
+await connections.core.reducers.deleteAllRelationshipsForTwin({ twinId: 'room-101' });
 ```
 
-Note: `deleteTwin` calls this automatically.
+When deleting the twin, `deleteTwin` already removes its links.
 
 ## Querying Relationships
 
-Relationships are queried via client subscriptions:
+Subscribe to `twin_relationship_instance` and filter the cached links by direction.
 
 ```typescript
+const links = [...connections.core.db.twinRelationshipInstance.iter()];
+
 // Outgoing relationships from a twin
-const outgoing = connections.core.db.twin_relationship_instance
-  .filter(r => r.sourceTwinId === 'building-a');
+const outgoing = links.filter(r => r.sourceTwinId === 'building-a');
 
 // Incoming relationships to a twin
-const incoming = connections.core.db.twin_relationship_instance
-  .filter(r => r.targetTwinId === 'building-a');
+const incoming = links.filter(r => r.targetTwinId === 'building-a');
 
 // Specific relationship type
-const contains = connections.core.db.twin_relationship_instance
-  .filter(r => r.sourceTwinId === 'building-a' && r.name === 'hasFloor');
+const contains = links.filter(r => r.sourceTwinId === 'building-a' && r.name === 'hasFloor');
 ```
 
 ## Common Patterns
 
 ### Building a Hierarchy
 
+Start with an empty project containing the three models below. Define `hasFloor` on Building and `hasRoom` on Floor.
+
 ```typescript
 // Create twins
-connections.core.reducers.addTwin({ twinId: 'building-a', dtmi: 'dtmi:com:example:Building;1' });
-connections.core.reducers.addTwin({ twinId: 'floor-1', dtmi: 'dtmi:com:example:Floor;1' });
-connections.core.reducers.addTwin({ twinId: 'room-101', dtmi: 'dtmi:com:example:Room;1' });
+await connections.core.reducers.addTwin({ twinData: { twinId: 'building-a', dtmi: 'dtmi:com:example:Building;1' } });
+await connections.core.reducers.addTwin({ twinData: { twinId: 'floor-1', dtmi: 'dtmi:com:example:Floor;1' } });
+await connections.core.reducers.addTwin({ twinData: { twinId: 'room-101', dtmi: 'dtmi:com:example:Room;1' } });
 
 // Create hierarchy
-connections.core.reducers.addRelationship({
-  sourceTwinId: 'building-a', targetTwinId: 'floor-1', relationshipName: 'hasFloor'
+await connections.core.reducers.addRelationship({
+  sourceTwinId: 'building-a', targetTwinId: 'floor-1', relationshipName: 'hasFloor', properties: []
 });
-connections.core.reducers.addRelationship({
-  sourceTwinId: 'floor-1', targetTwinId: 'room-101', relationshipName: 'hasRoom'
+await connections.core.reducers.addRelationship({
+  sourceTwinId: 'floor-1', targetTwinId: 'room-101', relationshipName: 'hasRoom', properties: []
 });
 ```
 
 ### Network Topology
 
 ```typescript
-connections.core.reducers.addRelationship({
-  sourceTwinId: 'device-1', targetTwinId: 'switch-1', relationshipName: 'connectedTo'
+await connections.core.reducers.addRelationship({
+  sourceTwinId: 'device-1', targetTwinId: 'switch-1', relationshipName: 'connectedTo', properties: []
 });
-connections.core.reducers.addRelationship({
-  sourceTwinId: 'switch-1', targetTwinId: 'router-1', relationshipName: 'connectedTo'
+await connections.core.reducers.addRelationship({
+  sourceTwinId: 'switch-1', targetTwinId: 'router-1', relationshipName: 'connectedTo', properties: []
 });
 ```
 
 ### DTDL Relationship Definition
 
-Relationships must be defined in the source twin's DTDL model:
+Add the definition to the source model’s `contents` array.
 
 ```json
 {

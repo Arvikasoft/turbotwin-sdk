@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img" aria-labelledby="title desc">
+  <title id="title">Follow a room to its thermostat</title>
+  <desc id="desc">Riverside HQ has two floors. The lobby on Floor 1 has thermostat-101. The thermostat is set to 21 in auto mode.</desc>
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#404040"/></pattern>
+    <g id="level" stroke-linejoin="round" stroke-width="1.5">
+      <path d="M0 0 133 -56 254 -9 119 48Z" fill="#373737"/>
+      <path d="M0 0 119 48 254 -9V5L119 62 0 14Z" fill="#232323"/>
+      <path d="M62 -26 179 22 M119 48V62" fill="none"/>
+    </g>
+  </defs>
+  <rect width="720" height="330" rx="14" fill="#141414"/>
+  <rect width="720" height="330" rx="14" fill="url(#grid)" opacity=".68"/>
+  <g transform="translate(36 113)" stroke="#858585">
+    <path d="M0 0V99M133 -56V43M254 -9V90M119 48V147" stroke-dasharray="4 5"/>
+    <use href="#level" y="98"/>
+    <path d="M0 98 62 72 179 120 119 146Z" fill="#e07012" stroke="#f08526" stroke-width="2"/>
+    <use href="#level"/>
+  </g>
+  <g fill="#fafafa" font-family="Arial,sans-serif" font-size="21">
+    <text x="30" y="38" font-weight="bold">Riverside HQ</text>
+    <text x="304" y="111" fill="#bcbcbc">Floor 2</text>
+    <text x="304" y="208">Floor 1</text>
+    <text x="30" y="302" fill="#f08526">Lobby</text>
+    <rect x="413" y="66" width="277" height="193" rx="10" fill="#202020" stroke="#525252"/>
+    <text x="435" y="108" font-weight="bold">thermostat-101</text>
+    <path d="M435 129H668" stroke="#525252"/>
+    <text x="435" y="173" fill="#ccc">setpoint</text>
+    <text x="665" y="173" text-anchor="end" fill="#2dd4bf" font-weight="bold">21</text>
+    <text x="435" y="225" fill="#ccc">mode</text>
+    <text x="665" y="225" text-anchor="end" font-weight="bold">auto</text>
+  </g>
+  <path d="M114 222 70 245V277M114 222H399L413 208" stroke="#e07012" stroke-width="2.5" fill="none"/>
+  <circle cx="114" cy="222" r="7" stroke="#fff" stroke-width="2" fill="#141414"/>
+  <circle cx="413" cy="208" r="5" fill="#e07012"/>
+</svg>

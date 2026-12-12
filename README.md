@@ -66,20 +66,22 @@ docs/                     # Documentation and guides
 - [Unreal Plugin — Module Reference](https://app.dev.turbotwin.cloud/docs/unreal-plugin/modules/)
 - [Full Documentation Index](https://app.dev.turbotwin.cloud/docs/)
 
-## SpacetimeDB Modules
+## Databases
 
-The SDK connects to these SpacetimeDB modules:
+Each project has its Core database. An org admin adds Telemetry, Simulator or Connector to a project when it needs them. Every organization shares Org, Multiplayer, Assets and Memory. Connect only to the databases your app uses.
 
-| Module | Purpose | Required |
-|--------|---------|----------|
-| **core** | Twins, models, relationships, properties, auth | Yes |
-| **telemetry** | Time-series data, streams, temporal queries | Yes |
-| **multiplayer** | Presence, cursors, annotations, collaboration | Yes |
-| **memory** | AI agent factual and experiential memory | Yes |
-| **org** | Organization management, projects, users | Optional |
-| **launcher** | App download / launch / version management | Optional |
-| **simulator** | Device telemetry simulation | Optional |
-| **bug-report** | In-app issue capture (mirrors to GitHub) | Optional |
+| Module | Database | Purpose | Exists |
+|--------|----------|---------|--------|
+| **core** | `{org}-{project}-core` | Twins, models, relationships, properties | Every project |
+| **telemetry** | `{org}-{project}-telemetry` | Streams, readings, temporal queries | Once an org admin deploys it |
+| **simulator** | `{org}-{project}-simulator` | Device telemetry simulation | Once an org admin deploys it |
+| **connector** | `{org}-{project}-connector` | MQTT, OPC UA and Modbus ingest | Once an org admin deploys it |
+| **org** | `{org}-org` | Projects, members, which modules each project has | Every organization |
+| **multiplayer** | `{org}-mp` | Presence, chat, sessions, annotations | Every organization |
+| **asset** | `{org}-assets` | 3D models and files | Every organization |
+| **memory** | `{org}-agents` | Agent notes and handoff (only agent features use it) | Every organization |
+| **launcher** | set by your platform account | App download, launch, versions | One per platform account |
+| **bug-report** | set by your platform account | In-app bug reports and feedback | Where your platform account offers it |
 
 ## License
 

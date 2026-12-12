@@ -1,7 +1,7 @@
 # WorkOSAuth Module
 
 Standalone OAuth 2.0 (PKCE) authentication against [WorkOS](https://workos.com/)
-AuthKit. **No SpacetimeDB dependency** — `STDBIntegration` depends on this module,
+AuthKit. **No Spacetime dependency** — `STDBIntegration` depends on this module,
 not the reverse. Depends only on engine modules (Core, Engine, HTTP, Json, Sockets,
 Networking).
 
@@ -31,7 +31,7 @@ warning window, then `TryRefreshToken()`. Transient refresh failures are retried
 a short backoff (3 attempts); only after exhaustion — or an immediate
 `invalid_grant`, which means the refresh token itself is dead — does it clear stored
 credentials and fall back to browser re-auth. A successful refresh does NOT bounce
-live STDB connections: the server validates the JWT only at the WebSocket handshake,
+live Spacetime connections: the server validates the JWT only at the WebSocket handshake,
 so the new token is simply picked up wherever the next socket is opened.
 
 On startup, `StartLogin()` restores from encrypted storage. An expired stored
@@ -61,7 +61,7 @@ serves one game process. Tests: `TurboTwin.WorkOSAuth.TokenData.EnvironmentPair`
 `.EnvironmentRepeatLogin`.
 
 The expiry check **runs in the editor outside PIE** (`IsTickableInEditor()` returns
-true): the STDB session is engine-scoped and survives PIE stop/start, so the token
+true): the Spacetime session is engine-scoped and survives PIE stop/start, so the token
 must keep refreshing while the editor is open or later reconnects fail with "no valid
 auth token". If the id token expires without hitting the warning window (editor
 blocked, machine slept), the subsystem attempts one silent refresh-token recovery

@@ -119,13 +119,13 @@ export const TABLE_TOOL_SCHEMAS = {
 
 export const TABLE_TOOL_DESCRIPTIONS = {
   list_tables:
-    'List all available tables in the SpacetimeDB local cache with their row counts, fields, and descriptions. Dynamically discovers tables from the live connection.',
+    'List all available tables in the Spacetime local cache with their row counts, fields, and descriptions. Dynamically discovers tables from the live connection.',
   get_table_info:
     'Get detailed information about a specific table including its fields, indexes, primary key, and current row count.',
   query_table:
-    'Read rows from a SpacetimeDB table in the local cache. READ-ONLY — it never creates, updates, or deletes anything, so it cannot fulfil a request to add or change data (use call_reducer for that). Can list all rows or filter by a specific field (or multiple AND filters), project selected fields, sort, and paginate. Returns serialized rows with BigInt/Timestamp/Identity values converted to strings.',
+    'Read rows from a Spacetime table in the local cache. READ-ONLY — it never creates, updates, or deletes anything, so it cannot fulfil a request to add or change data (use call_reducer for that). Can list all rows or filter by a specific field (or multiple AND filters), project selected fields, sort, and paginate. Returns serialized rows with BigInt/Timestamp/Identity values converted to strings.',
   search_tables:
-    'Full-text search across all tables in the SpacetimeDB local cache. Searches string fields for the given query and returns matching tables with sample rows.',
+    'Full-text search across all tables in the Spacetime local cache. Searches string fields for the given query and returns matching tables with sample rows.',
   get_table_stats:
     'Get row counts for all tables in the local cache with per-module totals and byModule breakdown. Dynamically discovers all available tables.',
 } as const;

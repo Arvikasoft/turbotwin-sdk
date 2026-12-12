@@ -69,7 +69,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default")
 	bool bCommitInProgress = false;
 
-	/** Array of models to submit (TODO: FileTree removed - using STDB types) */
+	/** Array of models to submit (TODO: FileTree removed - using Spacetime types) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default")
 	TArray<FTTcDtdlInterfaceType> ModelsToSubmit;
 
@@ -129,7 +129,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "LocalSync")
 	void UpdateDefaults();
 
-	/** Submit single model (TODO: FileTree removed - changed to STDB type) */
+	/** Submit single model (TODO: FileTree removed - changed to Spacetime type) */
 	UFUNCTION(BlueprintCallable, Category = "LocalSync")
 	void SubmitSingleModel(const FTTcDtdlInterfaceType& InModel);
 
@@ -142,13 +142,13 @@ public:
 	void OnActivate();
 
 	/**
-	 * Populate the models from SpacetimeDB.
-	 * This forwards to the file tree widget to populate models directly from STDB.
+	 * Populate the models from Spacetime.
+	 * This forwards to the file tree widget to populate models directly from Spacetime.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "LocalSync")
 	void PopulateModels(const FString& ConnectionName, const TArray<FTTcDtdlInterfaceType>& Models);
 
-	/** Refresh models from the SpacetimeDB database */
+	/** Refresh models from the Spacetime database */
 	UFUNCTION(BlueprintCallable, Category = "LocalSync")
 	void RefreshFromDatabase();
 

@@ -63,7 +63,9 @@ export default defineConfig({
     // The SDK is an optional peer, absent from this package's node_modules;
     // resolve its runtime sources the way tsconfig paths do for the types.
     alias: {
-      '@turbotwin/sdk/src': fileURLToPath(new URL('../turbotwin-sdk/src', import.meta.url)),
+      '@turbotwin/sdk/generated': fileURLToPath(
+        new URL('../turbotwin-sdk/src/modules', import.meta.url),
+      ),
     },
   },
 });

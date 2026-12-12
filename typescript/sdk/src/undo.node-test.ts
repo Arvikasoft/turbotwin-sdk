@@ -116,7 +116,7 @@ test('undoRowRefusal mirrors the server: twin-level wiring, bindings and relatio
 });
 
 test('a procedure failure rejected as a bare string surfaces as an Error with that message', async () => {
-  // The stdb SDK rejects a failed procedure call with the raw string, not an Error.
+  // The Spacetime SDK rejects a failed procedure call with the raw string, not an Error.
   const conn: UndoCapableConnection = {
     procedures: {
       undoBeforeState: () => Promise.reject('Edits of this kind cannot be undone automatically yet.'),

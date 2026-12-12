@@ -114,7 +114,7 @@ runner.register((connections, config) => new MyAgent(connections, config));
 await runner.start();
 ```
 
-`AgentRunner` handles: SpacetimeDB connections, multiplayer join, health server, signal handlers, and graceful shutdown.
+`AgentRunner` handles: Spacetime connections, multiplayer join, health server, signal handlers, and graceful shutdown.
 
 ### 4. Configure via `turbotwin-agent.json`
 
@@ -153,7 +153,7 @@ Deployment is managed through the org module Admin UI (**Admin > Services**). Th
 
 `AgentRunner` eliminates the ~300 lines of connection/multiplayer/health/shutdown boilerplate that every agent deployment needs. It handles:
 
-1. **Connecting** to SpacetimeDB modules via `ConnectionManager`
+1. **Connecting** to Spacetime modules via `ConnectionManager`
 2. **Joining multiplayer** so the agent appears in the online players list
 3. **Instantiating agents** from registered factory functions
 4. **Starting/stopping** all agents in order
@@ -177,7 +177,7 @@ Falls back to `SERVICE_CONFIG_JSON` env var if the file doesn't exist (used by p
 | `version` | `2` | Yes | Schema version |
 | `org` | `string` | Yes | Organization identifier (e.g., `"my-org"`) |
 | `service.name` | `string` | Yes | Service name |
-| `service.token` | `string` | Yes | SpacetimeDB auth token |
+| `service.token` | `string` | Yes | Spacetime auth token |
 | `service.id` | `number` | No | RegisteredService ID (enables health/log reporting) |
 | `connection.uri` | `string` | Yes | WebSocket URI (e.g., `wss://<your-instance>`) |
 | `connection.projects` | `string[]` | Yes | Project names (first one is used) |
@@ -199,6 +199,8 @@ Falls back to `SERVICE_CONFIG_JSON` env var if the file doesn't exist (used by p
 | memory | `{org}-agents` | `my-org-agents` |
 | multiplayer | `{org}-mp` | `my-org-mp` |
 | org | `{org}-org` | `my-org-org` |
+
+telemetry is opened only when the org's `module_deployment` lists it Active for the project (a new project has Core only). memory is the org's shared `{org}-agents`.
 
 Override any module via `connection.modules`: `{ "core": "custom-db-name" }`.
 
@@ -270,7 +272,7 @@ server.start(3000);
 
 When `serviceId` is configured (via `service.id` in the config file or `STDB_SERVICE_ID` env var), `AgentRunner` automatically reports health status to the org module by calling `service_heartbeat` every 60 seconds. The heartbeat includes:
 
-- Connection status for each SpacetimeDB module
+- Connection status for each Spacetime module
 - Agent status (healthy/starting)
 - Multiplayer presence state
 - Per-agent metrics (events processed, error count, last activity)
@@ -285,7 +287,7 @@ The org module connection is auto-derived as `{org}-org`. If `serviceId` is not 
 
 ## BaseAgent API
 
-`BaseAgent` is the abstract base class for all TurboTwin agents. It wires up the LLM, the LangGraph checkpointer, memory and the SpacetimeDB connections.
+`BaseAgent` is the abstract base class for all TurboTwin agents. It wires up the LLM, the LangGraph checkpointer, memory and the Spacetime connections.
 
 ### Two-Phase Tool Selection
 
@@ -343,7 +345,7 @@ Long conversations accumulate tool call results (table queries, API responses) t
 - System prompt (always present, never trimmed). It is not stored in the thread: each turn passes it in the run config, the static `getSystemPrompt()` first (a stable prompt-cache prefix) and the per-turn rest of `getSystemPromptWithMemory()` just before the newest message
 - Memory notes — injected via `getSystemPromptWithMemory()` (see [Memory](#memory))
 - Last 6 conversation turns (human + AI) — kept in full before summarization
-- Chat history in SpacetimeDB — always available via `search_chat_history` tool
+- Chat history in Spacetime — always available via `search_chat_history` tool
 
 **Thread state.** The checkpointer is LangGraph's in-process `MemorySaver` unless you pass `checkpointer`. A thread with no turn for 24 h is dropped (only from the saver BaseAgent built). A thread with no checkpoint (first message, a restart, a dropped thread) is rebuilt from the chat: the last 20 messages of that session before the one being answered (each cut to 1,000 characters, without tool calls). A supplied checkpointer is never evicted. A message that arrived while the agent was down is answered on start if it is under 15 minutes old (see `subscribeToChatMessages`).
 
@@ -443,7 +445,7 @@ The constructor also creates a planner LLM (`gpt-5.4-nano`) used for tool select
 | `initialize(extraTools?)` | `(extraTools?: StructuredToolInterface[]): void` | Build the LangGraph agent from `getTools()` plus any extra tools. Automatically selects simple or tool-selecting graph based on tool count. Call this in your `start()` method. |
 | `getCoreToolNames()` | `(): string[]` | Return names of tools that are **always** bound, bypassing tool selection. Default: `query_table`, `search_tables`, `get_table_info`, `list_tables`, `get_twin_info`, `list_twins`, `search_reducers`, `get_reducer_info`, `call_reducer`. **Override this for every tool your system prompt names** — spread `super.getCoreToolNames()` and add yours, or filter out defaults that cannot work in your deployment shape. Names that don't resolve to a registered tool are dropped, so listing a tool you don't bind is harmless. |
 | `getSystemPromptWithMemory(sessionId?)` | `(sessionId?: string): string` | `getSystemPrompt()` plus the per-turn sections: the asker's live context, [memory](#memory) and the current time. Synchronous; override it to append your own sections and call `super`. `queryStream` / `streamChatReply` call it every turn. |
-| `callReducer(label, fn)` | `(label: string, fn: () => Promise<void> \| void): Promise<boolean>` | Call a SpacetimeDB reducer, awaiting the result and catching errors. All reducer calls should go through this to avoid unhandled promise rejections. Returns `true` on success. The wait is bounded at 15 s: a call that gets no answer (for example, the connection dropped mid-call) returns `false` instead of hanging, although the server may still have applied it. |
+| `callReducer(label, fn)` | `(label: string, fn: () => Promise<void> \| void): Promise<boolean>` | Call a Spacetime reducer, awaiting the result and catching errors. All reducer calls should go through this to avoid unhandled promise rejections. Returns `true` on success. The wait is bounded at 15 s: a call that gets no answer (for example, the connection dropped mid-call) returns `false` instead of hanging, although the server may still have applied it. |
 | `sendChat(presenceId, sessionId, content, options?)` | `(presenceId: bigint, sessionId: bigint, content: string, options?: { skipTts?, ttsPlayback?, ttsPlaybackCapMs?, tag? }): Promise<boolean>` | Send a chat message via the multiplayer module with proper error handling. Returns `true` if sent. Calls the agent-gated `send_agent_chat_message` reducer (requires mp with that reducer, SDK >= 0.2.0); `options.tag` (`'Standard'` \| `'Caption'`, default `'Standard'`) marks the message caption-eligible on clients. The tag only controls subtitles, never whether audio is emitted. |
 | `editChat(messageId, content)` | `(messageId: bigint, content: string): Promise<boolean>` | Edit an existing chat message. Returns `true` if the edit succeeded. |
 | `subscribeToChatMessages()` | `(): (() => void) \| null` | Subscribe to incoming chat messages with built-in filtering (ignores own messages and agent messages) and logging. Returns a cleanup function. On start it also answers the newest unanswered human message per session from the last 15 minutes (a message that arrived while the agent was down or reconnecting), and on the first start in a process it replaces a "..." placeholder that is still this agent's last message in a session (its turn died with the process) with a short note. `isUnfinishedReply(text)` is true for the placeholder, that note and the note of a failed turn. |
@@ -647,13 +649,14 @@ import { createSessionTools } from '@turbotwin/agent-sdk';
 const tools = createSessionTools(connections);
 ```
 
-**Tools provided (5):**
+**Tools provided (6):**
 
 | Tool | Parameters | Description |
 |------|------------|-------------|
 | `create_session` | `presenceId: string`, `scope?: string` (e.g. project name; `null` = org-wide), `sessionType: 'Default' \| 'Onboarding' \| 'Collaboration' \| 'Review' \| 'DirectMessage'`, `title?: string`, `participantIdentities?: string[]` (hex), `metadataJson?: string` | Create a new session with participants added atomically (no race conditions). Access is always `Private` from this tool. |
 | `enter_session` | `presenceId: string`, `sessionId: string`, `keepDefault?: boolean` (default `false`) | Enter a session's spatial layer. Optionally keep the Default session active alongside. |
-| `leave_session` | `presenceId: string`, `sessionId: string` | Leave a non-default session and reactivate the Default. |
+| `leave_session` | `presenceId: string`, `sessionId: string` | Step out of a non-default session. The membership and the chat history stay. An agent goes to no session, not to the org lobby. |
+| `quit_session` | `presenceId: string`, `sessionId: string` | Stop being a member of a session. Refused for a Default session, a direct message, a managed session that is not closed, and the last owner of a session that is not closed. |
 | `get_session_info` | `sessionId: string` | Get session metadata and participant list from the local cache (`discoverable_sessions` + `my_session_participants`). |
 | `list_my_sessions` | — | List every session the agent is currently a participant in. |
 
@@ -753,7 +756,7 @@ Temporal grammar the server accepts (`query_temporal`): `AS OF <time>`; a range 
 
 ### createReducerRegistryTools
 
-Meta-tools for dynamically discovering and calling any SpacetimeDB reducer. Instead of loading 200+ individual tools into the LLM context, these four tools let the agent search, inspect, and call reducers on demand.
+Meta-tools for dynamically discovering and calling any Spacetime reducer. Instead of loading 200+ individual tools into the LLM context, these four tools let the agent search, inspect, and call reducers on demand.
 
 ```typescript
 import { createReducerRegistryTools } from '@turbotwin/agent-sdk';
@@ -788,7 +791,7 @@ You can pass a shared `ReducerRegistry` instance as the optional second argument
 
 ### createTableRegistryTools
 
-Meta-tools for dynamically querying any table in the local SpacetimeDB cache. Complements the reducer registry by providing read access across all modules.
+Meta-tools for dynamically querying any table in the local Spacetime cache. Complements the reducer registry by providing read access across all modules.
 
 ```typescript
 import { createTableRegistryTools } from '@turbotwin/agent-sdk';
@@ -851,7 +854,7 @@ const tools = createConnectionTools(connections, {
 
 | Tool | Parameters | Description |
 |------|------------|-------------|
-| `get_connection_status` | — | Check connection state for all SpacetimeDB modules (connected, reconnect attempts, backoff, sample row count per module) |
+| `get_connection_status` | — | Check connection state for all Spacetime modules (connected, reconnect attempts, backoff, sample row count per module) |
 | `get_my_presence` | — | Verify the agent is visible in the online players list (uses `presence_state`, not `my_presence` view) |
 | `verify_data_flow` | — | Check that key tables (`digital_twin`, `presence_state`, `my_handoff_bundles`, …) have rows in the local cache |
 | `get_project_config` | — | Get the current project and module configuration (requires `moduleConfig` option) |
@@ -1130,7 +1133,7 @@ log.debug('Now visible');  // printed
 
 ## Service Token Registration
 
-Agents authenticate to SpacetimeDB using a service token. This token is provisioned by an org administrator through the Admin UI.
+Agents authenticate to Spacetime using a service token. This token is provisioned by an org administrator through the Admin UI.
 
 ### Registration flow
 
@@ -1162,7 +1165,7 @@ Deployment is managed through the org module Admin UI. The platform handles conf
 3. **Deploy** by selecting your image and service -- the platform creates a container with `SERVICE_CONFIG_JSON` injected automatically.
 4. **Health probes** are configured on the health port (default 3000 for agents, 8080 for connectors).
 
-The deployed container connects to SpacetimeDB, joins multiplayer, and begins heartbeat reporting without any manual configuration.
+The deployed container connects to Spacetime, joins multiplayer, and begins heartbeat reporting without any manual configuration.
 
 ### Docker Container (local / self-hosted)
 
@@ -1279,7 +1282,7 @@ interface JoinMultiplayerOptions {
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `@turbotwin/sdk` | same version as this package | SpacetimeDB connections, temporal queries, registries |
+| `@turbotwin/sdk` | same version as this package | Spacetime connections, temporal queries, registries |
 | `@langchain/core` | `^1.2.4` | Tool interface, base classes |
 | `@langchain/langgraph` | `^1.4.8` | React agent, checkpointer |
 | `openai` | `^7.2.0` | Responses API client (requires Node 22+) |

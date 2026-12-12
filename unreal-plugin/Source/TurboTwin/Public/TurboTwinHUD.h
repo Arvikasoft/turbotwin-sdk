@@ -16,7 +16,7 @@ class SWidget;
 /**
  * TurboTwin HUD with integrated ToolsFramework support for runtime tool HUD rendering.
  *
- * Owns the top-right "Report Bug" trigger widget. The bug-report form widget + STDB
+ * Owns the top-right "Report Bug" trigger widget. The bug-report form widget + Spacetime
  * connection live in the TurboTwinBugReport module, reached through `FTurboTwinBugReportHook`. The HUD is not involved in either.
  */
 UCLASS()

@@ -253,7 +253,7 @@ void UTwinManagerCoreProgrammaticWidget::NativeConstruct()
 
 	// Auto-load twins on construction (like Slate version does in Construct)
 	// NOTE: FillTwinGroups captures InitialTwinIds which is used by HandleTwinAdded
-	// to filter out false "new" events from STDB subscription (STDB fires OnInsert for all existing rows)
+	// to filter out false "new" events from Spacetime subscription (Spacetime fires OnInsert for all existing rows)
 	UpdateManager();
 
 	// Enable twin change tracking - HandleTwinAdded will filter out initial twins
@@ -311,8 +311,8 @@ void UTwinManagerCoreProgrammaticWidget::FillTwinGroups(const TArray<FTwinGroup>
 {
 	UE_LOG(LogTemp, Warning, TEXT("[TwinManagerCore] FillTwinGroups called with %d groups"), InTwinGroups.Num());
 
-	// Capture initial twin IDs to filter out false "new" events from STDB subscription
-	// STDB fires OnInsert for ALL existing rows when first subscribing to a table
+	// Capture initial twin IDs to filter out false "new" events from Spacetime subscription
+	// Spacetime fires OnInsert for ALL existing rows when first subscribing to a table
 	InitialTwinIds.Empty();
 	for (const FTwinGroup& Group : InTwinGroups)
 	{
@@ -358,7 +358,7 @@ void UTwinManagerCoreProgrammaticWidget::FillTwinGroups(const TArray<FTwinGroup>
 			UTwinGroupProgrammaticWidget* GroupWidget = CreateWidget<UTwinGroupProgrammaticWidget>(this, UTwinGroupProgrammaticWidget::StaticClass());
 			if (GroupWidget)
 			{
-				// Set up the group widget with data using STDB types
+				// Set up the group widget with data using Spacetime types
 				GroupWidget->SetParams(Group);
 
 				// Bind delegates from child TwinGroup widget
@@ -443,7 +443,7 @@ void UTwinManagerCoreProgrammaticWidget::SetEditorMode()
 
 void UTwinManagerCoreProgrammaticWidget::MarkLocalTwinChanges()
 {
-	/* TODO: FileTree removed - this function needs to be reimplemented using STDB
+	/* TODO: FileTree removed - this function needs to be reimplemented using Spacetime
 	// JSON: Mark Local Twin Changes - calls FileTreeBPLib::MarkTwinChanges
 	AActor* DTManagerActor = UGameplayStatics::GetActorOfClass(GetWorld(), ADigitalTwinManager::StaticClass());
 	ADigitalTwinManager* DTManager = Cast<ADigitalTwinManager>(DTManagerActor);
@@ -580,7 +580,7 @@ void UTwinManagerCoreProgrammaticWidget::HandleToolbarAddButtonClicked()
 	// Bind CloseButtonClicked - called when close/cancel
 	ModelListWidgetRef->CloseButtonClicked.AddDynamic(this, &UTwinManagerCoreProgrammaticWidget::HandleModelListCloseClicked);
 
-	// Populate the list with models from STDB
+	// Populate the list with models from Spacetime
 	ModelListWidgetRef->PopulateList();
 
 	// Spawn as context menu popup
@@ -623,7 +623,7 @@ void UTwinManagerCoreProgrammaticWidget::CreateNewTwinWithModel(const FString& M
 	// Generate a new twin ID
 	FString NewTwinId = FGuid::NewGuid().ToString();
 
-	// Adopt the dropped actor, or spawn a temporary twin actor in front of camera (not in STDB yet)
+	// Adopt the dropped actor, or spawn a temporary twin actor in front of camera (not in Spacetime yet)
 	ATwinActor* TempActor = ExistingTempActor ? ExistingTempActor : SpawnTemporaryTwinActor(ModelId);
 	if (TempActor)
 	{
@@ -841,10 +841,10 @@ ATwinActor* UTwinManagerCoreProgrammaticWidget::SpawnTemporaryTwinActor(const FS
 	ATwinActor* TempTwin = World->SpawnActor<ATwinActor>(TwinActorClass, SpawnLocation, FRotator::ZeroRotator, SpawnParams);
 	if (TempTwin)
 	{
-		// Mark as temporary (not saved to STDB yet)
+		// Mark as temporary (not saved to Spacetime yet)
 		TempTwin->bIsTemporary = true;
 
-		// Set connection name (needed for STDB operations)
+		// Set connection name (needed for Spacetime operations)
 		TempTwin->SetConnectionName(EffectiveConnectionName);
 
 		UE_LOG(LogTemp, Log, TEXT("[TwinManagerCore] SpawnTemporaryTwinActor - Spawned temp actor at %s for model %s"),
@@ -1022,7 +1022,7 @@ void UTwinManagerCoreProgrammaticWidget::HandleNewTwinSaveCompleted()
 	// Stop tracking the twin actor
 	ClearTrackedTwinActor();
 
-	// Destroy the temporary actor - the STDB OnTwinInsert callback will spawn the real one
+	// Destroy the temporary actor - the Spacetime OnTwinInsert callback will spawn the real one
 	DestroyTemporaryTwinActor();
 
 	// Remove the edit dialog
@@ -1210,7 +1210,7 @@ void UTwinManagerCoreProgrammaticWidget::ShowEditDialogForTwinById(const FString
 			DialogSlot->SetVerticalAlignment(EVerticalAlignment::VAlign_Fill);
 		}
 
-		// Set connection name before filling params (required for STDB coordinate lookup)
+		// Set connection name before filling params (required for Spacetime coordinate lookup)
 		FString EffectiveConnectionName;
 		USTDBConnectionManager* ConnectionManager = GEngine ? GEngine->GetEngineSubsystem<USTDBConnectionManager>() : nullptr;
 		if (ConnectionManager)
@@ -1227,7 +1227,7 @@ void UTwinManagerCoreProgrammaticWidget::ShowEditDialogForTwinById(const FString
 		}
 		NewTwinEditDialog->SetConnectionName(EffectiveConnectionName);
 
-		// Fill params using TwinId - the dialog will fetch data from STDB cache
+		// Fill params using TwinId - the dialog will fetch data from Spacetime cache
 		NewTwinEditDialog->FillParamsById(InTwinId, 0);
 
 		// Find and track the TwinActor for coordinate updates during movement
@@ -1800,7 +1800,7 @@ void UTwinManagerCoreProgrammaticWidget::ClearTwinChanges()
 
 void UTwinManagerCoreProgrammaticWidget::HandleTwinAdded(const FTTcDigitalTwinType& NewTwin)
 {
-	// Skip twins that existed at initial load (STDB fires OnInsert for all existing rows on subscribe)
+	// Skip twins that existed at initial load (Spacetime fires OnInsert for all existing rows on subscribe)
 	if (InitialTwinIds.Contains(NewTwin.TwinId))
 	{
 		UE_LOG(LogTemp, Verbose, TEXT("[TwinManagerCore] Skipping initial twin (not truly new): %s"), *NewTwin.TwinId);
@@ -1849,7 +1849,7 @@ int32 UTwinManagerCoreProgrammaticWidget::CalculateTwinChangeCount(const FString
 {
 	int32 Count = 0;
 
-	// Get the STDB subscription manager to access the database cache
+	// Get the Spacetime subscription manager to access the database cache
 	USTDBSubscriptionManager* SubMgr = GEngine ? GEngine->GetEngineSubsystem<USTDBSubscriptionManager>() : nullptr;
 	if (!SubMgr)
 	{

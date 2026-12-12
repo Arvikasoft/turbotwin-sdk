@@ -980,7 +980,7 @@ TArray<TPair<FString, FString>> UDefaultIconWidget::BuildHeroProperties() const
 		return Result;
 	}
 
-	// Resolve Dtmi: prefer actor's ModelDtmi, fall back to STDB cache lookup
+	// Resolve Dtmi: prefer actor's ModelDtmi, fall back to Spacetime cache lookup
 	FString Dtmi = TwinActor->GetModelId();
 	if (Dtmi.IsEmpty())
 	{

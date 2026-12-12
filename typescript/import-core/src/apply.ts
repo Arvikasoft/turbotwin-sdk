@@ -1,6 +1,6 @@
 /**
  * Chunked apply orchestration. The reducer caller is injected so this stays
- * STDB-free (webclient passes conn.reducers, MCP passes its client).
+ * Spacetime-free (webclient passes conn.reducers, MCP passes its client).
  * Order: model property extensions → models → twins → relationships.
  * Cancellable between chunks; already-applied chunks stay — rerun is
  * idempotent (twin ids are deterministic, so a rerun writes the same twins;

@@ -86,7 +86,7 @@ namespace TurboTwinConfig
 	/**
 	 * Whether a server URL may receive the signed-in user's token: https/wss on turbotwin.cloud
 	 * or a subdomain of it, or localhost / 127.0.0.1 / [::1] with any scheme. A URL without a
-	 * scheme counts as cleartext (the SpacetimeDB SDK prepends ws://), so it passes only for
+	 * scheme counts as cleartext (the Spacetime SDK prepends ws://), so it passes only for
 	 * localhost. Pure: it does not log.
 	 */
 	bool TURBOTWINCOMMON_API IsTrustedServerUrl(const FString& Url);

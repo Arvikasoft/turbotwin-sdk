@@ -279,12 +279,12 @@ public:
 	//~ Begin Session Orchestration
 
 	/**
-	 * Starts a TurboTwin session by connecting to SpacetimeDB.
+	 * Starts a TurboTwin session by connecting to Spacetime.
 	 * Uses settings from Project Settings if parameters are empty.
 	 * Automatically handles: connect → subscribe → authenticate → spawn twins.
 	 *
 	 * @param ConnectionName Project/connection name. Empty = use default from settings.
-	 * @param ServerURL SpacetimeDB server URL. Empty = use default from settings.
+	 * @param ServerURL Spacetime server URL. Empty = use default from settings.
 	 * @param Token Optional authentication token.
 	 * @return True if session start was initiated.
 	 */
@@ -294,7 +294,7 @@ public:
 	/**
 	 * Starts a management session for user authentication before connecting to a project.
 	 *
-	 * @param ServerURL SpacetimeDB server URL. Empty = use default from settings.
+	 * @param ServerURL Spacetime server URL. Empty = use default from settings.
 	 * @param Token Optional authentication token.
 	 * @return True if session start was initiated.
 	 */
@@ -593,7 +593,7 @@ public:
 	 * and ends any active session, without calling WorkOS's logout endpoint.
 	 *
 	 * Intended as a recovery path when the cached token is accepted locally but
-	 * rejected by SpacetimeDB (e.g. the signed-in account has no access to the
+	 * rejected by Spacetime (e.g. the signed-in account has no access to the
 	 * configured project). After calling this, the next StartSession() call will
 	 * have no token and will trigger a fresh browser login.
 	 */
@@ -603,7 +603,7 @@ public:
 	/**
 	 * Aborts an in-flight WorkOS browser login, if one is running.
 	 *
-	 * EndSession()/Logout() tear down the STDB session but do not cancel a pending
+	 * EndSession()/Logout() tear down the Spacetime session but do not cancel a pending
 	 * login, so its callback listener stays bound and IsLoginInProgress() stays true,
 	 * making the next connect attempt queue behind the dead login until it times out.
 	 * Call this when the user cancels so the next connect starts a fresh login.
@@ -866,7 +866,7 @@ public:
 	UFUNCTION()
 	void GetTwinRelationships();
 
-	/** @deprecated Relationships are auto-synced via STDB subscriptions */
+	/** @deprecated Relationships are auto-synced via Spacetime subscriptions */
 	UFUNCTION(BlueprintCallable, Category = "Fetching")
 	void UpdateRelationships(const FString& TwinId);
 
@@ -879,17 +879,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Twins")
 	bool DeleteOrphanedTwinActors(TArray<ATwinActor*> ActorsToDelete);
 
-	//~ Begin SpacetimeDB Twin Spawning
+	//~ Begin Spacetime Twin Spawning
 
 	/**
 	 * Resolves which ATwinActor subclass to spawn for a specific twin.
-	 * Priority: STDB twin_ue_class > STDB model_ue_class > Unreal TwinClassFallbacks >
+	 * Priority: Spacetime twin_ue_class > Spacetime model_ue_class > Unreal TwinClassFallbacks >
 	 *           Unreal ModelClassFallbacks > LocationMode default > nullptr (skip).
 	 *
 	 * @param TwinId The unique twin identifier.
 	 * @param Dtmi The DTDL model identifier.
 	 * @param LocationMode The twin's location mode from TurboTwinMetadata.
-	 * @param ConnectionName Optional STDB connection name (empty = default connection).
+	 * @param ConnectionName Optional Spacetime connection name (empty = default connection).
 	 * @return The resolved class, or nullptr if the twin should not be spawned.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
@@ -900,7 +900,7 @@ public:
 		const FString& ConnectionName = TEXT(""));
 
 	/**
-	 * Queues every DigitalTwin row in the STDB cache for time-sliced spawning.
+	 * Queues every DigitalTwin row in the Spacetime cache for time-sliced spawning.
 	 * Actors are spawned over the following frames under the TwinSpawnTimeBudgetMs
 	 * budget (UTurboTwinSettings) instead of in one synchronous pass, so a 10k-twin
 	 * project loads progressively rather than hanging the game thread.
@@ -910,20 +910,20 @@ public:
 	 *
 	 * @param WorldContextObject Optional world context. Pass 'this' from GameMode/Actor for PIE support.
 	 *                           If nullptr, falls back to editor world detection.
-	 * @param ConnectionName The name of the SpacetimeDB connection to use.
+	 * @param ConnectionName The name of the Spacetime connection to use.
 	 * @return True if the spawn queue was started; false on missing world/connection.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Spawning", meta = (WorldContext = "WorldContextObject"))
 	bool SpawnTwinsFromSTDB(UObject* WorldContextObject, const FString& ConnectionName);
 
 	/**
-	 * Configures the geo-referencing system using project location from SpacetimeDB.
+	 * Configures the geo-referencing system using project location from Spacetime.
 	 * Sets up the AGeoReferencingSystem actor in the scene with the project's origin
-	 * coordinates (latitude, longitude, altitude) from the STDB cache.
+	 * coordinates (latitude, longitude, altitude) from the Spacetime cache.
 	 *
 	 * @param WorldContextObject Optional world context. Pass 'this' from GameMode/Actor for PIE support.
 	 *                           If nullptr, falls back to editor world detection.
-	 * @param ConnectionName The name of the SpacetimeDB connection to get project location from.
+	 * @param ConnectionName The name of the Spacetime connection to get project location from.
 	 * @return True if geo-referencing was configured successfully; false otherwise.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Spawning", meta = (WorldContext = "WorldContextObject"))
@@ -972,7 +972,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning", meta = (WorldContext = "WorldContextObject"))
 	void ClearTwins(UObject* WorldContextObject);
 
-	//~ End SpacetimeDB Twin Spawning
+	//~ End Spacetime Twin Spawning
 
 	/**
 	 * Opens the project's startup map (drop-in level) if one is configured.
@@ -1013,7 +1013,7 @@ public:
 
 	/**
 	 * Re-run the per-play setup (geo-ref + player teleport + startup-map travel) for a
-	 * PIE restart that reused the persistent STDB connection instead of re-firing
+	 * PIE restart that reused the persistent Spacetime connection instead of re-firing
 	 * session-ready.
 	 *
 	 * On a 2nd+ PIE play the login widget's "already connected" fast path returns without
@@ -1102,21 +1102,21 @@ private:
 
 	//~ End Backend Subsystem Callbacks
 
-	//~ Begin STDB Twin Event Callbacks
+	//~ Begin Spacetime Twin Event Callbacks
 
-	/** Called when a new twin is inserted into STDB - spawns a TwinActor. */
+	/** Called when a new twin is inserted into Spacetime - spawns a TwinActor. */
 	UFUNCTION()
 	void HandleSTDBTwinAdded(const FTTcDigitalTwinType& NewTwin);
 
-	/** Called when a twin is updated in STDB - updates existing TwinActor. */
+	/** Called when a twin is updated in Spacetime - updates existing TwinActor. */
 	UFUNCTION()
 	void HandleSTDBTwinUpdated(const FTTcDigitalTwinType& OldTwin, const FTTcDigitalTwinType& NewTwin);
 
-	/** Called when a twin is deleted from STDB - destroys the TwinActor. */
+	/** Called when a twin is deleted from Spacetime - destroys the TwinActor. */
 	UFUNCTION()
 	void HandleSTDBTwinDeleted(const FTTcDigitalTwinType& DeletedTwin);
 
-	//~ End STDB Twin Event Callbacks
+	//~ End Spacetime Twin Event Callbacks
 
 	/** Cached reference to the backend subsystem. */
 	UPROPERTY()
@@ -1125,7 +1125,7 @@ private:
 	/** Whether delegates are bound to the backend subsystem. */
 	bool bBackendDelegatesBound = false;
 
-	/** Whether delegates are bound to STDB twin events. */
+	/** Whether delegates are bound to Spacetime twin events. */
 	bool bSTDBTwinDelegatesBound = false;
 
 	/** Whether geo-referencing has been successfully configured this session. */
@@ -1505,7 +1505,7 @@ private:
 	/**
 	 * Set by EndPIE so the NEXT backend session-ready re-runs the per-play setup
 	 * (teleport to project origin + open the project startup map) even though the
-	 * persistent STDB connection reports the play as a NetworkDrop reconnect.
+	 * persistent Spacetime connection reports the play as a NetworkDrop reconnect.
 	 *
 	 * A PIE stop drops the websocket unintentionally (HandleWorldCleanup keeps the
 	 * session alive so there's no re-login), so the 2nd+ play comes back through the
@@ -1584,7 +1584,7 @@ private:
 	 *  Returns false (removing the ticker) once the queue is empty. */
 	bool TickSpawnQueue(float DeltaTime);
 
-	/** Spawn one twin from the current STDB cache row. Skips (returning false) when the
+	/** Spawn one twin from the current Spacetime cache row. Skips (returning false) when the
 	 *  row is gone, an actor already exists, or no class resolves. */
 	bool SpawnTwinFromCacheRow(const FString& TwinId, const FString& ConnectionName);
 

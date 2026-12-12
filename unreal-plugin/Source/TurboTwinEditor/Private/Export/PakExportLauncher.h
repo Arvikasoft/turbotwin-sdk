@@ -26,7 +26,7 @@
  * The teardown Mount does NOT make a freshly exported pak usable: MountAllPaks() only scans
  * the `Bundled/` tree, never `.../TurboTwin/Paks/OnDemand/`, where this commandlet writes. A
  * pak this launcher produced becomes usable once `launcher package-on-demand` publishes it and
- * UTurboTwinAssetMountSubsystem mounts it from STDB `AssetMetadata` at runtime. The Unmount /
+ * UTurboTwinAssetMountSubsystem mounts it from Spacetime `AssetMetadata` at runtime. The Unmount /
  * Mount pair only protects and restores whatever Bundled-tree paks are mounted already. A
  * pipe-creation or CreateProc failure returns without re-mounting.
  *

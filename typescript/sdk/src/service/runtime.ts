@@ -200,7 +200,7 @@ export class ServiceRuntime {
     if (!linesJson) return; // nothing new
 
     try {
-      // MUST await. A SpacetimeDB reducer call returns a Promise that rejects on
+      // MUST await. A Spacetime reducer call returns a Promise that rejects on
       // server-side errors (e.g. the org module's "must come from the service's
       // own identity" guard). A bare un-awaited call leaks that rejection as an
       // unhandledRejection, which the crash handler logs AND re-sends —

@@ -23,7 +23,7 @@
  *
  * Provides helpers for querying runtime component instances on twins,
  * resolving component schemas, and accessing component properties and telemetry.
- * All functions are read-only queries against the local SpacetimeDB cache.
+ * All functions are read-only queries against the local Spacetime cache.
  */
 UCLASS()
 class STDBINTEGRATION_API UComponentHelperFunctionLibrary : public UBlueprintFunctionLibrary

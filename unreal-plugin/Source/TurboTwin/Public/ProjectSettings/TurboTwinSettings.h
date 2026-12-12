@@ -57,7 +57,7 @@ enum class ECascadeEffect : uint8
 };
 
 // FRelationshipCascadeRule was removed — cascade rules are now stored in the
-// SpacetimeDB core module (relationship_cascade_rule table) and read at runtime
+// Spacetime core module (relationship_cascade_rule table) and read at runtime
 // by UTwinRelationshipCascadeSubsystem. See FCascadeRule in
 // TwinRelationshipCascadeSubsystem.h for the runtime struct.
 
@@ -116,7 +116,7 @@ struct FTwinVisualRegion
  *
  * Per-project values (connection target, class fallbacks keyed by project data)
  * live in UTurboTwinProjectSettings (Project Settings > Plugins > TurboTwin Project).
- * Values the project owns in SpacetimeDB (ue_project_config) have no ini field at
+ * Values the project owns in Spacetime (ue_project_config) have no ini field at
  * all; see the Effective* block below.
  */
 UCLASS(config=Game, defaultconfig, meta=(DisplayName="TurboTwin"))
@@ -148,7 +148,7 @@ public:
 
 	//~ Begin Effective values (ue_project_config)
 	// Project-owned settings. They have NO ini field: the project's ue_project_config row in
-	// SpacetimeDB is the only source, and UTurboTwinProjectConfigSubsystem writes it here at
+	// Spacetime is the only source, and UTurboTwinProjectConfigSubsystem writes it here at
 	// session-ready and on every table event. An unset field (or no row) means the default
 	// below. Transient and not Config on purpose: a settings-panel save must never bake one
 	// project's values into the tracked DefaultGame.ini. Blueprint-readable, not shown in
@@ -302,7 +302,7 @@ public:
 
 	//~ Begin Visual Model Settings
 
-	/** Subfolder within the TurboTwin/ project directory for 3D model files. Visual asset paths from SpacetimeDB resolve as {ProjectDir}/TurboTwin/{ModelsRootPath}/{asset_path}. */
+	/** Subfolder within the TurboTwin/ project directory for 3D model files. Visual asset paths from Spacetime resolve as {ProjectDir}/TurboTwin/{ModelsRootPath}/{asset_path}. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Visual Models")
 	FString ModelsRootPath = TEXT("Models");
 
@@ -314,7 +314,7 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Visual Models", meta = (EditCondition = "VisualModelLoadingMode == ETwinVisualModelLoadingMode::CookedPak"))
 	FString CookedMeshPackageRoot;
 
-	/** When enabled, twin actors automatically load visual models from SpacetimeDB associations on spawn. */
+	/** When enabled, twin actors automatically load visual models from Spacetime associations on spawn. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Visual Models")
 	bool bAutoLoadVisualModels = true;
 
@@ -920,7 +920,7 @@ public:
 
 	//~ Begin Relationship Cascade Settings
 
-	// RelationshipCascadeRules removed: rules now live in the SpacetimeDB
+	// RelationshipCascadeRules removed: rules now live in the Spacetime
 	// core module table (relationship_cascade_rule) and are read at runtime
 	// by UTwinRelationshipCascadeSubsystem.
 

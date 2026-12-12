@@ -1,6 +1,6 @@
 # turbotwin
 
-Runtime-dynamic Python client for TurboTwin, over the existing SpacetimeDB
+Runtime-dynamic Python client for TurboTwin, over the existing Spacetime
 HTTP API. No WebSocket, no gRPC, no generated bindings: the client fetches
 `/schema` and synthesizes reducer/procedure calls at runtime.
 
@@ -34,7 +34,7 @@ portal's Admin → Services tab: a 90-day, read-only, per-database token
 the job's secret.
 
 ```bash
-export TT_TOKEN=eyJhbGciOi...           # any valid SpacetimeDB bearer JWT
+export TT_TOKEN=eyJhbGciOi...           # any valid Spacetime bearer JWT
 export TT_SERVER=https://<your-instance> # your TurboTwin instance URL (required)
 python -c "
 import turbotwin
@@ -94,5 +94,5 @@ outside ±90 raises, which catches swapped axes.
 ## Licensing
 
 **Apache-2.0** — see [`LICENSE`](LICENSE) (copyright Arvika Software Services
-AB). This package talks to SpacetimeDB over plain HTTP and includes none of its
+AB). This package talks to the Spacetime server over plain HTTP and includes none of its
 code, so no SpacetimeDB licence applies to it.

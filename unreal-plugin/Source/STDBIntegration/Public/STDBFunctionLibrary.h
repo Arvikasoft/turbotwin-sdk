@@ -41,7 +41,7 @@ public:
     static FString GetTwinDtmi(const FString& TwinId, const FString& OptionalConnectionName = TEXT(""));
 
     /**
-     * @brief Gets the display-name property value for a twin from the STDB cache.
+     * @brief Gets the display-name property value for a twin from the Spacetime cache.
      * Tries each candidate from GetDisplayNamePropertyCandidates() in priority order.
      * @param TwinId The twin ID to look up.
      * @param OptionalConnectionName Connection name override. If empty, uses the current
@@ -177,7 +177,7 @@ public:
     // ==================================================================================
 
     /**
-     * @brief Retrieves all digital twins from the STDB cache.
+     * @brief Retrieves all digital twins from the Spacetime cache.
      * @param OutTwins Array populated with all twin definitions.
      * @param OptionalConnectionName Connection name override. If empty, uses the current
      *                       active connection from STDBBackendSubsystem.
@@ -606,7 +606,7 @@ public:
     static bool CreateTwinWithMetadata(const FString& TwinId, const FString& ModelDtmi, double Latitude, double Longitude, double Elevation, ETTcLocationModeType LocationMode = ETTcLocationModeType::Static, const FString& StreamName = TEXT(""), const FString& OptionalConnectionName = TEXT(""));
 
     /**
-     * Deletes a digital twin from SpacetimeDB.
+     * Deletes a digital twin from Spacetime.
      * This calls the DeleteTwin reducer which removes the twin and all associated data.
      *
      * @param TwinId The ID of the twin to delete.

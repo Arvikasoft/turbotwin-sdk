@@ -491,7 +491,7 @@ export interface TwinViewerHostProps {
    *  `orbitTwin`) ended on its own in the viewer — the user panned off a followed
    *  twin or grabbed the camera during an orbit (level 34). Clear any "following
    *  this twin" state keyed off `twinId` so the menu stops offering "Stop
-   *  following / Stop orbiting" for a twin the camera no longer tracks (#1356). */
+   *  following / Stop orbiting" for a twin the camera no longer tracks. */
   onCameraMotionEnded?: (msg: CameraMotionEndedMessage) => void;
   /** Asset/Model preview — fired when the displayed LOD level changes (D6). */
   onActiveLod?: (msg: ActiveLodMessage) => void;
@@ -972,7 +972,7 @@ const TwinViewerHost = forwardRef<TwinViewerHandle, TwinViewerHostProps>(
             break;
           // A continuous follow/orbit the host started ended on its own in the
           // viewer (the user took the camera). Route it so the host can clear its
-          // "Stop following / Stop orbiting" state (#1356, level 34).
+          // "Stop following / Stop orbiting" state (level 34).
           case 'cameraMotionEnded':
             cbRef.current.onCameraMotionEnded?.(msg);
             break;

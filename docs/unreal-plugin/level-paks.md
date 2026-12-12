@@ -1,65 +1,28 @@
 # Level Paks
 
-Ships one level of your Unreal project as its own `.pak`, separate from the
-packaged app. The app (the **base build**) is packaged, signed and uploaded
-once; each site's map is exported from the editor as a **level pak**,
-published into the org that owns the project, and downloaded by the app on
-demand after the user connects.
-
-**Module:** `TurboTwinEditor` (export), `TurboTwin` (runtime download and mount)
-**Commandlet:** `-run=TurboTwinPakExport -Map=<PackagePath>`
-**Output:** `<ProjectDir>/TurboTwin/Paks/Levels/<MapStem>.pak` plus its `.mount` and `.asset.json` sidecars
+Package one Unreal app for multiple sites. Ship the shared code, UI and content once in a **base build**. Publish each site’s map separately as a **level pak** (`.pak`). When someone selects a project, the app downloads the corresponding map.
 
 ## When to use it
 
-- One app serves several sites (or projects) that differ only in their map:
-  Cesium actors, lighting, placed actors, baked PCG vegetation, runtime
-  virtual texture volumes. Code, plugins, UI and shared content are the same.
-- You want a shared fix to cost one package run, and a change to one site's
-  level to cost one export and one publish, not a package run per site.
-- You want one installed app to serve users from several orgs, each landing in
-  their own project's level.
+Use level paks when sites share the same app but differ in terrain, lighting, placed actors or baked vegetation. A site change then requires one map export and publish. A shared change requires a new base and new exports of all levels.
 
-Stay with a full packaged build per site if you have a single site, or if your
-level is a World Partition map (not supported yet, see
-[Limitations](#limitations)).
-
-Your project needs no new folder layout and no map inside a plugin. A level is
-a `.umap` wherever you keep it, and you keep packaging through
-**File → Package Project**.
+A single site may be simpler to ship as a full build. Use a full build for World Partition maps. Check the [limitations](#limitations) before starting.
 
 ## How it fits together
 
-```
-File → Package Project        → base build (bootstrap map, shared content)   → signed, uploaded once
-TurboTwin → Export level to pak → <MapStem>.pak (the map minus the base)      → published per org
-Project startup map            → <MapStem>                                   → downloaded after connect
-```
-
-1. The base build opens an empty **bootstrap map**.
-2. The user signs in and picks a project.
-3. The plugin reads the project's startup map. If the map is not in the build,
-   it looks up an asset named after the map in the org's asset module,
-   downloads the level pak, mounts it and opens the map.
+| Stage | What happens |
+|---|---|
+| Package | The base build contains an entry level called the **bootstrap map**, plus shared content |
+| Export | `TurboTwinEditor` cooks the site’s `.umap` and removes content already in the base |
+| Publish | The launcher uploads the level to the asset module of the organization that owns the site |
+| Open | After sign-in, `TurboTwin` reads the project’s startup map, finds the corresponding level, mounts the pak and opens it |
 
 ## One-time setup: packaging settings
 
-Two lines in your packaging settings decide what the base cooks, plus one
-default map. Nothing else changes in how you package.
+Under **Edit > Project Settings > Project > Packaging**, check two lists in `Config/DefaultGame.ini`.
 
-**Edit → Project Settings → Project → Packaging** (stored in
-`Config/DefaultGame.ini`):
-
-1. **List of maps to include in a packaged build** (`MapsToCook`): leave it
-   empty, or list the bootstrap map only. With no entry the cooker packages
-   the default map and the always-cook folders, not every map. Never list a
-   site map here.
-2. **Additional Asset Directories to Cook** (`DirectoriesToAlwaysCook`): take
-   every site-only folder **out**, and put the shared folders the site maps
-   depend on **in**. Once the site maps are out of the base, shared content
-   that only they reference is no longer pulled into the base by reference,
-   so it has to be listed. Engine and plugin content needs no entry: what the
-   base lacks rides in the level pak.
+1. **List of maps to include in a packaged build** (`MapsToCook`). Leave it empty or include only the bootstrap map. Keep site maps out.
+2. **Additional Asset Directories to Cook** (`DirectoriesToAlwaysCook`). Remove all site-only folders. Include shared folders that site maps depend on, even if the bootstrap map doesn’t reference them. If you rely on the plugin’s bundled levels, [include them too](levels.md#a-packaged-app).
 
 ```ini
 [/Script/UnrealEd.ProjectPackagingSettings]
@@ -67,64 +30,35 @@ default map. Nothing else changes in how you package.
 ; no entry for /Game/SiteA or /Game/SiteB
 ```
 
-**Edit → Project Settings → Project → Maps & Modes → Game Default Map**
-(stored in `Config/DefaultEngine.ini`): the bootstrap map.
+Under **Project Settings > Maps & Modes > Game Default Map**, select the bootstrap map. Here’s the equivalent setting in `Config/DefaultEngine.ini`.
 
 ```ini
 [/Script/EngineSettings.GameMapsSettings]
 GameDefaultMap=/Game/Maps/Bootstrap.Bootstrap
 ```
 
-The bootstrap map can be empty. The site map replaces it after connect. It is
-part of the app and never a level pak, since level paks are downloaded only
-after sign-in. For a globe behind the project selector, see
-[With Cesium terrain](levels.md#with-cesium-terrain).
+The bootstrap map opens before sign-in, so it must ship inside the app. It can be empty or [show a globe](levels.md#with-cesium-terrain).
 
-!!! warning "The base ships to every user of the app"
-    When one app serves several orgs, everything in the base reaches every
-    user of that app. A site folder left in **Additional Asset Directories to
-    Cook**, or site content sitting in a shared folder, ships to every org.
-    After each package run, check the base (see [Checking the base](#checking-the-base))
-    for every site's folders, not just one.
+!!! warning "Everyone who installs the app receives the base build"
+    Keep site content out of shared folders. [Inspect every base pak](#checking-the-base) after each package run for content from **all** sites.
 
-    The export writes level paks to `<ProjectDir>/TurboTwin/Paks/Levels/`.
-    If your packaging copies the `TurboTwin/Paks` folder into the build
-    (**Additional Non-Asset Directories to Copy**), move exported level paks
-    out of it before you package the base, or they ship to every org inside
-    the app.
+    If **Additional Non-Asset Directories to Copy** includes `TurboTwin/Paks`, move exported levels out of `<ProjectDir>/TurboTwin/Paks/Levels/` before packaging. Otherwise the app can deliver one organization’s maps to another.
 
 ## Workflow
 
 ### 1. Package first
 
-Run **File → Package Project → Windows** as usual. The export compares the
-level against the staged build under `Saved/StagedBuilds/Windows`, the same
-bytes you sign and upload. Package before you export, and export again after
-every new package run.
+Package for Windows and [inspect the base](#checking-the-base). **Sign the staged Windows build before uploading it.** Export levels against that same build. Repeat the export after every new package run.
 
-To compare against a different build (an installed launcher version, a build
-from CI), pass `-BaseBuild=<dir>` to the commandlet.
+The exporter looks in `Saved/StagedBuilds/Windows`. To compare against an installed build or a CI artifact, pass `-BaseBuild=<dir>` to the commandlet.
 
-If you keep site content on its own branch, package the base from your main
-branch and merge main into the site branch before you export. The export
-matches shared content by content hash, so shared assets that drifted between
-the two branches are dropped and logged (see [What the level pak excludes](#what-the-level-pak-excludes)).
-A clean mismatch log is your check that the merge happened.
+If site content lives on another branch, merge the changes used for the base before exporting. A different content hash at the same shared path causes the exporter to [drop the site copy](#what-the-level-pak-excludes) and log a warning.
 
 ### 2. Export the level
 
-From the editor, either:
+**Close the map you’re exporting.** In the Content Browser, right-click the map and choose **Export level to pak**. You can also use **Export new level...** or the row’s **Actions > Export level pak** in the [Levels section](#managing-levels). Follow progress in the lower-right notification.
 
-- right-click a map in the **Content Browser** and choose **Export level to pak**, or
-- press **Export new level...** above the Levels section of the TurboTwin
-  Editor tab and pick the map, or use **Export level pak** in a row's Actions
-  menu there (see [Managing levels](#managing-levels)).
-
-The export runs as a background process with a progress notification in the
-bottom-right corner. Close the map first: the map being exported must not be
-the level open in the editor.
-
-For scripts and CI, run the commandlet directly:
+For scripts and CI, run the commandlet directly.
 
 ```powershell
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" `
@@ -137,37 +71,27 @@ For scripts and CI, run the commandlet directly:
 Add `-BaseBuild="D:\Builds\MyProject\Windows"` to compare against a build other
 than `Saved/StagedBuilds/Windows`.
 
-**Every export cooks the map's full closure.** Each map cooks into its own
-folder, `Saved/LevelPaks/<MapStem>/`, which the export clears first, so that
-neither another site's content nor a previous run's leftovers can end up in
-the pak. The cook covers the map's full dependency closure (engine content,
-shared materials, shaders): about a minute for a site-sized closure, close to
-a package run on a very large one.
+Each export clears `Saved/LevelPaks/<MapStem>/` and cooks the map and all its dependencies in that folder. Large levels can take as long as a full package run.
 
 ### 3. Publish
 
-The export writes `<MapStem>.pak`, `<MapStem>.mount` and
-`<MapStem>.asset.json` to `<ProjectDir>/TurboTwin/Paks/Levels/`.
+Look in `<ProjectDir>/TurboTwin/Paks/Levels/` for `<MapStem>.pak`, `<MapStem>.mount` and `<MapStem>.asset.json`. Check the [map name](#naming-map-stems-must-be-unique-across-the-org) and destination organization before publishing.
 
-**From the editor.** When the export finishes, its notification shows a
-**Publish** button: click it and the level goes to the asset module of the
-org the editor is connected to. Later, right-click the map in the Content
-Browser and choose **Publish level pak**; the entry appears once an export
-of that map exists. Both use the launcher sign-in for the connected org.
+**From the editor**, check the connected organization and launcher profile. Select **Publish** in the export notification, or right-click an exported map in the Content Browser and select **Publish level pak**.
 
-**From a script.** The same upload through the TurboTwin launcher's
-`package-on-demand` command. It uploads every pak in the folder it is given,
-and the `Levels` folder holds every site's level, each belonging to its own
-org, so copy the one level's three files into a folder of their own first:
+**From a script**, stage one level’s three files in a new directory. The launcher uploads **every pak** in the directory you supply. Never point it at a folder that contains maps for other organizations.
 
 ```powershell
-$Stem  = "SiteA"
-$Stage = "D:\MyProject\UnrealProject\Intermediate\LevelPakPublish\$Stem"
-New-Item -ItemType Directory -Force $Stage | Out-Null
-Copy-Item "D:\MyProject\UnrealProject\TurboTwin\Paks\Levels\$Stem.*" $Stage
+$ErrorActionPreference = 'Stop'
+$Stem = "SiteA"
+$Source = "D:\MyProject\UnrealProject\TurboTwin\Paks\Levels"
+$Stage = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+foreach ($Suffix in '.pak', '.mount', '.asset.json') {
+    Copy-Item -LiteralPath (Join-Path $Source "$Stem$Suffix") -Destination $Stage.FullName
+}
 & "$env:USERPROFILE\Documents\TurboTwin\turbotwin-launcher.exe" `
   --profile you@example.com `
-  package-on-demand --asset-module my-org-assets --path $Stage --scope turbotwin
+  package-on-demand --asset-module my-org-assets --path $Stage.FullName --scope turbotwin
 ```
 
 - `--asset-module` is `<org>-assets` of the org that owns the project.
@@ -177,53 +101,30 @@ Copy-Item "D:\MyProject\UnrealProject\TurboTwin\Paks\Levels\$Stem.*" $Stage
 - The launcher path is the default install location; use your own if you set
   **Launcher Exe Path** in the TurboTwin import settings.
 
-The asset is matched by name, the map stem, so a republish updates the same
-asset. A republish with unchanged bytes is skipped, so publishing again is
-cheap. The published asset is tagged `level` and its description is the
-map's package path, so it is easy to tell from a model pak in any asset
-list, and the app only ever opens assets that carry that tag.
+The asset’s name is the map filename without the extension. Republishing updates that asset and skips unchanged bytes. The app opens only assets tagged `level`. The asset description contains the map’s package path.
 
-Level paks are data. Unlike the app build, they do not need code signing.
+Level paks contain data and need no code signing. Sign the app build separately.
 
 ### 4. Set the project's startup map
 
-Each project names its level in its startup map. The stored value is the
-map's long package path, such as `/Game/Maps/SiteA`.
+Use the full package path, for example `/Game/Maps/SiteA`. You need project write access.
 
-In the editor, stay where you exported and published: in the **Levels**
-section of the TurboTwin Editor tab (**Assets** tab), open the level's
-**Actions** menu and choose **Set as startup map**. It applies to the project
-the editor is connected to (see [Managing levels](#managing-levels)).
-
-Outside the editor, use the **Startup map** field on the webclient's project settings page
-(**Unreal Client** tab), which suggests the org's published levels. Type a
-level name (`SiteA`) and the field resolves it to the published level's map
-path, which is what gets stored; or type the map path itself, which also works
-for a level not published yet. You can also call the core module's
-`set_startup_map` reducer, for example from the Python SDK:
+- **Editor**. Open **TurboTwin Editor > Assets > Levels**. Check the connected project, then choose **Actions > Set as startup map**.
+- **Web console**. Under **Project Config > Unreal Client > Startup map**, choose a published level or enter a package path. The console resolves a published name such as `SiteA` to its path.
+- **Python or MCP**. Call the Core reducer `set_startup_map` with the package path. Use the data server URL for your instance.
 
 ```python
 import turbotwin
 
-conn = turbotwin.connect(org="my-org", project="site-a", server="https://your-instance.turbotwin.cloud")
+conn = turbotwin.connect(org="my-org", project="site-a", server="https://your-server.turbotwin.cloud")
 conn.reducers.set_startup_map(map_path="/Game/Maps/SiteA")
 ```
 
-or through the MCP server's reducer tools. The reducer stores what it is
-given, so pass the map path there. A bare level name stored anyway, for
-example one typed before the level was published, still works: the app
-resolves it to the published level's map and opens it once that level exists.
-The startup map also travels with a project export and import (`startupMap`).
-Pass an empty string to clear it; the app then stays on its own default map.
+An empty string clears the setting. The project export stores it as `startupMap`. If an older project stored a bare name, the app resolves the path once the corresponding level exists. Why every project of a site needs one: [Set Up a Project for the Unreal App](../guides/unreal-app-project-setup.md#why-the-startup-map-matters).
 
 ## Managing levels
 
-**In the editor.** The **TurboTwin Editor** tab's **Assets** tab has a
-collapsible **Levels** section under the asset list. It lists the org's
-published levels together with local exports not published yet, and reads the
-connected project's startup map. Sign in on the **Auth** tab first.
-Level paks no longer appear in the asset list above; the Levels section is
-their only place.
+Sign in on the **Auth** tab, then open **TurboTwin Editor > Assets > Levels**. This section lists published levels and local exports separately from other assets.
 
 | Column | Meaning |
 |---|---|
@@ -306,161 +207,52 @@ the shared folder into the site's own folder so it belongs to the level.
 
 ## At runtime
 
-- **Download on demand.** After connect, if the project's startup map is not
-  in the build, the plugin finds the level pak by the map stem in the org's
-  asset module, downloads it once into the local download cache, verifies it,
-  mounts it and opens the map. Later launches mount from the cache. Download
-  progress is available through the same per-asset download progress your app
-  already shows for model downloads.
-- **Local drop-in.** For offline use and testing, a level pak copied into
-  `<ProjectDir>/TurboTwin/Paks/Levels/` of the installed app is mounted before
-  the lookup, and no download happens.
-- **Version checks.** The pak records the engine version and a fingerprint
-  of the base build it was exported against: a hash over the base's own pak
-  chunks, so nothing has to be typed or bumped. The app hashes its own pak
-  chunks the first time it needs the value and remembers the result, so
-  later launches pay nothing. If the fingerprints differ, the level was
-  exported against a different base: the plugin logs a warning naming both
-  values and still opens the map. Re-export and publish the level to clear
-  it. If the engine version (major.minor) differs, the plugin refuses the
-  pak before downloading it, logs why, and the app stays on the bootstrap
-  map.
-- **Org isolation.** Level paks live in each org's asset module. A user of
-  one org cannot resolve another org's level; the app stays on the bootstrap
-  map.
-- **Full builds keep working.** When the site map is packaged into the build,
-  the plugin opens it directly and never consults the asset module. Projects
-  without a startup map are unaffected.
+A packaged app opens a bundled map directly. Otherwise it checks `<ProjectDir>/TurboTwin/Paks/Levels/` for a local copy, then looks up the level in the signed-in organization’s asset module. It verifies and caches the download for later launches. In Play In Editor, use the local map in `Content`.
 
-The download path only runs in a packaged build. In the editor and in PIE the
-map is loose under `Content`, so it opens directly.
+| Compatibility check | Result |
+|---|---|
+| Different base fingerprint | The app logs both fingerprints and tries to open the map. Re-export against the installed base |
+| Different engine major or minor version | The app rejects the level before download. Use the same engine version as the app |
+| No matching level in this organization | The app waits for publication. It cannot use a level from another organization |
+
+The fingerprint is a hash of the base pak chunks. The app computes it when needed and caches the result.
 
 ### Load order
 
-For a project with a startup map, the plugin loads the level first, then the
-ground surfaces, then the twin models:
+1. **Level.** During download the bootstrap map holds back project surfaces, twin spawning and model requests.
+2. **Ground.** After the map opens, the app loads the project surfaces and spawns twins.
+3. **Models.** The visual load queue waits for surfaces to settle, then loads the largest models first. Set `tt.VisualLoadQueue 0` to load models as twins spawn, still after the map change.
 
-1. **While the level pak downloads**, the bootstrap map stays idle: no twins
-   are spawned there, no project surfaces are loaded and no twin models are
-   requested, so the level pak has the connection to itself and nothing is
-   built only to be destroyed by the map change.
-2. **After the map opens**, the project surfaces load first. The twins are
-   spawned into the level, and their models load through the visual load
-   queue once the ground surfaces have settled, largest first.
-3. **The load bar** shows the surfaces first, then the models, with byte
-   progress for each download.
-
-If the map cannot be opened (no level pak found, the download or mount
-fails), the plugin logs why and releases the hold, so the twins, surfaces and
-models load on the bootstrap map instead. Projects without a startup map load
-exactly as before.
-
-The console variable `tt.VisualLoadQueue 0` turns the queue off: models then
-load as soon as their twins spawn, without waiting for the surfaces, and they
-still load after the map change.
+If a published map fails to open, the plugin logs the cause and tries [BlankWorld](levels.md#which-level-the-app-opens). If that fallback is unavailable, the app can remain in the current world.
 
 ### What the user sees
 
-While a session starts, the plugin shows a full-screen bootstrap menu over the
-bootstrap map. Without a preset project it is the whole sign-in flow and the
-project selector; an app launched with a project shows its connect panel first
-and the menu takes over once it connects. While the menu is up, the widgets
-registered with `UTurboTwinUIVisibilitySubsystem` (chat, player list and
-similar HUD panels) are hidden.
+The full-screen menu hides HUD panels registered with `UTurboTwinUIVisibilitySubsystem`. A launch with a preset project starts with a connection panel and skips project selection.
 
-- **Sign in.** A card with **Login** and **Quit** (the sign-in starts by
-  itself on launch, so this shows after a cancel or a logout). While the
-  browser sign-in runs, the card says so and offers **Cancel**. A failed
-  sign-in or organization connect shows a warning card with the reason and
-  **Try again**.
-- **Project selector.** Each project with a location is a pin on the globe,
-  clustered like twin markers. On the left: the selected project's name and
-  description, **Enter**, **<** and **>** with a counter (for example
-  `3 / 12`) to step west and east through the projects on the globe, and
-  **All projects**, a list with a filter box that also holds the projects
-  without a location (grouped "On the map" and "Not on the map"). The account corner shows who is signed in, the organization,
-  **Log out** and **Quit**. The Left and Right keys and Enter work like the
-  buttons, except while you type in the filter box. The arrows, a pin click,
-  a spider leg and a list row all select a project; the Earth Orbit camera
-  turns to it at the current distance and its pin is highlighted. Projects at
-  the same site open as a spider once the camera arrives. The last project
-  used on this machine is selected at launch. The pins appear a moment after
-  the list, once the organization has read every project's location; until
-  then the menu says "Finding project sites...". After 10 seconds without
-  input the globe turns slowly and a zoomed-in camera eases back out; any
-  key, mouse move, click or wheel stops it. If the project does not connect
-  within 30 seconds, the selector comes back with "Connection timed out.
-  Please try again."
-- **The dive.** After **Enter** on a project with a location, the camera
-  turns to look straight down on the site and then descends from where it is
-  to about 2 km while the project loads. The descent starts very slowly; once
-  the level download reports its speed, it runs a little slower than the
-  download's estimate, so it rarely has to wait and changes speed seldom. If
-  the download stalls, the camera holds its height and slowly circles the
-  site. Once the level is ready, the camera brakes to a few hundred
-  meters above the site at an angle, the screen fades to black with the menu
-  still visible, the level opens and fades in at its own player start. If
-  loading fails, the camera climbs back to orbit and the warning card shows;
-  **Try again** from there opens the level without the dive. Once **Enter**
-  is pressed there is no cancel. The timings, altitudes and the field-of-view
-  kick are the **Globe Selector** settings in Project Settings > TurboTwin. A project without a location, or a
-  host without the Earth Orbit camera, opens its level without the dive.
-- **Project launch.** The project name, the launch steps (signed in,
-  organization connected, loading project, site level) and a **Project data**
-  card: the twins synced so far, the ground surface count (visible ground
-  surfaces that can be rendered), and the site level's size and whether it is
-  already on this machine. There are no buttons: the site opens by itself.
-- **Level download.** While the level pak downloads, one progress bar shows
-  percent, megabytes, rate and time left, above three rows for what follows:
-  the level, the ground surfaces (after the level) and the twins and their
-  assets (after the ground). The site opens by itself once the level is
-  mounted.
-- **Ground surfaces.** The menu stays up after the level opens (or right after
-  the launch screen for a project without a startup map), because the site is
-  not usable until its ground is in. The same progress bar now follows the
-  ground surface download, and the Ground surfaces row counts the surfaces
-  ready. The menu closes once the ground is settled, or after 60 seconds
-  without any ground progress.
-- **No level published.** When the org has no level named after the project's
-  startup map, a warning card asks the user to contact a project admin and
-  offers **Quit** only. The screen watches the org's assets and updates by
-  itself: once a level is published, the card turns green and **Try again**
-  downloads it and opens the site. A failed download or mount shows the same
-  card with the reason and **Try again**.
-- **In the level.** The menu is gone, the HUD returns and the load bar at the
-  top takes over.
-  Its status row lists the stages on the left, **Level**, **Surfaces** and
-  **Twins**, each with a state icon: a green check when done, an orange ring
-  while running, a grey ring while pending. The count on the right follows the
-  running stage ("1/2 surfaces ready" while the ground loads, then
-  "250/1200 twins ready"), next to the asset count. The bar fades out once
-  everything is loaded.
+| Screen | What to expect |
+|---|---|
+| Sign-in | Browser sign-in starts automatically. After cancellation or logout, choose **Login** or **Quit**. If connection fails, read the warning and select **Try again** |
+| Project selector | Pick a pin on the globe or use **All projects** to search, including projects without locations. The last project used on this computer is preselected |
+| Project launch | **Project data** shows synchronized twins, visible ground surfaces, level size and local availability |
+| Level download | The bar shows progress, transfer rate and remaining time. Once the pak mounts, the map opens automatically |
+| Ground surfaces | The menu stays open until the ground is ready or 60 seconds pass without progress |
+| In the level | The HUD returns. The load bar tracks **Level**, **Surfaces** and **Twins** with a pending gray ring, active orange ring or completed green check. It fades when loading finishes |
 
-Projects without a startup map see the project launch screen and the ground
-surfaces screen, without the site level step and rows, and the load bar
-without the Level stage.
+Projects without a startup map skip the level stage.
 
-The console variable `tt.BootstrapMenu 0` (also settable under
-`[SystemSettings]` in `Config/DefaultEngine.ini`) turns the menu off, for apps
-that draw their own loading screen. The load order and the load bar stay as
-they are. Without the menu there is no sign-in or project selector UI either,
-so such an app launches with a project or drives `UTurboTwinSubsystem`
-(`BeginLogin`, `GetAvailableProjects`, `ConfirmProjectSelection`) itself.
+**Choosing a site.** While the selector says “Finding project sites...”, the list can appear before the pins. Use the left and right arrows to move between sites, or choose a pin or list row. Overlapping sites separate as the camera approaches. The filter groups projects by whether they have a location. Use the account menu to confirm your organization, log out or quit. After ten idle seconds the globe turns slowly until you interact again.
+
+**Entering the site.** Press **Enter** to start. You cannot cancel once you enter. With an Earth Orbit camera and a located project, the camera descends toward the site, slowing near 2 km and circling if the download stalls. It fades into the level at the player start. Adjust timing, altitude and field of view under **Project Settings > TurboTwin > Globe Selector**. Projects without a location or an Earth Orbit camera skip the descent.
+
+**If loading stops.** A connection timeout returns to the selector after 30 seconds. If the level hasn’t been published, contact a project admin. The menu watches for publication and enables **Try again** when the level appears. If a download or mount fails and you see a warning, **Try again** retries without the descent.
+
+**Custom interfaces.** Set `tt.BootstrapMenu 0` in the console or under `[SystemSettings]` in `Config/DefaultEngine.ini` to disable the menu. The load order and load bar stay in place. Supply a project at launch or drive sign-in and selection with `UTurboTwinSubsystem` through `BeginLogin`, `GetAvailableProjects` and `ConfirmProjectSelection`.
 
 ### Republish after every base upload
 
-A level pak is cooked against one base. After you package and upload a new
-base, export and publish every level pak again. A level pak cooked against an
-older base may load shared content whose dependencies have changed: usually
-harmless, sometimes a load failure, always a version warning in the log.
-Unchanged paks are skipped on republish, so republishing everything is cheap.
+After a new base upload, export and publish **every level** against that base. Older paks can reference changed dependencies and fail to load. Unchanged bytes are skipped.
 
-Model paks exported from the Assets tab record the base fingerprint too, when
-a packaged base exists under `Saved/StagedBuilds/Windows`. On a mismatch the
-plugin logs a warning naming the asset and both values and mounts the pak
-anyway, since a model pak carries its own shaders. Exporting and publishing
-the asset again clears it: an unchanged pak is not uploaded again, only its
-recorded fingerprint is updated.
+Model paks exported from **Assets** also record a fingerprint when a staged base exists. On a mismatch, the app logs the asset and both values and mounts the model with its own shaders. Re-export and publish to update the fingerprint.
 
 ## One app for several orgs
 
@@ -475,23 +267,13 @@ on your platform account:
 - Level paks stay per org: publish each site's pak into the org that owns the
   project.
 
-Channel pins and per-project pins on a platform app are managed by a platform
-admin. By default every project on a channel moves to a new base together;
-hold a project back with a per-project pin.
+Platform admins manage channel pins. Organization admins can [pin their own projects](../launcher/distribution-guide.md#per-project-version-pins).
 
 ### Moving over from per-site apps
 
-While the older per-site apps (full builds with the site map packaged) are
-still published, they open their packaged map and ignore level paks. A site
-change shipped only as a level pak does not reach their users. Until each old
-app is retired, ship site changes both ways: publish the level pak **and**
-rebuild that site's old app. Keep the overlap short, since users see both apps
-in the launcher.
+Older site-specific builds open their bundled maps and ignore level paks. Until you retire those apps, publish the new pak **and** rebuild the old app for each site change. Users can see both apps during the transition.
 
-A branch that must still produce an old-style full build keeps its site map in
-**List of maps to include in a packaged build** and its site folder in
-**Additional Asset Directories to Cook**. Apply the setup above only where the
-shared base is packaged.
+Keep the site map and site folder in the packaging settings for old builds. Apply the shared-base settings only to the new app.
 
 ## Checking the base
 
@@ -536,7 +318,7 @@ what it carries.
 | Export refuses to start: map is open | Open a different level in the editor, then export. |
 | App stays on the bootstrap map | The project has no startup map, the level pak was published into a different org, or its name does not match the map stem. Check the log for the lookup line. |
 | Warning about a base version mismatch | The level pak was cooked against another base. Export and publish it again against the current base. |
-| App stays on the bootstrap map and the log reports an engine version mismatch | The level pak was cooked with another engine version. Export and publish it again with the engine the app was built with. |
+| Log reports an engine version mismatch | The level pak was cooked with another engine version. Export and publish it again with the engine the app was built with. |
 | Old dependencies still inside a level pak | Earlier cooks stay in the map's isolated folder. Delete `Saved/LevelPaks/<MapStem>/` and export again (the next export is a full cook). |
 | Users of an old per-site app do not see a level change | Old apps open their packaged map and ignore level paks. Rebuild the old app too, or retire it. |
 

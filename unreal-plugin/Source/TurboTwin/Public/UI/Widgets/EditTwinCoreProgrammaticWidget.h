@@ -58,10 +58,10 @@ public:
 	/** Returns the TwinId for subscription filtering */
 	virtual FString GetSubscriptionFilter() const override { return CurrentTwinId; }
 
-	/** Handle string property update from STDB */
+	/** Handle string property update from Spacetime */
 	virtual void OnStringPropertyChanged_Implementation(const FString& TwinId, FName PropertyName, const FString& NewValue) override;
 
-	/** Handle double property update from STDB */
+	/** Handle double property update from Spacetime */
 	virtual void OnDoublePropertyChanged_Implementation(const FString& TwinId, FName PropertyName, double NewValue) override;
 
 	/** Handle complex Array property update */
@@ -182,7 +182,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "EditTwinCore")
 	void InitForNewTwin(const FString& InTwinId, const FString& InModelId);
 
-	/** Fill Params By Id - initializes the widget by fetching twin data from STDB cache */
+	/** Fill Params By Id - initializes the widget by fetching twin data from Spacetime cache */
 	UFUNCTION(BlueprintCallable, Category = "EditTwinCore")
 	void FillParamsById(const FString& InTwinId, int32 InIndex);
 
@@ -264,19 +264,19 @@ public:
 
 	// ====== Telemetry Tab (migrated from Slate SDesignTwinEditingWidget) ======
 
-	/** Set the connection name for STDB queries */
+	/** Set the connection name for Spacetime queries */
 	virtual void SetConnectionName(const FString& InConnectionName) override { ConnectionName = InConnectionName; }
 
 	/** Get the connection name */
 	virtual FString GetConnectionName() const override { return ConnectionName; }
 
-	/** Load twin telemetries from STDB and populate the telemetry list */
+	/** Load twin telemetries from Spacetime and populate the telemetry list */
 	UFUNCTION(BlueprintCallable, Category = "EditTwinCore|Telemetry")
 	void LoadTwinTelemetries(const FString& InTwinId);
 
-	/** Load twin relationships from STDB and populate the relationship list
+	/** Load twin relationships from Spacetime and populate the relationship list
 	 * @param InTwinId - The twin ID to load relationships for
-	 * @param InModelId - Optional model DTMI (used for new twins that don't exist in STDB yet)
+	 * @param InModelId - Optional model DTMI (used for new twins that don't exist in Spacetime yet)
 	 */
 	UFUNCTION(BlueprintCallable, Category = "EditTwinCore|Relationships")
 	void LoadTwinRelationships(const FString& InTwinId, const FString& InModelId = TEXT(""));
@@ -382,7 +382,7 @@ private:
 	void UnsubscribeFromTransformUpdates();
 	void HandleTransformUpdate(double Latitude, double Longitude, double Elevation);
 
-	// STDB data loading helpers
+	// Spacetime data loading helpers
 	void PopulatePropertiesFromSTDB(const FString& InTwinId, const FString& InModelId);
 
 	/** Handle table subscription completion - refresh properties */
@@ -417,7 +417,7 @@ private:
 	/** Update tab button styles based on active tab */
 	void UpdateTabStyles();
 
-	/** Save coordinates to STDB (called on Enter key in coordinate text boxes) */
+	/** Save coordinates to Spacetime (called on Enter key in coordinate text boxes) */
 	void SaveCoordinatesToSTDB();
 
 	/** Set default coordinates from camera position (for new twins) */
@@ -592,7 +592,7 @@ private:
 	/** Current active tab index (0=Properties, 1=Telemetry, 2=Relationships) */
 	int32 CurrentTabIndex = 0;
 
-	/** Connection name for STDB queries */
+	/** Connection name for Spacetime queries */
 	FString ConnectionName;
 
 	/** Current twin ID being edited */

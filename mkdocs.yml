@@ -1,5 +1,5 @@
-site_name: TurboTwin SDK Documentation
-site_description: Build real-time digital twin applications on the TurboTwin platform
+site_name: TurboTwin Docs
+site_description: Build a twin, connect sensor data and develop apps with TurboTwin.
 site_url: https://app.dev.turbotwin.cloud/docs/
 
 repo_name: Arvikasoft/TurboTwin-SDK
@@ -90,72 +90,57 @@ markdown_extensions:
 # This placeholder nav is replaced during the build process
 nav:
   - Home: index.md
-  - Quickstart: quickstart.md
+  - Explore a sample building: quickstart.md
   - Create your first twin: first-twin.md
-  - Core Concepts: concepts.md
-  - Getting Access: getting-access.md
+  - Get access to TurboTwin: getting-access.md
+  - Core concepts: concepts.md
+  - Core and Telemetry: architecture.md
   - Authentication: authentication.md
-  - Dual-Module Architecture: architecture.md
   - Changelog: changelog.md
   - Guides:
-    - Dashboards: guides/dashboards.md
-    - Import Studio: guides/import-studio.md
-    - CAD & Survey Import: guides/cad-survey-import.md
-    - Update a CAD Drawing: guides/cad-update-drawing.md
-    - Change a CAD Drawing's Coordinate System: guides/cad-change-coordinate-system.md
-    - CAD Coordinates & Placement: guides/cad-placement.md
-    - CAD Import Reference: guides/cad-reference.md
-    - CAD Import Troubleshooting: guides/cad-troubleshooting.md
-    - BIM / IFC Import: guides/bim-ifc.md
-    - Telemetry Deep Dive: guides/telemetry.md
-    - Rigged Assets: guides/rigged-assets.md
-    - Relationship Patterns: guides/relationships.md
-    - "Geospatial Properties: Draw Roads, Boundaries and Points": guides/geospatial-properties.md
-    - Import/Export Workflow: guides/import-export.md
-    - 3D Tiles Streaming: guides/3d-tiles.md
-    - Bringing Reality-Capture Data into TurboTwin: guides/reality-capture.md
-    - Background Layers: guides/background-layers.md
-    - Terrain & Surfaces: guides/terrain-surfaces.md
-    - Survey Control Points: guides/survey-control-points.md
-    - Measuring in 3D: guides/measuring.md
-    - Edit History & Undo: guides/edit-history.md
-    - Display Units: guides/display-units.md
-    - Feedback and Bug Reports: guides/feedback-and-bug-reports.md
-    - Server Modules: guides/server-modules.md
-    - Server Module Operations: guides/server-module-operations.md
-    - Players and Identities: guides/players-and-identities.md
-    - Hosted Web Apps: guides/hosted-web-apps.md
-    - Cascade Rules: guides/cascade-rules.md
-    - Custom Branding: guides/custom-branding.md
-    - Module Updates: guides/module-updates.md
-    - REST API Polling Guide: guides/rest-api-polling.md
-    - Saved Views: guides/saved-views.md
-    - Service Containers: guides/service-containers.md
-    - Create, register and deploy a service: guides/services.md
-  - API Reference:
-    - api-reference/index.md
-    - Twins & Properties Reducers: api-reference/twins-and-properties.md
-    - Relationship Reducers: api-reference/relationships.md
-    - Telemetry Reducers: api-reference/telemetry.md
-    - Graph Import/Export Reducers: api-reference/graph.md
-    - Metadata Reducers: api-reference/metadata.md
-    - System Reducers: api-reference/system.md
-    - Multiplayer Commands: api-reference/multiplayer-commands.md
-    - REST API Polling Reducers: api-reference/rest-api-polling.md
-  - Claude Plugin:
-    - Claude Code Plugin Installation: claude-plugin/installation.md
-    - Make a 3D Model from a Prompt in Claude Code: claude-plugin/model-from-prompt.md
-  - DTDL:
-    - DTDL Modeling Guide: dtdl/modeling-guide.md
-    - TurboTwin Extension: dtdl/turbotwin-extension.md
-    - DTDL Inheritance: dtdl/inheritance.md
-  - Example: example/README.md
-  - Launcher:
-    - App Distribution Guide: launcher/distribution-guide.md
-  - MCP Server:
-    - MCP Server Setup: mcp-server/setup.md
-  - Python:
-    - Getting Started with the TurboTwin Python SDK: python/getting-started.md
+    - "Build a project":
+      - Build a twin or an app with a coding agent: guides/coding-agent.md
+      - Import Studio: guides/import-studio.md
+      - Import and export a twin graph: guides/import-export.md
+      - Connect twins with relationships: guides/relationships.md
+      - Send and read telemetry: guides/telemetry.md
+      - Poll a REST API for telemetry: guides/rest-api-polling.md
+      - Dashboards: guides/dashboards.md
+      - Edit history and undo: guides/edit-history.md
+      - Change what you see when you select a twin: guides/cascade-rules.md
+    - "Import CAD and BIM":
+      - Import a CAD drawing or survey surface: guides/cad-survey-import.md
+      - Place a CAD drawing on the map: guides/cad-placement.md
+      - Change a drawing's coordinate system: guides/cad-change-coordinate-system.md
+      - Update a CAD drawing: guides/cad-update-drawing.md
+      - CAD import reference: guides/cad-reference.md
+      - Troubleshoot a CAD import: guides/cad-troubleshooting.md
+      - Import an IFC building model: guides/bim-ifc.md
+    - "Work in 3D":
+      - Set Up a Project for the Unreal App: guides/unreal-app-project-setup.md
+      - Draw roads, boundaries and points: guides/geospatial-properties.md
+      - Align a model with survey control points: guides/survey-control-points.md
+      - Layer terrain and surfaces: guides/terrain-surfaces.md
+      - Choose background layers: guides/background-layers.md
+      - Stream large assets with 3D Tiles: guides/3d-tiles.md
+      - Import a drone survey or laser scan: guides/reality-capture.md
+      - Animate rigged assets: guides/rigged-assets.md
+      - Measure distances, slopes and areas in 3D: guides/measuring.md
+      - Save and share a camera view: guides/saved-views.md
+      - Switch between metric and imperial units: guides/display-units.md
+    - "Run apps and services":
+      - Register and run a service: guides/services.md
+      - Service containers: guides/service-containers.md
+      - Server modules: guides/server-modules.md
+      - Server module operations: guides/server-module-operations.md
+      - Players and identities: guides/players-and-identities.md
+      - Host a web app: guides/hosted-web-apps.md
+      - Module updates: guides/module-updates.md
+      - Custom branding: guides/custom-branding.md
+      - Feedback and Bug Reports: guides/feedback-and-bug-reports.md
+  - Examples:
+    - example/README.md
+    - Greenhouse: example/greenhouse/README.md
   - TypeScript:
     - Getting Started with the TurboTwin TypeScript SDK: typescript/getting-started.md
     - Install the SDK Packages: typescript/packages.md
@@ -167,6 +152,13 @@ nav:
     - Viewer PostMessage Protocol: typescript/viewer-protocol.md
     - Icons: typescript/icons.md
     - Org Module: typescript/org-module.md
+  - Python:
+    - Getting Started with the TurboTwin Python SDK: python/getting-started.md
+  - Claude Plugin:
+    - Claude Code Plugin Installation: claude-plugin/installation.md
+    - Make a 3D Model from a Prompt in Claude Code: claude-plugin/model-from-prompt.md
+  - MCP Server:
+    - MCP Server Setup: mcp-server/setup.md
   - Unreal Plugin:
     - Install the Plugin from Fab: unreal-plugin/install.md
     - The Plugin's Levels: unreal-plugin/levels.md
@@ -176,6 +168,22 @@ nav:
     - Georeferencing in Unreal: unreal-plugin/georeferencing.md
     - What the Plugin Adds to Your Project: unreal-plugin/project-additions.md
     - Camera System: unreal-plugin/camera-system.md
-    - TurboTwin Unreal Plugin -- Module Reference: unreal-plugin/modules.md
+    - TurboTwin Unreal Plugin — Module Reference: unreal-plugin/modules.md
     - Keybindings Reference: unreal-plugin/keybindings.md
     - Level Paks: unreal-plugin/level-paks.md
+  - Launcher:
+    - App Distribution Guide: launcher/distribution-guide.md
+  - DTDL:
+    - DTDL Modeling Guide: dtdl/modeling-guide.md
+    - TurboTwin Extension: dtdl/turbotwin-extension.md
+    - DTDL Inheritance: dtdl/inheritance.md
+  - API Reference:
+    - api-reference/index.md
+    - Twins & Properties Reducers: api-reference/twins-and-properties.md
+    - Relationship Reducers: api-reference/relationships.md
+    - Telemetry Reducers: api-reference/telemetry.md
+    - Graph Import/Export Reducers: api-reference/graph.md
+    - Metadata Reducers: api-reference/metadata.md
+    - System Reducers: api-reference/system.md
+    - Multiplayer Commands: api-reference/multiplayer-commands.md
+    - REST API Polling Reducers: api-reference/rest-api-polling.md

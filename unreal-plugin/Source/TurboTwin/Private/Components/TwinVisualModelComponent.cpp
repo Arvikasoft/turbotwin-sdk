@@ -339,7 +339,7 @@ void UTwinVisualModelComponent::LoadVisualModel()
 			*OwnerTwinId);
 	}
 
-	// Resolve asset from STDB
+	// Resolve asset from Spacetime
 	FVisualAssetInfo AssetInfo = ResolveVisualAsset();
 	if (!AssetInfo.IsValid())
 	{
@@ -733,7 +733,7 @@ bool UTwinVisualModelComponent::TryLoadCookedStaticMesh(const FVisualAssetInfo& 
 	// just the USD's filename without extension or directory. Older rows (and
 	// binding rows backfilled from them) may still carry the full relative path
 	// (e.g. "mobile/grader_v1_hi.usd"); accept those with a one-time deprecation
-	// warning and reduce to the bare stem, pending the STDB schema migration
+	// warning and reduce to the bare stem, pending the Spacetime schema migration
 	// that rewrites asset_path everywhere.
 	FString Stem = AssetInfo.AssetPath;
 	Stem.TrimStartAndEndInline();
@@ -1509,7 +1509,7 @@ void UTwinVisualModelComponent::ShowDownloadBoundsBox(const FVisualAssetInfo& As
 		BoundsMin *= EffectiveScale;
 		BoundsMax *= EffectiveScale;
 		UE_LOG(LogTemp, Warning,
-			TEXT("[TwinVisualModel %s] BOUNDS-DIAG read asset_id=%lld: STDB(cm) dims=%.1fx%.1fx%.1f; scale=%s -> proxy-box dims=%.1fx%.1fx%.1f cm"),
+			TEXT("[TwinVisualModel %s] BOUNDS-DIAG read asset_id=%lld: Spacetime(cm) dims=%.1fx%.1fx%.1f; scale=%s -> proxy-box dims=%.1fx%.1fx%.1f cm"),
 			*OwnerTwinId, (long long)AssetInfo.AssetModuleAssetId,
 			RawMax.X - RawMin.X, RawMax.Y - RawMin.Y, RawMax.Z - RawMin.Z,
 			*EffectiveScale.ToString(),
@@ -1517,7 +1517,7 @@ void UTwinVisualModelComponent::ShowDownloadBoundsBox(const FVisualAssetInfo& As
 	}
 	else
 	{
-		// No bounds in STDB (asset has no .bounds.json, or the subscription hasn't
+		// No bounds in Spacetime (asset has no .bounds.json, or the subscription hasn't
 		// applied yet) — show a 1m placeholder cube, left UNSCALED: we don't know
 		// the real size, so scaling it would just produce a misleading giant cube.
 		const FVector PlaceholderHalfExtent(50.0, 50.0, 50.0);

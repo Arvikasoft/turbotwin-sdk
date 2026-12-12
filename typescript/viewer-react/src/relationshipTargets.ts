@@ -1,6 +1,6 @@
 /**
  * The model rules of the "Create relationship" wizard, shared by every surface
- * that runs it (graph, 3D viewer, map). Pure: no React, no SpacetimeDB, so
+ * that runs it (graph, 3D viewer, map). Pure: no React, no Spacetime, so
  * `relationshipTargets.test.mjs` can pin them.
  *
  * Inputs are the core module's `dtdl_relationship`, `dtdl_inheritance_chain`

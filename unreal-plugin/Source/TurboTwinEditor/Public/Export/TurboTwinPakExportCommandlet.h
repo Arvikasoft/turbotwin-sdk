@@ -19,7 +19,7 @@
  * `RunUnrealPakCreate` / `WriteSidecars`) into `{ProjectDir}/TurboTwin/Paks/OnDemand/` (the
  * launcher's package-on-demand scan root).
  *
- * Runs in its OWN process — no live STDB connection (see
+ * Runs in its OWN process — no live Spacetime connection (see
  * `UTurboTwinAssetImportSubsystem::BuildExportManifest`'s doc comment for why: connect
  * delegates are only bound lazily inside an interactive `LoginAndConnect()` call, which a
  * headless `-run=` commandlet never makes). Every per-slug `UTurboTwinImportRecord` is
@@ -143,14 +143,14 @@ private:
 	TArray<FString> ResolveRequestedSlugs(const TMap<FString, FString>& ParamMap, const TArray<FString>& Switches, const FString& Root) const;
 
 	/** {Root}/{Slug}/'s ImportRecord_* DataAsset, read directly off disk (own process, no
-	 *  live STDB — see class doc comment). When a slug has more than one format imported:
+	 *  live Spacetime — see class doc comment). When a slug has more than one format imported:
 	 *  a non-empty @p PreferredFormat selects ImportRecord_{PreferredFormat} and ERRORS if
 	 *  that record is absent (an explicit request must never silently cook another format —
 	 *  the alphabetical tie-break exported a glb import when the usd one was meant, shifting
 	 *  every placement); with no preference, picks the alphabetically-first
 	 *  record (logged) as before.
 	 *  Fills @p OutCandidate's AssetId / Format / SourceRenditionId (verbatim, 0 = legacy — NOT
-	 *  re-derived from a live lookup, this commandlet has no STDB connection) / AssetName /
+	 *  re-derived from a live lookup, this commandlet has no Spacetime connection) / AssetName /
 	 *  SourceModule.
 	 *  @param ExportingModule The connected asset module the editor passed as -Module= (empty
 	 *         when absent). A record stamped with a DIFFERENT module is refused: its ids belong

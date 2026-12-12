@@ -5,7 +5,7 @@ description: Time-travel SQL queries for historical data in TurboTwin (AS OF, BE
 
 # Temporal Queries
 
-TurboTwin's SpacetimeDB backend supports temporal (time-travel) SQL queries. These let you query the state of any table at a point in the past, over a time range, or with downsampling.
+TurboTwin's Spacetime backend supports temporal (time-travel) SQL queries. These let you query the state of any table at a point in the past, over a time range, or with downsampling.
 
 ## MCP Tool
 

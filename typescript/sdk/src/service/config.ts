@@ -173,7 +173,8 @@ export function readServiceConfigJson(path = './turbotwin-agent.json'): Record<s
 /**
  * Module database names for an org/project (see ../naming.ts), with per-module
  * overrides from the config. Never hardcode these — they differ per instance
- * and per org.
+ * and per org. It names every module whether the project has it or not: a new
+ * project has only Core, so a database it lacks needs an empty override.
  */
 export function deriveModuleNames(org: string, project: string, overrides?: Record<string, string>) {
   // Only set keys override (`??` semantics): legacy-config normalization passes

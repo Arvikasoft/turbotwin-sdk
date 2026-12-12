@@ -1,6 +1,6 @@
 // Copyright 2026 Arvikasoft.
 
-// * SpacetimeDB Manager Subsystem
+// * Spacetime Manager Subsystem
 #pragma once
 
 #include "CoreMinimal.h"
@@ -27,6 +27,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(
 );
 
 // OnConnected delegate signature: Five parameters (ConnectionId, CoreConnection, TelemetryConnection, Identity, Token)
+// TelemetryConnection is null when the project has no Telemetry deployment (USTDBConnectionManager::HasTelemetryModule).
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(
     FOnSpacetimeDBConnectedDelegate,
     const FString&, ConnectionId,
@@ -43,7 +44,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
     const FString&, Error
 );
 
-/** Identifies which SpacetimeDB module a connection event relates to. */
+/** Identifies which Spacetime module a connection event relates to. */
 UENUM(BlueprintType)
 enum class ESTDBModuleKind : uint8
 {
@@ -117,7 +118,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 
 /**
 * Contains all parameters required to initiate a connection
-* to a SpacetimeDB dual-module instance (Core + Telemetry).
+* to a Spacetime dual-module instance (Core + Telemetry).
 */
 USTRUCT(BlueprintType)
 struct STDBINTEGRATION_API FSpacetimeConnectionParams
@@ -129,7 +130,7 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "SpacetimeDB|Connection")
     FString ConnectionName;
 
-    /** The full WebSocket URI of the SpacetimeDB server (e.g., "ws://localhost:3000"). */
+    /** The full WebSocket URI of the Spacetime server (e.g., "ws://localhost:3000"). */
     UPROPERTY(BlueprintReadWrite, Category = "SpacetimeDB|Connection")
     FString Uri;
 
@@ -170,12 +171,16 @@ struct FPendingModuleConnection
     UPROPERTY()
     bool bMultiplayerConnected = false;
 
+    /** False when the project has no Telemetry deployment: no Telemetry socket is opened or waited for. */
+    UPROPERTY()
+    bool bTelemetryRequired = true;
+
     UPROPERTY()
     FString Token;
 
     bool IsFullyConnected() const
     {
-        return bCoreConnected && bTelemetryConnected && bMultiplayerConnected;
+        return bCoreConnected && (bTelemetryConnected || !bTelemetryRequired) && bMultiplayerConnected;
     }
 };
 
@@ -191,16 +196,13 @@ struct FTurboTwinModuleConnections
     UPROPERTY()
     TObjectPtr<UTTcDbConnection> CoreConnection;
 
-    /** Telemetry module connection (<ConnectionId>-telemetry) */
+    /** Telemetry module connection (<ConnectionId>-telemetry); null when the project has no Telemetry deployment */
     UPROPERTY()
     TObjectPtr<UTTtDbConnection> TelemetryConnection;
 
     /** Multiplayer module connection ({org}-mp) */
     UPROPERTY()
     TObjectPtr<UTmpDbConnection> MultiplayerConnection;
-
-    /** Helper to check if all connections are established - implemented in .cpp */
-    bool IsFullyConnected() const;
 };
 
 UCLASS()
@@ -225,7 +227,7 @@ public:
      * the correct Core and Telemetry database names.
      *
      * @param ProjectName The project name from admin database (e.g., "snowdondemo")
-     * @param ServerUri The SpacetimeDB server URI (e.g., "wss://<your instance>")
+     * @param ServerUri The Spacetime server URI (e.g., "wss://<your instance>")
      */
     UFUNCTION(BlueprintCallable, Category = "SpacetimeDB")
     void ConnectToProjectByName(const FString& ProjectName, const FString& ServerUri);
@@ -315,9 +317,20 @@ public:
     UFUNCTION(BlueprintCallable, Category = "SpacetimeDB")
     UTTcDbConnection* GetCoreConnection(const FString& ConnectionId);
 
-    /** Get only the telemetry connection for a ConnectionId */
+    /** Get only the telemetry connection for a ConnectionId (nullptr when not connected or not deployed, see HasTelemetryModule) */
     UFUNCTION(BlueprintCallable, Category = "SpacetimeDB")
     UTTtDbConnection* GetTelemetryConnection(const FString& ConnectionId);
+
+    /**
+     * @brief Does this project connection have a Telemetry module?
+     *
+     * False when the project has no Telemetry deployment (a new project deploys Core only):
+     * no Telemetry socket is opened or reconnected, and OnConnected passes a null
+     * TelemetryConnection. Decided when the connection is made, from the org's
+     * module_deployment rows (USTDBOrganizationSubsystem::HasTelemetryDeployment).
+     */
+    UFUNCTION(BlueprintPure, Category = "SpacetimeDB")
+    bool HasTelemetryModule(const FString& ConnectionId) const { return !ConnectionsWithoutTelemetry.Contains(ConnectionId); }
 
     /** Get only the multiplayer connection for a ConnectionId */
     UFUNCTION(BlueprintCallable, Category = "SpacetimeDB")
@@ -578,6 +591,12 @@ private:
     /** Map of ConnectionId -> URI (for reconnection after token refresh) */
     UPROPERTY()
     TMap<FString, FString> ConnectionUris;
+
+    /**
+     * ConnectionIds whose project has no Telemetry deployment, set by MakeSpacetimeDBConnection.
+     * Reconnects follow it too; a Telemetry deployed while the client runs is picked up on the next connect.
+     */
+    TSet<FString> ConnectionsWithoutTelemetry;
 
     //~ Begin Auto-Reconnect
 

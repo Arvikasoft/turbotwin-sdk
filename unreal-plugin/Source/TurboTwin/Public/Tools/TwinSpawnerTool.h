@@ -148,10 +148,10 @@ private:
 	void HandleFileTreeDragCancelled(UWorkspaceItemWidget* WidgetRef, const FTTcDtdlInterfaceType& STDBModelData);
 
 	// ============================================
-	// STDB Callbacks
+	// Spacetime Callbacks
 	// ============================================
 
-	/** Callback when twin is created in STDB (OnAddTwinCompleted) */
+	/** Callback when twin is created in Spacetime (OnAddTwinCompleted) */
 	UFUNCTION()
 	void HandleOnAddTwinCompleted(const FTTcReducerEventContext& Context, const FTTcTwinGraphDataType& TwinData);
 
@@ -184,10 +184,10 @@ private:
 	/** Creates and shows the edit widget for the newly spawned twin */
 	void ShowEditWidget();
 
-	/** Calls STDB to create the twin in the database */
+	/** Calls Spacetime to create the twin in the database */
 	void CreateTwinInSTDB();
 
-	/** Gets the effective connection name for STDB */
+	/** Gets the effective connection name for Spacetime */
 	FString GetEffectiveConnectionName() const;
 
 	// ============================================

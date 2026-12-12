@@ -45,7 +45,7 @@
 // Sets default values
 ATwinActor::ATwinActor()
 {
- 	// Tick enabled on-demand for Dynamic twins (spring interpolation).
+ 	// Tick enabled on-demand for Dynamic twins (transform playback).
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
 
@@ -452,7 +452,7 @@ void ATwinActor::InitiateSubscription()
 		OnMetadataInserted_Implementation(TwinId, CachedMetadata);
 	}
 
-	// Load visual model from SpacetimeDB associations (if configured)
+	// Load visual model from Spacetime associations (if configured)
 	LoadVisualModel();
 }
 
@@ -543,34 +543,220 @@ static bool MeasureTerrainPivotOffset(const AActor* Twin, AActor* ModelActor, fl
 	return true;
 }
 
+// ----- FTwinTransformPlayback (the same rule as the Bevy viewer's StreamState) -----
+
+namespace TwinPlayback
+{
+	/** Sample buffer depth: at 5 s cadence about 5 min, more than delay + velocity window need. */
+	constexpr int32 MaxSamples = 64;
+	/** Coast velocity: newest sample vs the oldest one within this window. */
+	constexpr double VelWindowSecs = 12.0;
+	/** Below this event-time span a finite difference is mostly jitter: keep the last velocity. */
+	constexpr double MinVelSpanSecs = 0.4;
+	/** Playback delay floor and ceiling behind the live edge. */
+	constexpr double MinDelaySecs = 2.5;
+	constexpr double MaxDelaySecs = 15.0;
+	/** Delay = this x the longest recent gap: the 25 % covers write and arrival jitter, so the
+	    clock reaches the newest sample only when the next one is overdue. */
+	constexpr double DelayPerGap = 1.25;
+	/** Gaps older than this (event-time seconds behind the newest sample) no longer count. */
+	constexpr double CadenceWindowSecs = 60.0;
+	/** The delay is lowered only once the gaps call for less than this fraction of it. */
+	constexpr double DelayLowerBelow = 0.8;
+	/** While the next sample is not yet overdue, the clock brakes over this many seconds before
+	    the newest sample instead of running past it on a guess. */
+	constexpr double BrakeSecs = 0.5;
+	/** Rate-servo authority: playback runs within plus or minus this fraction of real time. */
+	constexpr double ServoGain = 0.1;
+	/** Clock error (seconds) at which the servo reaches full authority. */
+	constexpr double ServoHorizonSecs = 2.0;
+	/** Coast past the newest sample in an outage at most this far, then hold. */
+	constexpr double MaxCoastSecs = 10.0;
+	/** Short blend rounding the velocity corners at samples (and after a coast). */
+	constexpr double CornerTauSecs = 0.15;
+}
+
+void FTwinTransformPlayback::Push(double EventTime, const FVector& Position, const FQuat& Rotation, double Now)
+{
+	if (Samples.Num() == 0)
+	{
+		DrawnPosition = Position;
+		DrawnRotation = Rotation;
+		Append({EventTime, Position, Rotation}, Now);
+		return;
+	}
+	const FSample& Newest = Samples.Last();
+	if (EventTime == Newest.EventTime)
+	{
+		// The same instant rewritten (an idempotent re-send): take the pose.
+		Samples.Last().Position = Position;
+		Samples.Last().Rotation = Rotation;
+		return;
+	}
+	if (EventTime < Newest.EventTime)
+	{
+		// A late replay of an older row: merging it would pull the playback backward.
+		return;
+	}
+	// An unchanged position is kept: the twin stood still until this event time.
+	const double PrevTime = Newest.EventTime;
+	ObserveGap(EventTime, EventTime - PrevTime);
+	// Back from a coast past the newest sample: the drawn pose becomes a knot, so the twin heads
+	// from where it IS to the new sample instead of being pulled back onto the old track.
+	if (Cursor.IsSet() && Cursor.GetValue() > PrevTime && Cursor.GetValue() < EventTime)
+	{
+		Samples.Add({Cursor.GetValue(), DrawnPosition, DrawnRotation});
+	}
+	Append({EventTime, Position, Rotation}, Now);
+}
+
+void FTwinTransformPlayback::Append(const FSample& Sample, double Now)
+{
+	Samples.Add(Sample);
+	NewestArrival = Now;
+	// A while, not an if: Push can add a knot with Samples.Add before this sample.
+	while (Samples.Num() > TwinPlayback::MaxSamples)
+	{
+		Samples.RemoveAt(0);
+	}
+}
+
+void FTwinTransformPlayback::ObserveGap(double EventTime, double Gap)
+{
+	Gaps.Emplace(EventTime, Gap);
+	while (Gaps.Num() > 0 && EventTime - Gaps[0].Key > TwinPlayback::CadenceWindowSecs)
+	{
+		Gaps.RemoveAt(0);
+	}
+	// Only the servo's set-point moves, never the clock, so the drawn position cannot jump.
+	const double Want = FMath::Clamp(TwinPlayback::DelayPerGap * Cadence(), TwinPlayback::MinDelaySecs, TwinPlayback::MaxDelaySecs);
+	if (Want > Delay || Want < TwinPlayback::DelayLowerBelow * Delay)
+	{
+		Delay = Want;
+	}
+}
+
+double FTwinTransformPlayback::Cadence() const
+{
+	double Longest = 0.0;
+	for (const TPair<double, double>& G : Gaps)
+	{
+		Longest = FMath::Max(Longest, G.Value);
+	}
+	return Longest;
+}
+
+FTwinTransformPlayback::FSample FTwinTransformPlayback::SampleAt(double T) const
+{
+	if (T <= Samples[0].EventTime)
+	{
+		return Samples[0];
+	}
+	for (int32 i = 1; i < Samples.Num(); ++i)
+	{
+		const FSample& B = Samples[i];
+		if (T <= B.EventTime)
+		{
+			const FSample& A = Samples[i - 1];
+			const double Span = B.EventTime - A.EventTime;
+			const double Alpha = Span <= UE_DOUBLE_SMALL_NUMBER ? 1.0 : (T - A.EventTime) / Span;
+			return {T, FMath::Lerp(A.Position, B.Position, Alpha), FQuat::Slerp(A.Rotation, B.Rotation, Alpha)};
+		}
+	}
+	return Samples.Last();
+}
+
+void FTwinTransformPlayback::Advance(double Dt, double Now)
+{
+	if (Samples.Num() == 0 || Dt <= 0.0)
+	{
+		return;
+	}
+	const FSample& Newest = Samples.Last();
+
+	// Coast velocity, for an outage only: newest sample vs the oldest inside the window.
+	for (const FSample& S : Samples)
+	{
+		if (Newest.EventTime - S.EventTime <= TwinPlayback::VelWindowSecs)
+		{
+			const double Span = Newest.EventTime - S.EventTime;
+			if (Span >= TwinPlayback::MinVelSpanSecs)
+			{
+				CoastVelocity = (Newest.Position - S.Position) / Span;
+			}
+			break;
+		}
+	}
+
+	// The delayed live edge on the event timeline. It jumps with arrival jitter, so it is only
+	// the servo's set-point, never a position.
+	const double Age = Now - NewestArrival;
+	const double TargetTime = Newest.EventTime + Age - Delay;
+	// The next sample is overdue (an outage): only then may the clock run past the newest
+	// sample. An unknown cadence counts as not overdue.
+	const double Gap = Cadence();
+	const bool bOverdue = Gap > 0.0 && Age > TwinPlayback::DelayPerGap * Gap;
+	double C;
+	if (!Cursor.IsSet())
+	{
+		C = TargetTime; // first frame: place the clock
+	}
+	else
+	{
+		C = Cursor.GetValue();
+		const double Err = TargetTime - C;
+		double Speed = 1.0 + TwinPlayback::ServoGain * FMath::Clamp(Err / TwinPlayback::ServoHorizonSecs, -1.0, 1.0);
+		if (!bOverdue)
+		{
+			// Out of data but the next sample is on its way: slow down into the newest sample.
+			Speed = FMath::Min(Speed, FMath::Max((Newest.EventTime - C) / TwinPlayback::BrakeSecs, 0.0));
+		}
+		C += Dt * Speed; // Speed in [0, 1.1]: monotone by construction
+	}
+	Cursor = C;
+
+	FVector TargetPos;
+	FQuat TargetRot;
+	if (C <= Newest.EventTime)
+	{
+		const FSample S = SampleAt(C);
+		TargetPos = S.Position;
+		TargetRot = S.Rotation;
+	}
+	else
+	{
+		TargetPos = Newest.Position + CoastVelocity * FMath::Min(C - Newest.EventTime, TwinPlayback::MaxCoastSecs);
+		TargetRot = Newest.Rotation;
+	}
+
+	const double Alpha = 1.0 - FMath::Exp(-Dt / TwinPlayback::CornerTauSecs);
+	const FVector Next = FMath::Lerp(DrawnPosition, TargetPos, Alpha);
+	DrawnVelocity = (Next - DrawnPosition) / Dt;
+	DrawnPosition = Next;
+	DrawnRotation = FQuat::Slerp(DrawnRotation, TargetRot, Alpha);
+}
+
 void ATwinActor::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// Spring interpolation for Dynamic twins.
-	// The flag is cleared HERE rather than unconditionally at the top of Tick: without a spring
-	// (Static twins) or before the second update there is nothing displacing the actor, while every
-	// other path below ends in UpdateMovementFlag, which recomputes the flag for this frame anyway.
-	// Clearing it unconditionally first would make every moving frame look like a stop followed by
-	// a start, and OnTwinMovingChanged fires on transitions.
-	if (!SpringState || SpringState->UpdateCount < 2)
+	// Transform playback for Dynamic twins.
+	// The flag is cleared HERE rather than unconditionally at the top of Tick: without playback
+	// (Static twins) there is nothing displacing the actor, while every other path below ends in
+	// UpdateMovementFlag, which recomputes the flag for this frame anyway. Clearing it
+	// unconditionally first would make every moving frame look like a stop followed by a start,
+	// and OnTwinMovingChanged fires on transitions.
+	if (!Playback || !Playback->HasSamples())
 	{
 		SetTwinMoving(false);
 		return;
 	}
 
-	FTwinTransformSpringState& S = *SpringState;
-	const double Now = FPlatformTime::Seconds();
-	const double Age = Now - S.LastUpdateTime;
+	FTwinTransformPlayback& P = *Playback;
+	P.Advance(DeltaTime, FPlatformTime::Seconds());
+	FVector CurrentPos = P.DrawnPosition;
 
-	// Confidence decays as data gets stale, which prevents runaway extrapolation. Computed here
-	// rather than next to its use below because the distance-LOD branch needs it too.
-	const double MaxExtrapTime = S.AverageInterval * S.MaxExtrapolationFactor;
-	const float Confidence = (Age <= S.AverageInterval)
-		? 1.0f
-		: FMath::Clamp(1.0f - static_cast<float>((Age - S.AverageInterval) / (MaxExtrapTime - S.AverageInterval)), 0.0f, 1.0f);
-
-	// Distance LOD: beyond FarDistanceThreshold, snap instead of spring (saves perf at scale)
+	// Distance LOD: beyond FarDistanceThreshold, skip the terrain clamp (saves perf at scale).
 	// Hysteresis: once far, must come within 90% of threshold to become near again (prevents oscillation)
 	bool bFarAway = false;
 	if (const UWorld* World = GetWorld())
@@ -582,46 +768,16 @@ void ATwinActor::Tick(float DeltaTime)
 				const float DistSq = FVector::DistSquared(GetActorLocation(), ViewPawn->GetActorLocation());
 				const float Threshold = UTurboTwinSettings::Get()->FarDistanceThreshold * 3.0f; // TODO: We are using this as it didn't look pretty in one of the project. We might wanna revert it to only use FarDistanceThreshold.
 				const float EffectiveThreshold = bWasFarAway ? Threshold * 0.9f : Threshold;
-				if (DistSq > FMath::Square(EffectiveThreshold))
-				{
-					bFarAway = true;
-					bWasFarAway = true;
-					// Far away — snap to target, skip spring math and terrain clamp
-					const FVector OldPos = GetActorLocation();
-					SetActorLocation(S.TargetPosition);
-					SetActorRotation(S.TargetRotation);
-					UpdateMovementFlag(OldPos, S.TargetPosition);
-
-					// This path never calls SpringDamperExact, the only writer of SpringVelocity, so
-					// without this line the value would stay frozen at whatever the last near frame
-					// left there for as long as the twin is distant, and GetTwinVelocity would report
-					// that stale speed forever (a parked truck whose wheels keep spinning). While the
-					// actor is snapping, its rendered motion IS the target's motion, and the target's
-					// motion is the telemetry-derived estimate the spring already maintains, decayed
-					// by the same confidence the near path uses so a twin that stopped reporting winds
-					// down to zero instead of coasting. Nothing new is computed, and the spring resumes
-					// from a sane velocity when the twin comes back into range. Per-frame
-					// (New-Old)/DeltaTime is deliberately NOT used: the snap only displaces the actor
-					// on frames a new transform lands, so it would alternate between a spike and zero.
-					S.SpringVelocity = S.EstimatedVelocity * Confidence;
-					return;
-				}
-				bWasFarAway = false;
+				bFarAway = DistSq > FMath::Square(EffectiveThreshold);
+				bWasFarAway = bFarAway;
 			}
 		}
 	}
 
-	// Predict where the truck is NOW based on estimated velocity.
-	const FVector PredictedTarget = S.TargetPosition + S.EstimatedVelocity * Age * Confidence;
-
-	// Chase the predicted target with a critically damped spring
-	FVector CurrentPos = GetActorLocation();
-	TwinSpringMath::SpringDamperExact(CurrentPos, S.SpringVelocity, PredictedTarget, S.Halflife, DeltaTime);
-
-	// Terrain clamp: after spring, snap Z to terrain every frame (no Z interpolation)
+	// Terrain clamp: after playback, snap Z to terrain every frame (no Z interpolation)
 	// Keep last good Z if clamp fails (Cesium tile LOD change)
 	const UTurboTwinSettings* TTSettings = GetDefault<UTurboTwinSettings>();
-	if (TTSettings && TTSettings->bEffectiveClampDynamicTwinsToTerrain)
+	if (!bFarAway && TTSettings && TTSettings->bEffectiveClampDynamicTwinsToTerrain)
 	{
 		// Lazy-compute the pivot-to-bottom offset once per model (same measurement as the load path).
 		if (!bTerrainPivotOffsetValid)
@@ -632,18 +788,7 @@ void ATwinActor::Tick(float DeltaTime)
 			}
 		}
 
-		const float PreClampZ = CurrentPos.Z;
-		if (ClampToTerrain(GetWorld(), this, CurrentPos, TwinId, TerrainPivotOffset, GetVisualModelActor()))
-		{
-			static double LastTickClampLog = 0;
-			if (FPlatformTime::Seconds() - LastTickClampLog > 2.0)
-			{
-				LastTickClampLog = FPlatformTime::Seconds();
-				//UE_LOG(LogTemp, Log, TEXT("[Tick ClampToTerrain %s] PreZ=%.1f PostZ=%.1f PivotOffset=%.1f"),
-					//*TwinId, PreClampZ, CurrentPos.Z, TerrainPivotOffset);
-			}
-		}
-		else
+		if (!ClampToTerrain(GetWorld(), this, CurrentPos, TwinId, TerrainPivotOffset, GetVisualModelActor()))
 		{
 			CurrentPos.Z = GetActorLocation().Z;
 		}
@@ -652,10 +797,7 @@ void ATwinActor::Tick(float DeltaTime)
 	const FVector PrevPos = GetActorLocation();
 	SetActorLocation(CurrentPos);
 	UpdateMovementFlag(PrevPos, CurrentPos);
-
-	// Smooth rotation toward target (exponential decay, same responsiveness as spring)
-	const float RotAlpha = 1.0f - TwinSpringMath::FastNegExp(TwinSpringMath::HalflifeToDamping(S.Halflife) * DeltaTime);
-	SetActorRotation(FQuat::Slerp(GetActorRotation().Quaternion(), S.TargetRotation.Quaternion(), RotAlpha).Rotator());
+	SetActorRotation(P.DrawnRotation);
 
 	// Update relationship visuals if selected
 	if (bSelected && RelationshipVisualiser)
@@ -675,11 +817,9 @@ void ATwinActor::UpdateMovementFlag(const FVector& OldPos, const FVector& NewPos
 		LastMovementTime = Now;
 	}
 
-	// Hold the flag for ~one transform-update interval: the far-path snap only
-	// displaces the actor on the frame a new target arrives, and the cluster manager
-	// samples this flag on its own timer — a per-frame check alone would flicker
-	// false mid-journey.
-	const double Grace = FMath::Max(0.5, SpringState->AverageInterval * 1.5);
+	// Hold the flag for about one sample interval, so a short brake into the newest
+	// sample (while the next one is on its way) does not flicker it false mid-journey.
+	const double Grace = FMath::Max(0.5, Playback->Cadence());
 	SetTwinMoving((LastMovementTime >= 0.0) && (Now - LastMovementTime) < Grace);
 }
 
@@ -710,17 +850,17 @@ void ATwinActor::SetTwinMoving(bool bNewMoving)
 
 FVector ATwinActor::GetTwinVelocity() const
 {
-	// No spring state means nothing is driving this actor (Static/None location mode, or a Dynamic
+	// No playback means nothing is driving this actor (Static/None location mode, or a Dynamic
 	// twin still waiting for its first transform), so the rendered velocity is exactly zero.
-	if (!SpringState)
+	if (!Playback)
 	{
 		return FVector::ZeroVector;
 	}
 
-	FVector Velocity = SpringState->SpringVelocity;
+	FVector Velocity = Playback->DrawnVelocity;
 
-	// With the terrain clamp on, Tick rewrites Z after the spring on every frame, so the spring's
-	// own Z is terrain noise rather than motion. Report planar velocity only in that configuration.
+	// With the terrain clamp on, Tick rewrites Z after the playback on every frame, so the drawn
+	// Z is terrain noise rather than motion. Report planar velocity only in that configuration.
 	const UTurboTwinSettings* TTSettings = GetDefault<UTurboTwinSettings>();
 	if (TTSettings && TTSettings->bEffectiveClampDynamicTwinsToTerrain)
 	{
@@ -785,23 +925,23 @@ void ATwinActor::CallUpdateRelationships(int32 LastTwinIndex, bool bEditor)
 
 void ATwinActor::UpdateRelationships()
 {
-	// With STDB, relationships are fetched directly from cache via GetRelationships()
+	// With Spacetime, relationships are fetched directly from cache via GetRelationships()
 	// This function is kept for API compatibility but refreshes visualization
 	VisualizeRelationships(true);
 }
 
 void ATwinActor::SetSimplePropertyValueByName(const FString& PropertyName, const FString& Value)
 {
-	// With STDB, property updates should be done via STDB reducers
+	// With Spacetime, property updates should be done via Spacetime reducers
 	// TODO: Implement using USTDBFunctionLibrary::UpdateTwinProperty or similar reducer call
-	Handlers::LogHandler::AddMessageToLog("SetSimplePropertyValueByName::Not yet implemented for STDB - use STDB reducers directly", ELogMessageType::Warning);
+	Handlers::LogHandler::AddMessageToLog("SetSimplePropertyValueByName::Not yet implemented for Spacetime - use Spacetime reducers directly", ELogMessageType::Warning);
 }
 
 void ATwinActor::SetSimplePropertyValueByPropertyAndValueName(const FString& PropertyName, const FString& ValueName, const FString& Value)
 {
-	// With STDB, property updates should be done via STDB reducers
+	// With Spacetime, property updates should be done via Spacetime reducers
 	// TODO: Implement using USTDBFunctionLibrary::UpdateTwinProperty or similar reducer call
-	Handlers::LogHandler::AddMessageToLog("SetSimplePropertyValueByPropertyAndValueName::Not yet implemented for STDB - use STDB reducers directly", ELogMessageType::Warning);
+	Handlers::LogHandler::AddMessageToLog("SetSimplePropertyValueByPropertyAndValueName::Not yet implemented for Spacetime - use Spacetime reducers directly", ELogMessageType::Warning);
 }
 
 void ATwinActor::SetStatus(EFileTreeChange newStatus)
@@ -837,7 +977,7 @@ FTTcDigitalTwinType ATwinActor::GetTwinData(bool& bSuccess) const
 
 	if (!bSuccess)
 	{
-		Handlers::LogHandler::AddMessageToLog("GetTwinData::Twin not found in STDB cache: " + TwinId, ELogMessageType::Warning);
+		Handlers::LogHandler::AddMessageToLog("GetTwinData::Twin not found in Spacetime cache: " + TwinId, ELogMessageType::Warning);
 	}
 
 	return OutTwin;
@@ -916,7 +1056,7 @@ void ATwinActor::VisualizeRelationship(const FString& TargetTwinActorId)
 
 void ATwinActor::Relocate()
 {
-	// Get coordinates from STDB metadata
+	// Get coordinates from Spacetime metadata
 	FVector TwinCoordinates = USTDBFunctionLibrary::GetTwinMetadataLocation(TwinId, ConnectionName);
 
 	if (TwinCoordinates != FVector::ZeroVector)
@@ -1102,7 +1242,7 @@ FSTDBTypeHolder ATwinActor::GetProperties(bool& bSuccess) const
 
 FVector ATwinActor::GetGeospatialCoordinates(bool& bSuccess) const
 {
-	// Get coordinates from STDB metadata location
+	// Get coordinates from Spacetime metadata location
 	FVector Coordinates = USTDBFunctionLibrary::GetTwinMetadataLocation(TwinId, ConnectionName);
 
 	bSuccess = (Coordinates != FVector::ZeroVector);
@@ -1124,7 +1264,7 @@ void ATwinActor::UpdateTwinCoordinates()
 
 	if (DTManager != nullptr)
 	{
-		// Get current coordinates from STDB
+		// Get current coordinates from Spacetime
 		FVector LongLat = USTDBFunctionLibrary::GetTwinMetadataLocation(TwinId, ConnectionName);
 
 		if (LongLat == FVector::ZeroVector)
@@ -1140,7 +1280,7 @@ void ATwinActor::UpdateTwinCoordinates()
 			{
 				LastPosition = LongLat;
 
-				// Update location in STDB via reducer
+				// Update location in Spacetime via reducer
 				USTDBFunctionLibrary::UpdateTwinLocation(TwinId, LongLat.Y, LongLat.X, LongLat.Z, ConnectionName);
 
 				if (bSelected && RelationshipVisualiser)
@@ -1170,7 +1310,7 @@ FVector ATwinActor::GetCurrentGeoCoordinates(bool& bSuccess) const
 	return FVector(GeoCoords.Longitude, GeoCoords.Latitude, GeoCoords.Altitude);
 }
 
-// SpacetimeDB related functions
+// Spacetime related functions
 
 void ATwinActor::SubscribeToTwinUpdates()
 {
@@ -1459,7 +1599,7 @@ void ATwinActor::OnVisualModelLoadedClampToTerrain()
 	// transform row arrives. If the visual model finishes loading before that, clamping here
 	// traces terrain under (0,0) and writes a garbage Z (observed: FinalZ=-1754.5, the ground
 	// height at the origin, vs a real 1682.7). Skip it — Tick() re-clamps every frame once
-	// SpringState exists, so the twin gets a correct Z the moment it is actually placed.
+	// Playback exists, so the twin gets a correct Z the moment it is actually placed.
 	if (bIsDynamic && !bDynamicLocationReceived)
 	{
 		UE_LOG(LogTemp, Log, TEXT("[TwinActor %s] Deferring terrain clamp — Dynamic twin has no location yet (would sample terrain at world origin)"), *TwinId);
@@ -1513,7 +1653,7 @@ void ATwinActor::UpdateMarkerAnchorOffset()
 	FVector RestRelative(0.0f, 0.0f, ZOffset);
 
 	// Cache the geometry's extent in ACTOR-LOCAL space. Local, not world, because the twin
-	// re-applies its own transform from STDB on every metadata insert/update (and a reconnect's
+	// re-applies its own transform from Spacetime on every metadata insert/update (and a reconnect's
 	// initial sync re-delivers the whole snapshot), so a cached world box would go stale on
 	// every reconnect — whereas a local box stays correct through any number of re-applies and
 	// swings with the actor's rotation, because the geometry is an attached child.
@@ -1684,7 +1824,7 @@ void ATwinActor::OnMetadataInserted_Implementation(const FString& InTwinId, cons
 		{
 			SubManager->UnregisterDynamicTwin(this);
 		}
-		SpringState.Reset();
+		Playback.Reset();
 		PrimaryActorTick.SetTickFunctionEnable(false);
 		// Hide overlay widget — no physical representation
 		if (ActorUI)
@@ -1702,7 +1842,7 @@ void ATwinActor::OnMetadataInserted_Implementation(const FString& InTwinId, cons
 		{
 			SubManager->UnregisterDynamicTwin(this);
 		}
-		SpringState.Reset();
+		Playback.Reset();
 		PrimaryActorTick.SetTickFunctionEnable(false);
 		// BeginPlay hid the marker if this row was not in cache yet (spawn can beat the
 		// metadata sync). A Static row means the twin has a location: show it. Skip
@@ -1779,7 +1919,7 @@ void ATwinActor::OnMetadataUpdated_Implementation(const FString& InTwinId, const
 		{
 			SubManager->UnregisterDynamicTwin(this);
 		}
-		SpringState.Reset();
+		Playback.Reset();
 		PrimaryActorTick.SetTickFunctionEnable(false);
 		// Hide actor and overlay widget — no physical representation
 		SetActorHiddenInGame(true);
@@ -1799,7 +1939,7 @@ void ATwinActor::OnMetadataUpdated_Implementation(const FString& InTwinId, const
 		{
 			SubManager->UnregisterDynamicTwin(this);
 		}
-		SpringState.Reset();
+		Playback.Reset();
 		PrimaryActorTick.SetTickFunctionEnable(false);
 		// Restore visibility when switching to Static
 		SetActorHiddenInGame(false);
@@ -1844,6 +1984,11 @@ void ATwinActor::OnTransformUpdated_Implementation(const FString& InTwinId, doub
 	TransformData.Roll = Roll;
 	TransformData.Pitch = Pitch;
 	TransformData.Yaw = Yaw;
+	// The listener event carries no event time; the subscription manager kept the routed row's.
+	if (const USTDBSubscriptionManager* SubManager = GEngine ? GEngine->GetEngineSubsystem<USTDBSubscriptionManager>() : nullptr)
+	{
+		TransformData.EventTime = FSpacetimeDBTimestamp(SubManager->GetLatestTransformEventMicros(TransformData.StreamName));
+	}
 
 	HandleTransformUpdate(TransformData);
 }
@@ -1863,7 +2008,7 @@ void ATwinActor::HandleTransformUpdate(const FTTtTwinTransformType& TransformDat
 	GeoCoordinates.Latitude = TransformData.Latitude;
 	GeoCoordinates.Altitude = TransformData.Elevation;
 	FVector NewLocation = UCoordinateConversionLibrary::GeoToUnreal(this, GeoCoordinates);
-	// Note: terrain clamp for dynamic twins happens in Tick() AFTER spring interpolation
+	// Note: terrain clamp for dynamic twins happens in Tick() AFTER playback
 	// Stream yaw is a GEOGRAPHIC compass heading (0° = North, clockwise) — the same
 	// convention as metadata OrientationYaw and what the Bevy client assumes. Route it
 	// through the same converter as the static path so both frames agree; this also
@@ -1873,10 +2018,10 @@ void ATwinActor::HandleTransformUpdate(const FTTtTwinTransformType& TransformDat
 		this, GeoCoordinates, TransformData.Yaw, TransformData.Pitch, TransformData.Roll);
 	const double Now = FPlatformTime::Seconds();
 
-	// Allocate spring state on first Dynamic update
-	if (!SpringState)
+	// Allocate playback on first Dynamic update
+	if (!Playback)
 	{
-		SpringState = MakeUnique<FTwinTransformSpringState>();
+		Playback = MakeUnique<FTwinTransformPlayback>();
 		PrimaryActorTick.SetTickFunctionEnable(true);
 
 		// First transform received — make the actor visible
@@ -1908,39 +2053,20 @@ void ATwinActor::HandleTransformUpdate(const FTTtTwinTransformType& TransformDat
 		}
 	}
 
-	FTwinTransformSpringState& S = *SpringState;
-	S.UpdateCount++;
-
-	if (S.UpdateCount == 1)
+	// Samples are kept by event time; a row without one (a caller other than the subscription
+	// manager) is keyed by its arrival, which keeps the stream's own order.
+	const int64 EventMicros = TransformData.EventTime.MicrosecondsSinceEpoch;
+	const double EventTime = EventMicros != 0 ? EventMicros / 1e6 : Now;
+	const bool bFirstSample = !Playback->HasSamples();
+	Playback->Push(EventTime, NewLocation, NewRotation.Quaternion(), Now);
+	if (bFirstSample)
 	{
-		// First update — snap directly, initialize spring
-		S.TargetPosition = NewLocation;
-		S.TargetRotation = NewRotation;
-		S.LastUpdateTime = Now;
-		S.SpringVelocity = FVector::ZeroVector;
 		SetActorLocation(NewLocation);
 		SetActorRotation(NewRotation);
 	}
-	else
-	{
-		// Compute velocity from consecutive positions
-		const double TimeDelta = Now - S.LastUpdateTime;
-		if (TimeDelta > 0.01)
-		{
-			const FVector RawVelocity = (NewLocation - S.TargetPosition) / TimeDelta;
-			// EMA smooth velocity (70% old, 30% new)
-			S.EstimatedVelocity = S.EstimatedVelocity * 0.7 + RawVelocity * 0.3;
-			// EMA smooth interval
-			S.AverageInterval = FMath::Clamp(S.AverageInterval * 0.7 + TimeDelta * 0.3, 0.5, 30.0);
-		}
 
-		S.TargetPosition = NewLocation;
-		S.TargetRotation = NewRotation;
-		S.LastUpdateTime = Now;
-	}
-
-	UE_LOG(LogTemp, Verbose, TEXT("[TwinActor %s] Spring: UpdateCount=%d, AvgInterval=%.1fs, Vel=%.1f"),
-		*TwinId, S.UpdateCount, S.AverageInterval, S.EstimatedVelocity.Size());
+	UE_LOG(LogTemp, Verbose, TEXT("[TwinActor %s] Playback: Cadence=%.1fs, Delay=%.1fs"),
+		*TwinId, Playback->Cadence(), Playback->Delay);
 
 	// Broadcast to listeners (coordinate display, etc.)
 	OnTransformUpdated.Broadcast(TransformData.Latitude, TransformData.Longitude, TransformData.Elevation);
@@ -1972,7 +2098,7 @@ void ATwinActor::LoadVisualModel()
 		VisualModelComp->RegisterComponent();
 	}
 
-	// Snap twin to terrain after visual model loads: corrects STDB altitude vs
+	// Snap twin to terrain after visual model loads: corrects Spacetime altitude vs
 	// Cesium terrain mismatch so the mesh bottom sits on the ground. Bound only on
 	// the TurboTwin-managed load path (some consumers do their own snapping, so we
 	// do not attach this from the component's OnRegister).

@@ -1,11 +1,11 @@
 # Connection Recovery & Subscription Replay
 
-How the STDBIntegration module detects dropped SpacetimeDB connections, reconnects each
+How the STDBIntegration module detects dropped Spacetime connections, reconnects each
 module independently, and rebuilds the subscriptions the server lost while the socket was down.
 
 ## Overview
 
-A TurboTwin session is not a single connection. Each SpacetimeDB module (Core, Telemetry,
+A TurboTwin session is not a single connection. Each Spacetime module (Core, Telemetry,
 Multiplayer) is its own websocket with its own generated binding type
 (`UTTcDbConnection`, `UTTtDbConnection`, `UTmpDbConnection`). They can drop and recover
 independently, so recovery has to be reasoned about per module, not per session.

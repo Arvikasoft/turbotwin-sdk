@@ -2,7 +2,7 @@
 /**
  * TurboTwin MCP Server
  *
- * Gives Claude Code full access to TurboTwin's SpacetimeDB via its meta-tools.
+ * Gives Claude Code full access to TurboTwin's Spacetime databases via its meta-tools.
  * Connects to the org's modules (org, memory, multiplayer, asset), the selected
  * project's core, and the telemetry, simulator and connector the project has
  * deployed (optionally launcher, by env). Exposes reducer registry,
@@ -76,9 +76,9 @@ if (process.argv.includes('--version')) {
 
 // The domain briefing of each MCP client, whatever the agent: it names tools, and a Claude Code plugin command or
 // skill only as an extra (Claude Code truncates at 2048 chars).
-const INSTRUCTIONS = `TurboTwin is a digital-twin platform on SpacetimeDB. These tools read and change one org's twins, telemetry and models.
+const INSTRUCTIONS = `TurboTwin is a digital-twin platform on the Spacetime database. These tools read and change one org's twins, telemetry and models.
 
-Databases: core (twins, models, relationships), telemetry, multiplayer (presence, chat, sessions), memory (agent memory), org (projects, members), bugReport (file a bug report or feedback), plus optional simulator and connector.
+Databases: core (twins, models, relationships; every project), telemetry, simulator and connector (when the project has them deployed); org-wide: org (projects, members), multiplayer (presence, chat, sessions), asset (3D models, files), memory (agent memory); bugReport (file a bug report or feedback).
 
 Before any write, discover: search_reducers, then get_reducer_info, then call_reducer with object params {params:{...}}. Never guess reducer or table names.
 Reads: list_tables, get_table_info, query_table, search_tables. History: query_temporal (AS OF, BETWEEN).
@@ -99,7 +99,7 @@ console.log = (...args) => process.stderr.write(args.join(' ') + '\n');
 console.warn = (...args) => process.stderr.write('[WARN] ' + args.join(' ') + '\n');
 console.error = (...args) => process.stderr.write('[ERROR] ' + args.join(' ') + '\n');
 
-// Async errors from the SpacetimeDB SDK's WS message handlers (e.g. a decode
+// Async errors from the Spacetime SDK's WS message handlers (e.g. a decode
 // failure on a table the generated bindings don't know yet) surface as
 // unhandled rejections. Node kills the process on those by default — log and
 // keep serving instead; the connection manager's reconnect logic recovers.

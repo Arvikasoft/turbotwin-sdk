@@ -40,7 +40,7 @@
 /* ============================================================
  * Dark scheme (slate) - the default, matches the app
  * ============================================================ */
-[data-md-color-scheme="slate"] {
+body[data-md-color-scheme="slate"][data-md-color-primary] {
   /* Header + nav accents: dark surface, not orange */
   --md-primary-fg-color:        var(--tt-bg-paper);
   --md-primary-fg-color--light: var(--tt-bg-elevated);
@@ -89,9 +89,9 @@
 /* ============================================================
  * Light scheme (default) - keep usable, brand-tinted
  * ============================================================ */
-[data-md-color-scheme="default"] {
+body[data-md-color-scheme="default"][data-md-color-primary] {
   --md-accent-fg-color:  var(--tt-accent-dark);
-  --md-typeset-a-color:  var(--tt-accent-dark);
+  --md-typeset-a-color:  #994300;
 }
 
 /* ============================================================
@@ -118,17 +118,14 @@ code { border-radius: 4px; }
   background: var(--tt-bg-paper);
 }
 
-/* Responsive tables - fit to page width instead of overflowing.
-   Material wraps tables in scrollwrap > __table (via JS); __table uses
-   display:inline-block which lets the table grow beyond the page. Override
-   both so tables wrap text and fit within the content area. */
-.md-typeset__scrollwrap { overflow-x: visible; }
+/* Wide reference tables scroll within the article. Keep each column legible. */
+.md-typeset__scrollwrap { overflow-x: auto; }
 .md-typeset__table { display: block; padding: 0 .8rem; }
-.md-typeset table:not([class]) { table-layout: fixed; width: 100%; }
+.md-typeset table:not([class]) { table-layout: auto; width: 100%; }
 .md-typeset table:not([class]) th,
 .md-typeset table:not([class]) td {
-  word-wrap: break-word;
-  overflow-wrap: break-word;
+  min-width: 7rem;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
@@ -147,3 +144,61 @@ code { border-radius: 4px; }
 
 /* Mermaid diagrams */
 [data-md-color-scheme="slate"] .mermaid { border-radius: 6px; padding: 1rem; }
+
+/* Scan the four starting points without losing the list in Markdown readers. */
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: .75rem;
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+}
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) > li {
+  position: relative;
+  padding: 1rem;
+  margin: 0;
+  background: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: .4rem;
+  font-size: .79rem;
+  line-height: 1.55;
+}
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) > li::before {
+  content: "";
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: .65rem;
+  background-image: url(../assets/start.svg);
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+}
+#getting-started + ul li:nth-child(2)::before { background-position: 33.333% center; }
+#getting-started + ul li:nth-child(3)::before { background-position: 66.667% center; }
+#getting-started + ul li:nth-child(4)::before { background-position: 100% center; }
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) strong {
+  display: block;
+  margin: .2rem 0;
+  font-size: .94rem;
+}
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) a {
+  color: var(--md-default-fg-color);
+}
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.md-typeset #getting-started + ul:has(a[href*="first-twin"]) li:is(:hover, :focus-within) {
+  border-color: var(--tt-accent);
+}
+.md-typeset h1 {
+  font-weight: 680;
+  letter-spacing: -.035em;
+  color: var(--md-default-fg-color);
+  margin-bottom: .65em;
+}
+.md-typeset h2 { font-weight: 600; letter-spacing: -.025em; }
+.md-typeset h1 + p { font-size: .93rem; line-height: 1.55; }
+.md-typeset img[src$=".svg"] { max-width: 100%; height: auto; }

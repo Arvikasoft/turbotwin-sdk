@@ -16,7 +16,7 @@ class UTTcDbConnection;
 class UTTtDbConnection;
 
 /**
- * Represents the current state of the SpacetimeDB session.
+ * Represents the current state of the Spacetime session.
  */
 UENUM(BlueprintType)
 enum class ESTDBSessionState : uint8
@@ -110,13 +110,17 @@ struct FSTDBModuleHealthState
 	UPROPERTY(BlueprintReadOnly, Category = "Session")
 	bool bMultiplayerConnected = false;
 
-	bool IsFullyConnected() const { return bCoreConnected && bTelemetryConnected && bMultiplayerConnected; }
+	/** False when the project has no Telemetry deployment: bTelemetryConnected stays false and is not waited for. */
+	UPROPERTY(BlueprintReadOnly, Category = "Session")
+	bool bTelemetryDeployed = true;
+
+	bool IsFullyConnected() const { return bCoreConnected && (bTelemetryConnected || !bTelemetryDeployed) && bMultiplayerConnected; }
 	bool IsFullyDisconnected() const { return !bCoreConnected && !bTelemetryConnected && !bMultiplayerConnected; }
 	int32 GetConnectedCount() const { return (bCoreConnected ? 1 : 0) + (bTelemetryConnected ? 1 : 0) + (bMultiplayerConnected ? 1 : 0); }
 };
 
 /**
- * Backend subsystem for SpacetimeDB integration.
+ * Backend subsystem for Spacetime integration.
  * Handles session orchestration, connection management, and user authentication.
  */
 UCLASS()
@@ -254,12 +258,12 @@ public:
 	//~ Begin Session Orchestration
 
 	/**
-	 * Starts a session connection to a SpacetimeDB project.
+	 * Starts a session connection to a Spacetime project.
 	 * This orchestrates the full connection flow: connect → subscribe → authenticate.
 	 * Listen to OnSessionStateChanged and OnSessionReady for progress updates.
 	 *
 	 * @param ConnectionName Unique name for this connection (e.g., project name).
-	 * @param ServerURL The SpacetimeDB server URL.
+	 * @param ServerURL The Spacetime server URL.
 	 * @param Token Optional authentication token.
 	 * @return True if connection process started successfully.
 	 */
@@ -267,10 +271,10 @@ public:
 	bool StartSTDBSession(const FString& ConnectionName, const FString& ServerURL, const FString& Token = TEXT(""));
 
 	/**
-	 * Starts a management session connection to SpacetimeDB.
+	 * Starts a management session connection to Spacetime.
 	 * Used for accessing management functions before connecting to a specific project.
 	 *
-	 * @param ServerURL The SpacetimeDB server URL.
+	 * @param ServerURL The Spacetime server URL.
 	 * @param Token Optional authentication token.
 	 * @return True if connection process started successfully.
 	 */
@@ -278,7 +282,7 @@ public:
 	bool StartSTDBManagementSession(const FString& ServerURL, const FString& Token = TEXT(""));
 
 	/**
-	 * Ends the current session and disconnects from SpacetimeDB.
+	 * Ends the current session and disconnects from Spacetime.
 	 * Cleans up all subscriptions and resets session state.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Session")
@@ -298,22 +302,22 @@ public:
 	//~ Begin Backend Interface
 
     /**
-    * Initializes the backend for SpacetimeDB using the provided configuration.
+    * Initializes the backend for Spacetime using the provided configuration.
     *
-    * @param Config A map of configuration parameters required to connect and authenticate with STDB.
+    * @param Config A map of configuration parameters required to connect and authenticate with Spacetime.
     * @return true if initialization succeeds, false otherwise.
     */
     virtual bool InitializeBackend(const TMap<FString, FString>& Config) override;
 
     /**
-    * Shut down the backend for SpacetimeDB.
+    * Shut down the backend for Spacetime.
     *
     * @return true if shutdown succeeds, false otherwise.
     */
     virtual bool ShutdownBackend() override;
 
     /**
-    * Get config parameter names and descriptions for SpacetimeDB.
+    * Get config parameter names and descriptions for Spacetime.
     *
     * @return true if parameters retrieved successfully, false otherwise.
     */
@@ -324,7 +328,7 @@ public:
 
 
     /**
-     * Validates and updates the configuration for the SpacetimeDB backend.
+     * Validates and updates the configuration for the Spacetime backend.
      *
      * @param Config A map representing key-value pairs of configuration parameters (e.g., Host, Module).
      * @return true if the configuration is valid and updated successfully, false otherwise.
@@ -332,7 +336,7 @@ public:
     virtual bool UpdateConnectionConfig(const TMap<FString, FString>& Config) override;
 
     /**
-     * Validates the input config without setting it for the SpacetimeDB backend.
+     * Validates the input config without setting it for the Spacetime backend.
      *
      * @param Config A map representing key-value pairs of configuration parameters (e.g., Host, Module).
      * @return true if the configuration is valid, false otherwise.
@@ -340,9 +344,9 @@ public:
     virtual bool ValidateConnectionConfig(const TMap<FString, FString>& Config) override;
 
     /**
-     * Retrieves the current configuration of the SpacetimeDB backend.
+     * Retrieves the current configuration of the Spacetime backend.
      *
-     * @param OutConfig A reference to a map that will be populated with the current STDB configuration parameters.
+     * @param OutConfig A reference to a map that will be populated with the current Spacetime configuration parameters.
      * @return true if the configuration was retrieved successfully, false otherwise.
      */
     virtual bool GetConnectionConfig(TMap<FString, FString>& OutConfig) override;
@@ -355,7 +359,7 @@ public:
     virtual bool HasValidConfiguration() override;
 
     /**
-    * Sets the SpacetimeDB connection information.
+    * Sets the Spacetime connection information.
     * This includes the server host and module name.
     *
     * @param NewConnectionInfo The new connection info.
@@ -365,7 +369,7 @@ public:
     bool SetSTDBConnectionInfo(FSTDBAuthInfo NewConnectionInfo);
 
     /**
-     * Retrieves the current SpacetimeDB connection information.
+     * Retrieves the current Spacetime connection information.
      *
      * @param OutAuthenticationInfo Reference to a struct to hold the retrieved connection info.
      * @return true if connection info is set and retrieved successfully, false otherwise.
@@ -404,7 +408,7 @@ private:
     bool IsUrlValid(const FString& Url);
 
     /**
-     * Cleans the given STDB URL by removing any leading "http://" or "https://" prefixes.
+     * Cleans the given Spacetime URL by removing any leading "http://" or "https://" prefixes.
      * This ensures the host field is stored without a protocol prefix, making it easier to handle uniformly.
      *
      * @param Url The URL string to clean.
@@ -472,7 +476,7 @@ private:
 	/**
 	 * Whether the current session has reached the Ready state at least once.
 	 * Used to distinguish "dropped during initial connect" (likely auth rejection
-	 * from the STDB server — empty WebSocket close reason) from "dropped after
+	 * from the Spacetime server — empty WebSocket close reason) from "dropped after
 	 * being live for a while" (likely transport/network failure).
 	 */
 	bool bSessionReachedReady = false;
@@ -492,7 +496,7 @@ private:
 
 	//~ Begin Internal Callbacks
 
-	/** Called when SpacetimeDB connection succeeds. */
+	/** Called when Spacetime connection succeeds. */
 	UFUNCTION()
 	void HandleConnectionSuccess(const FString& ConnectionId, UTTcDbConnection* CoreConnection,
 		UTTtDbConnection* TelemetryConnection, FSpacetimeDBIdentity Identity, const FString& TokenRef);

@@ -414,7 +414,7 @@ private:
 	void HandlePresenceClientDelete(const FTmpEventContext& Context, const FTmpPresenceClientType& DeletedRow);
 
 	/** Shared avatar update logic. Bound to MyAvatarStates->OnUpdate — the view declares a
-	 *  primary_key (stdb 2.6.0+), so position changes now arrive as OnUpdate, not delete+insert.
+	 *  primary_key (SpacetimeDB 2.6.0+), so position changes now arrive as OnUpdate, not delete+insert.
 	 *  Also invoked from HandleAvatarInsert for the initial snapshot / freshly-spawned avatars.
 	 *  OldRow is unused (the snapshot is built entirely from NewRow). */
 	UFUNCTION()

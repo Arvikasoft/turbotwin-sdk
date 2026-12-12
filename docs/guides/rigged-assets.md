@@ -1,173 +1,114 @@
-# Rigged Assets
+# Animate rigged assets
 
-Mobile equipment — haulers, loaders, drills, cranes — needs to *move* to read
-as a living digital twin: wheels spin and steer, booms raise, buckets curl.
-TurboTwin drives these articulations from a **rig** you author once in
-Blender. Each degree of freedom (DoF) is an ordinary named animation clip;
-at runtime the platform never "plays" the clip — it **seeks** it to the
-position your telemetry (or a test slider) commands.
+To raise a loader's boom or turn a truck's wheels, create one Blender
+animation clip for each **degree of freedom** (DoF). TurboTwin uses a
+sensor reading, property or test slider to choose the pose or rotation
+speed.
 
-The rig travels inside the GLB itself: no sidecar files, no custom formats.
-On import, TurboTwin extracts a **rig manifest** describing every DoF (name,
-kind, engineering range, unit), which powers the asset page's test sliders
-and the twin's telemetry bindings.
+The GLB contains the whole rig. On import, TurboTwin reads each clip's
+name, kind, range and unit into a rig manifest. Test the motion on the
+asset page before connecting live data.
 
 ## Authoring the rig in Blender
 
-Model the machine as a **rigid part hierarchy** — parented objects, animated
-with plain object rotation/translation. Armatures and skinned meshes are not
-supported (and not needed: hydraulic arms, wheels, and masts are rigid
-bodies).
+Parent rigid parts to one another and animate each object's rotation
+or translation. The viewer ignores armatures and skinned meshes.
 
-!!! warning "Face the vehicle **+Y** in Blender (forward), Z up"
+!!! warning "Face the vehicle along +Y in Blender"
+    Use +Y forward, +X right and +Z up. Blender exports +Y as −Z,
+    the glTF forward axis. Facing +X makes the vehicle travel sideways.
+    A positive X rotation raises the boom. Z controls yaw.
+    For an existing asset, set **correction yaw** on the rendition.
 
-    TurboTwin points a twin along its heading by rotating a **−Z-forward**
-    model — the glTF convention. Blender's exporter maps **+Y → −Z**, so a
-    vehicle must be modelled **driving toward +Y**, with **+X** to its right
-    and **+Z** up. Model it facing +X (the natural-feeling choice) and it will
-    drive **sideways**, 90° off its heading, at every site.
+!!! warning "Set the origin at ground level"
+    TurboTwin places the model origin at the reported elevation. Rest
+    the bottom of the wheels on `z = 0` in Blender. An origin above
+    ground sinks the wheels into the surface, and one below ground
+    makes them float. For an existing asset, use **correction offset**
+    on the rendition.
 
-    The same axes decide the rig senses: with forward = +Y, the **pitch axis is
-    X** (a boom raises with a positive X rotation) and the **yaw axis is Z**.
+### Create a clip for each degree of freedom
 
-    If you inherit a model that faces the wrong way, don't re-author it — set
-    the rendition's **correction yaw** on the asset page instead.
+1. Key one Action from the mechanical minimum in the first frame to the maximum in the last. TurboTwin normalizes the duration.
+2. Push the Action onto an NLA track named `dof.<name>`, for example `dof.boom_raise`. For four wheels spinning together, give each wheel a track with the same name. The exporter merges them into one clip.
+3. Animate each object with a single DoF. Import warns if clips overlap on one object. To combine steering and wheel spin, rotate a parent pivot for steering and the wheel itself for spin.
+4. Add a string property to the Blender **scene**. For `dof.boom_raise`, name the property `tt:dof:boom_raise` and use the following JSON as its value.
 
-!!! warning "Put the model **origin at the ground-contact point**"
+```json
+{"min": -40, "max": 45, "unit": "deg", "default": 0.4, "kind": "position"}
+```
 
-    A twin is placed with its **model origin** at the elevation its telemetry
-    reports. So the origin must be the point that touches the ground — for a
-    vehicle, the bottom of the wheels (`z = 0` in Blender, with the wheels
-    resting on it).
+| Kind | How to animate it |
+|---|---|
+| `position` (default) | Animate a pose over the real range in `min` and `max`. Here the boom moves from −40° to 45°. |
+| `velocity` | Animate one cycle, such as a complete wheel revolution. Use cycles per second (`rev/s`). Start the keys at the scene start for a seamless loop. |
 
-    An origin at the chassis centre makes the machine float; an origin above
-    the wheels makes it sink. The error is exactly the offset, and it is the
-    most common reason a correctly-placed vehicle looks half-buried.
-
-    For a model you can't re-author, use the rendition's **correction offset**
-    on the asset page — the same fix-up that carries correction yaw.
-
-For each degree of freedom:
-
-1. **Key one Action** that sweeps the DoF's full mechanical range: the first
-   frame is the minimum, the last frame the maximum. Duration doesn't matter
-   — the clip is normalized at runtime.
-2. **Push the Action onto an NLA track named `dof.<name>`** (e.g.
-   `dof.boom_raise`). The track name becomes the exported clip name. A DoF
-   that moves several objects (four spinning wheels) gets one same-named
-   track per object — the exporter merges them into a single clip.
-3. **One node, one DoF.** Two clips animating the same object is an
-   authoring error (import warns). Steering and wheel-spin coexist by
-   putting the steering rotation on a parent pivot and the spin on the wheel
-   itself.
-4. **Declare the range** as a custom property on the Blender **scene**
-   (string value, JSON):
-
-   ```
-   tt:dof:boom_raise  →  {"min": -40, "max": 45, "unit": "deg",
-                          "default": 0.4, "kind": "position"}
-   ```
-
-   - `kind: "position"` (the default) — the DoF is a pose, seeked to a
-     value. `min`/`max` are the real engineering range the clip endpoints
-     represent.
-   - `kind: "velocity"` — the DoF is a continuous motion (wheel spin, drill
-     rotation). Author the clip as **one cycle** (e.g. one wheel
-     revolution) and declare the unit in cycles per second (`rev/s`).
-   - Extra fields (e.g. `wheel_diameter_m`) pass through to the manifest
-     untouched.
-
-   A DoF without a property still imports, with a normalized 0–1 range you
-   can compensate for in the binding mapping.
-
-Continuous loops should start their keys at the scene start so the cycle
-wraps seamlessly — TurboTwin's processing pipeline also rebases clips to
-t = 0 automatically when it converts or optimizes the asset.
+Extra fields such as `wheel_diameter_m` pass through to the manifest.
+Without a scene property the clip uses a 0–1 range. Adjust that range
+in the binding. Conversion and optimization align each clip to time zero.
 
 ## Import and testing
 
-Upload the GLB like any other asset (or an FBX — the conversion to GLB
-preserves the clips). The rig manifest is extracted automatically on upload.
-
-On the asset's detail page, a **Rig** panel appears with one slider per DoF,
-labeled in the authored engineering units. Dragging a slider drives the 3D
-preview live — this is the authoring feedback loop: verify ranges, signs,
-and pivots before the asset ever meets telemetry. Position DoFs glide
-smoothly to the slider value; velocity DoFs spin at the commanded rate.
+Upload a GLB or FBX. Conversion from FBX preserves the animation clips.
+Open **Rig** on the asset page and drag each slider through its full
+range. Check that the part moves in the expected direction, rotates
+around the correct pivot and stops at the mechanical limits. A position
+slider sets a pose. A velocity slider sets the rotation rate.
 
 ## Driving twins from data
 
-Bindings live at two levels, and the model level is where fleets get cheap:
+Open **Visual → Default rig bindings** on the model. Bind each DoF once
+and every twin of that model uses its own matching data.
 
-- **Model defaults** — the model's **Visual** tab gains a **Default rig
-  bindings** table when the model's asset carries a rig. Bind each DoF once
-  by **telemetry or property name** (`speed_kmh`, `tray_raised`) and every
-  twin of the model animates from its own matching data. A third source
-  kind, **constant**, drives always-on ambient motion (a conveyor, a flag)
-  with no data at all. A fourth, **motion**, rolls a velocity DoF from the
-  twin's own movement — the source for wheels and tracks (see
-  [Vehicles](#vehicles-wheels-and-steering-for-free)).
-- **Per-twin overrides** — the twin's **Visual & 3D** tab shows the same
-  table with each un-overridden DoF marked *Inherited*; Override binds just
-  that twin (a different source, tighter ranges), Clear returns it to the
-  model default.
+| Source | Example |
+|---|---|
+| Telemetry | A `boom_angle` stream controls the boom. |
+| Property | A `tray_raised` boolean switches between two positions in the desktop client. |
+| Constant | A conveyor runs at a fixed speed. |
+| Motion | Wheels or tracks rotate as the twin moves. |
 
-Mapping rules, both levels:
+For a single vehicle, open **Visual & 3D** on the twin. Choose
+**Override** on an *Inherited* DoF to change its source or range.
+**Clear** restores the model default.
 
-- The source value maps **linearly** from `[in min, in max]` onto the DoF's
-  motion range, clamped at the ends. The defaults are the ranges authored in
-  Blender, so a boom-angle stream already in degrees binds with two clicks.
-- Velocity DoFs also take an output range in clip cycles per second — e.g.
-  a pump-speed stream in rpm maps to impeller revolutions per second. For
-  wheels, bind **motion** instead: it needs no range.
-- Boolean properties arrive as 0/1 — bind them over an input range of 0..1
-  to toggle a position DoF (a raised tray, an open gate). Constants skip the
-  mapping entirely: the value IS the output (position 0..1, or cycles/sec).
-  So does motion: the wheel turns at ground speed ÷ (π × wheel diameter).
-- Anything beyond a linear map (unit conversions, kinematics from cylinder
-  pressures) belongs in a [computed channel](telemetry.md) feeding a derived
-  stream, which you then bind.
+### Map source values to movement
 
-Two timing knobs round the motion off: **Smooth** (position DoFs) eases each
-change over the given seconds instead of snapping, and **Idle stop**
-(velocity DoFs) winds the motion down when the data goes silent for that
-long — a truck that stops reporting stops spinning its wheels instead of
-rolling forever.
+Position inputs map linearly from the input range to the clip range.
+Values beyond the limits stop at the nearest end. The default range
+comes from Blender, so a boom angle already in degrees needs no conversion.
 
-The viewer also smooths between samples — a 1 Hz boom-angle stream sweeps
-continuously rather than stepping once a second.
+- For velocity, set the output range in cycles per second. A pump running at 120 rpm turns twice per second.
+- For a boolean property, use an input range of 0 to 1 to switch between two poses.
+- A constant supplies the output directly, either a position from 0 to 1 or a rate in cycles per second.
+- **Motion** needs no range. Wheel speed is ground speed divided by circumference (π × diameter).
+- For nonlinear calculations, such as deriving a joint angle from cylinder data, bind the result of a [computed channel](telemetry.md).
+
+Use **Smooth** to ease position changes over a set number of seconds.
+The viewer also interpolates between samples, so a boom can move
+continuously with just one reading per second. Set **Idle stop** on a
+velocity DoF to slow it to a stop when readings go silent.
 
 ## Vehicles: wheels and steering for free
 
-A machine that reports only *where it is* — a hauler with a GPS position
-stream and nothing else — still looks alive. TurboTwin derives the two
-motion DoFs from how the twin is actually moving:
+A position stream is enough to animate the wheels of a moving truck.
+Use these exact names and kinds to enable automatic motion in both
+the web viewer and desktop client.
 
 | DoF name | kind | Driven by |
 |----------|------|-----------|
 | `wheel_spin` | `velocity` | Ground speed ÷ wheel circumference → revolutions per second. Reversing spins the wheels backwards. |
 | `steering` | `position` | The steering angle implied by the turn rate at that speed (bicycle model), clamped to the authored range. Below a crawl the wheels return to centre rather than twitch on noise. |
 
-Name the DoFs exactly that, and the wheels match the ground on their own:
-rotation is tied to distance travelled (`revolutions = distance ÷ π·diameter`),
-so a wheel turns once per circumference rolled and never skates. **The wheel
-diameter is measured from the mesh your `wheel_spin` clip animates** — you do
-not have to declare it. Nothing to author, nothing to keep in sync when the
-model changes. Both the web viewer and the desktop client do this.
+The viewer measures wheel diameter from the mesh animated by
+`wheel_spin`. Check **Rig → Wheel Ø (m)** against the actual tire.
+The wheel turns once per circumference traveled.
 
-Wheels under another name (`front_wheels`, `rear_axle`, `tracks`) roll the
-same way once bound to the **motion** source, each at its own diameter. Bind
-it once in the model's **Default rig bindings** and every twin of the model
-follows. Prefer motion over binding a speed stream: the viewer plays
-positions slightly behind live, while a speed stream arrives live, so a
-speed-bound wheel starts turning before the vehicle visibly moves. Motion is
-measured from the movement you see, so wheels and ground stay in step.
+For other names, such as `front_wheels` or `tracks`, bind **motion** in
+the model's default rig bindings. This follows the movement on screen.
+A live speed stream can arrive slightly ahead of the displayed position
+and start the wheels turning too early.
 
-The asset page's **Rig** tab shows each velocity DoF's **Wheel Ø (m)**. Check
-it against the real tyre: it is the one number that sets how fast the wheels
-turn.
-
-Two optional extras override or refine that:
+You can supply the rolling diameter and wheelbase explicitly in Blender.
 
 ```
 tt:dof:wheel_spin  →  {"min": 0, "max": 5, "unit": "rev/s",
@@ -180,36 +121,24 @@ tt:dof:steering    →  {"min": -35, "max": 35, "unit": "deg",
   wheel's geometry isn't its true rolling diameter (a tyre modelled with a
   wide flange, say). The Rig tab's Wheel Ø field edits the same value after
   upload.
-- `wheelbase_m` (front-to-rear axle distance) sets how hard the wheels crank
-  for a given turn rate. Defaults to 5 m — worth declaring, it's one number
-  and it's the difference between a lazy and a twitchy-looking steer.
-- **Sign convention: positive steering = turning right** (clockwise seen
-  from above). Author the clip so its `max` end is a right-hand lock — with
-  forward = +Y that is a **negative** rotation about Z.
-- **Wheel spin must roll forward.** With forward = +Y and the axle along X,
-  rolling forward is a *negative* X rotation (the top of the wheel moves the
-  way the machine does). Key the clip `0 → -360`, not `0 → 360`, or the wheels
-  turn backwards while the truck drives forwards.
-- `steering` must declare an angular `unit` (`deg` or `rad`) — without a real
-  scale there is nothing to map a computed angle onto, so the derived
-  steering is skipped (the DoF still works when bound to a stream).
+- `wheelbase_m` is the distance between front and rear axles. It determines the steering angle for a given turn rate. The default is 5 m.
+- **Positive steering turns right**, clockwise from above. With +Y forward, the `max` end of the clip uses a negative Z rotation.
+- **Forward wheel spin** rotates around negative X for an axle along X. Key the clip `0 → -360`.
+- Declare `deg` or `rad` for `steering`. Without an angular unit, the viewer skips derived steering. You can still bind it to a stream.
 
-An explicit binding always wins: bind `steering` to a real steering-angle
-sensor and the derived value steps aside for it, while `wheel_spin` keeps
-being derived. Nothing needs configuring for the derived path — a rigged,
-correctly-named hauler with a position stream rolls and steers the moment it
-loads.
+Explicit bindings take precedence for that DoF only. For example, a
+steering-angle sensor can drive `steering` while `wheel_spin` continues
+to follow the truck's movement.
 
 ## Limits and notes
 
 - Rigid hierarchies only: armatures/skinned meshes are ignored by the
   viewer.
-- One source per DoF per level (rebinding replaces it); a twin override
+- Rebinding replaces the previous source. A twin override
   fully replaces the model default for that DoF.
 - Numeric streams and numeric/boolean properties drive DoFs; convert other
   types via a computed channel.
-- Property-driven DoFs currently animate in the desktop client only; the
-  web viewer follows.
+- Property-driven DoFs currently animate only in the desktop client.
 - Clips with arbitrary names (marketplace assets) upload fine and appear as
   *untyped clips* on the asset page's rig tab — promote one to a DoF (name,
   kind, range) to make it bindable.

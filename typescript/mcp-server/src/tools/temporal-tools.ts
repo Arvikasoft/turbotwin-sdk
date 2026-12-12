@@ -1,5 +1,5 @@
 /**
- * Temporal tools - time-travel SQL queries against SpacetimeDB
+ * Temporal tools - time-travel SQL queries against the Spacetime database
  */
 
 import { z } from 'zod';
@@ -12,7 +12,7 @@ export function createTemporalTools(ctx: ToolContext): McpToolDef[] {
     {
       name: 'query_temporal',
       description:
-        'Execute a time-travel (temporal) SQL query against SpacetimeDB. Supports AS OF queries for historical data, BETWEEN for time ranges, and SAMPLE for downsampling. Use this for questions about historical values. ' +
+        'Execute a time-travel (temporal) SQL query against the Spacetime database. Supports AS OF queries for historical data, BETWEEN for time ranges, and SAMPLE for downsampling. Use this for questions about historical values. ' +
         "History can start later than the database: a data-retention setting limits how far back queries reach. START is the oldest queryable time, a range starts there, and AS OF before it fails with 'history begins at <micros>'.",
       inputSchema: z.object({
         // Project core/telemetry only: every documented temporal use targets them, and

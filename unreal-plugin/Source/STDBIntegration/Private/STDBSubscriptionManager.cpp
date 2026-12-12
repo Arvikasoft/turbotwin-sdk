@@ -179,6 +179,10 @@ void USTDBSubscriptionManager::ResetBindings()
         // silently no-ops.
         ClearConnectionScopedState();
     }
+    // The session's telemetry socket ends with it too. Kept, a next project with no Telemetry
+    // deployment (OnConnected passes a null telemetry connection, which never replaces it)
+    // would subscribe on this dead socket of the previous project.
+    PrimaryTelemetryConnection = nullptr;
 
     // --- 3. DO NOT manually Unbind() or Unsubscribe() here ---
     // The TObjectPtr maps (PendingMinimalSubscriptions, ActiveFullDataSubscriptions, etc.)
@@ -596,7 +600,7 @@ void USTDBSubscriptionManager::SubscribeToRelationshipsForCachedTwins()
         return;
     }
 
-    // Subscribe to ALL relationships - SpacetimeDB doesn't support IN clause
+    // Subscribe to ALL relationships - Spacetime doesn't support IN clause
     // Client-side filtering can be done when needed
     FString RelationshipQuery = TEXT("SELECT * FROM twin_relationship_instance");
 
@@ -790,6 +794,8 @@ void USTDBSubscriptionManager::HandleTwinTransformUpdate(const FTTtEventContext&
 
 void USTDBSubscriptionManager::RouteTransformUpdateToActors(const FTTtTwinTransformType& TransformData)
 {
+    LatestTransformEventMicros.Add(TransformData.StreamName, TransformData.EventTime.MicrosecondsSinceEpoch);
+
     // Look up TwinId from stream name via cached metadata (needed for interface calls)
     FString TwinId = GetTwinIdForStream(TransformData.StreamName);
 

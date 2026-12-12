@@ -9,7 +9,7 @@ Full guide: [Claude Code plugin installation](https://app.dev.turbotwin.cloud/do
 
 ## What it does
 
-- **Search and call reducers** across the SpacetimeDB modules of your org and project (twins, telemetry, models, relationships, and more)
+- **Search and call reducers** across the Spacetime modules of your org and project (twins, telemetry, models, relationships, and more)
 - **Query tables** (read from the server on demand), and search across them
 - **Time-travel queries** against historical data with `AS OF`, `BETWEEN` and `SAMPLE`
 - **Slash commands, skills and agents** for DTDL models, twin graphs, telemetry, import and export
@@ -150,14 +150,18 @@ Import them via Claude: "Import the building HVAC models from the examples folde
 
 ## Modules Overview
 
-| Module | Purpose |
-|--------|---------|
-| **core** | DTDL models, digital twins, properties, relationships, auth |
-| **telemetry** | Time-series sensor data (double, string, integer, boolean, float, long, complex) |
-| **memory** | AI agent memory and agent→Claude Code handoff bundles |
-| **multiplayer** | Real-time presence, cursors, annotations, collaboration |
-| **simulator** | Device telemetry simulation (optional) |
-| **org** | Per-org admin operations (optional) |
+| Module | Scope | Purpose |
+|--------|-------|---------|
+| **core** | Project | DTDL models, digital twins, properties, relationships, auth |
+| **telemetry** | Project, once deployed | Time-series sensor data (double, string, integer, boolean, float, long, complex) |
+| **simulator** | Project, once deployed | Device telemetry simulation |
+| **connector** | Project, once deployed | MQTT, OPC UA and Modbus ingest |
+| **org** | Organization | Projects, members, which modules each project has |
+| **multiplayer** | Organization | Real-time presence, cursors, annotations, collaboration |
+| **asset** | Organization | 3D models and files |
+| **memory** | Organization | AI agent memory and agent→Claude Code handoff bundles |
+
+A new project has only Core. An org admin adds Telemetry, Simulator or Connector to it.
 
 ## License
 

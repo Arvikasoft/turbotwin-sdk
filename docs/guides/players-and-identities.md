@@ -1,36 +1,35 @@
-# Players and Identities
+# Players and identities
 
-Who can connect to your [Server Module](server-modules.md), and how to keep
-your module's data tied to the right player or bot.
+Use your organization membership to decide who can connect to a
+[server module](server-modules.md). Use each player's Spacetime identity
+to keep track of their seats, scores and ownership across sessions.
 
-## Players are members of your organization
+## Invite players
 
-With the recommended gate (`verify_org_membership`), a player connects with a
-WorkOS sign-in token whose `org_id` is your organization. So each player is a
-member of your organization in WorkOS. Other callers are your module's
-choice: see
+An organization administrator can add players under **Access** in the
+organization sidebar. See [Getting access](../getting-access.md).
+
+| Player | What happens | What to send them |
+|---|---|---|
+| New to WorkOS | WorkOS emails an invitation. Accepting it opens the TurboTwin web app. | Your app's URL so they can open it after accepting. |
+| Already has a WorkOS account | They join your organization immediately without an email. | A message confirming they have access, with your app's URL. |
+
+## Check the active organization
+
+The recommended gate, `verify_org_membership`, checks the `org_id` in the
+player's WorkOS token. A session created during an invitation can have no
+`org_id` or point to another organization. Check that claim in your app
+and switch to your organization before connecting. Follow
+[Browser client, step 3](../typescript/browser-client.md#3-sign-in-to-your-organization).
+
+For other kinds of callers, see
 [Wire the connection gate yourself](server-modules.md#wire-the-connection-gate-yourself).
-
-An org admin adds players from the TurboTwin web client (**Access** in the
-organization sidebar, see [Getting Access](../getting-access.md)):
-
-- An email that is new to WorkOS gets an invitation email.
-- An email that already has a WorkOS user is added to your organization at
-  once. That player gets **no email**: tell them yourself.
-- A player who accepts an invitation lands on the TurboTwin web app, not on
-  your app. Send players your app's URL yourself.
-- A session that starts while a player accepts an invitation can carry no
-  `org_id`, or the `org_id` of another organization. Your app must check the
-  claim and switch to your organization: see
-  [Browser Client, step 3](../typescript/browser-client.md#3-sign-in-to-your-organization).
 
 ## Each player has one identity
 
-The server derives a player's SpacetimeDB identity (`ctx.sender()`) from the
-token's issuer and subject. A player keeps the same identity in every session
-and in every organization. Key player data (seats, scores, ownership) on the
-identity. Do not key it on the `email` claim: not every WorkOS environment
-puts an email in the token.
+Spacetime derives `ctx.sender()` from the token's issuer and subject.
+It stays the same across sessions and organizations. Key player data by
+that identity. Some WorkOS tokens omit the `email` claim.
 
 ## Bots and other services
 
@@ -39,13 +38,14 @@ A bot connects with a service token from **Organization → Services** (see
 `verify_org_membership` admits the service tokens that your organization
 issued.
 
-**One service has one identity.** For bots with separate identities, register
-one service for each bot. For one bot process that plays several seats, use
-one service and let your module record which seats that service's identity
-plays.
+Register a separate service for each bot that needs its own identity.
+If one bot plays several seats, use one service and record its seats in
+your module's tables. This also lets the bot reclaim its seats after a restart.
 
-**Which renewals keep the identity** (details in
-[A renewal can change the service's identity](../authentication.md#a-renewal-can-change-the-services-identity)):
+### When does a bot get a new identity?
+
+See [token renewal](../authentication.md#a-renewal-can-change-the-services-identity)
+for the full lifecycle.
 
 | Event | Identity |
 |---|---|
@@ -55,20 +55,13 @@ plays.
 | **Rotate Token** | New |
 | The platform renews a Simulator token, or the token of its asset-processing service | New |
 
-Design the bot for a restart: keep its state in your module's tables, and let
-it find its seats again when it connects.
-
 ### Rebind a bot after a new identity
 
-After a rotation, the bot's new identity owns none of the rows of the old
-one. To move them, your module can trust the `service_name` claim, but only
-under two conditions:
+After rotation, the new identity has no rights to the old identity's
+rows. Before you use `service_name` to reassign them, verify both conditions.
 
-- `caller_minted_by_admin(ctx)` is true: your organization issued the token.
-  Anyone can mint a token with any claims, so a claim on another token proves
-  nothing.
-- The name is on an allowlist in your module. Every service of your
-  organization passes the first check, and you trust only your bots.
+1. `caller_minted_by_admin(ctx)` returns true. This confirms your organization issued the token. Other issuers can set arbitrary claims.
+2. The service name appears on your module's allowlist. Other services in the same organization also pass the first check.
 
 ```rust
 use shared_org_auth::{caller_minted_by_admin, get_jwt_claims};
@@ -89,6 +82,6 @@ pub fn trusted_service_name(ctx: &ReducerContext) -> Option<String> {
 }
 ```
 
-Key bot rows on the trusted service name, or move the rows from the old
-identity to `ctx.sender()` when the name matches. Then a service that an
-admin registers again with the same name also gets those rows.
+Key bot rows by trusted service name, or transfer ownership to
+`ctx.sender()` when the name matches. Reusing the name for a new service
+also gives that service access to the rows.

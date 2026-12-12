@@ -1,5 +1,5 @@
 /**
- * The runtime check behind `import '@turbotwin/sdk'`. The SpacetimeDB client opens its
+ * The runtime check behind `import '@turbotwin/sdk'`. The Spacetime client opens its
  * socket on the runtime's own global WebSocket, as `new WebSocket(url, protocols)` and
  * nothing else (the bearer token goes to a separate fetch), so there is nothing to
  * install: browsers and Node.js 22 or newer have one. On a runtime without it, fail

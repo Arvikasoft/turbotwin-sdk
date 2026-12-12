@@ -1,5 +1,5 @@
 /**
- * MCP tools for managing SpacetimeDB connections, org/project switching.
+ * MCP tools for managing Spacetime connections, org/project switching.
  */
 
 import { z } from 'zod';
@@ -255,7 +255,7 @@ export function createConnectionTools(ctx: ToolContext): McpToolDef[] {
     {
       name: 'get_connection_status',
       description:
-        'Check health of all SpacetimeDB module connections, and which TurboTwin MCP build this is. Shows version, server, per-module connection state and `standing` (what it subscribes at connect), `onDemand` (the subscriptions tools hold now), ' +
+        'Check health of all Spacetime module connections, and which TurboTwin MCP build this is. Shows version, server, per-module connection state and `standing` (what it subscribes at connect), `onDemand` (the subscriptions tools hold now), ' +
         "schema drift and table counts, plugin update state, `profile` (this session's login profile) and `activeProfile` (the default for new sessions and scripts outside Claude), `reservedProfiles` (login profiles a tool of this server keeps for itself: not a place to work), `presenceId` (the user's own viewer, the `targetPresenceId` that moves only their camera; null while no client of theirs is open), " +
         'and `actions`: one-sentence fixes to relay to the user.',
       inputSchema: z.object({}),

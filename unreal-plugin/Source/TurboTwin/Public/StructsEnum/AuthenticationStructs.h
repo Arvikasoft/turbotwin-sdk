@@ -16,8 +16,8 @@ enum class EDigitalTwinBackendType : uint8
 {
 	/** No digital twin backend is selected. */
 	None	UMETA(DisplayName = "None"),
-	/** SpacetimeDB is being used as the digital twin backend. */
-	STDB   UMETA(DisplayName = "SpacetimeDB")
+	/** Spacetime is being used as the digital twin backend. */
+	STDB   UMETA(DisplayName = "Spacetime")
 };
 
 

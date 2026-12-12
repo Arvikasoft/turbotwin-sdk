@@ -31,7 +31,7 @@ The subsystem exposes Blueprint-callable playback controls that consumers can wi
 
 A consumer typically surfaces both in its chat panel header (mute toggle button + volume slider).
 
-Why blob download: keeps binary PCM out of STDB on the live path (row history/subscription cost), matching the `tts_cache` blob offload. The download URL's SAS is short-lived (`SAS_TTL_SECS`, 15 min), which is fine for real-time playback but not deferred replay.
+Why blob download: keeps binary PCM out of Spacetime on the live path (row history/subscription cost), matching the `tts_cache` blob offload. The download URL's SAS is short-lived (`SAS_TTL_SECS`, 15 min), which is fine for real-time playback but not deferred replay.
 
 Scope in v1: the subsystem subscribes to all `chat_audio_event` rows (`SELECT * FROM chat_audio_event`), relying on the fact that only agents can emit (`require_agent_caller`). If cross-session isolation becomes a concern, tighten the SQL filter to `session_id IN (…my sessions…)`.
 

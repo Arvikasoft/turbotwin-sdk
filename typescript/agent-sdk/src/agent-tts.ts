@@ -1,5 +1,5 @@
 /**
- * Agent TTS runtime — cache index, OpenAI synthesis, SpacetimeDB emit/store/touch.
+ * Agent TTS runtime — cache index, OpenAI synthesis, Spacetime emit/store/touch.
  */
 
 import type { SpacetimeConnections } from '@turbotwin/sdk';
@@ -129,10 +129,10 @@ export function isTtsCacheKey(key: string): boolean {
 /**
  * Build the on-demand `tts_cache` point-lookup query.
  *
- * MUST be `SELECT *` with no `LIMIT`: SpacetimeDB's `conn.sql()` surface supports
+ * MUST be `SELECT *` with no `LIMIT`: Spacetime's `conn.sql()` surface supports
  * only the restricted subscription-style subset — column projection
  * (`SELECT duration_ms, …`) and `LIMIT` are both rejected with
- * `Unsupported: SELECT …` (STDB uses `SAMPLE n`, not `LIMIT`). Every other query
+ * `Unsupported: SELECT …` (Spacetime uses `SAMPLE n`, not `LIMIT`). Every other query
  * in the SDK follows the `SELECT * FROM t WHERE …` idiom for this reason. The
  * original lookup shipped a projected `… LIMIT 1` query that passed against the
  * *HTTP* `/sql` endpoint (fuller SQL) but failed at runtime here, so the cache
@@ -146,7 +146,7 @@ export function buildTtsCacheLookupQuery(cacheKey: string): string {
 /**
  * Parse a `SELECT * FROM tts_cache WHERE cache_key=…` row into audio metadata.
  * Empty/absent `audio_bytes` ⇒ a blob-backed row (the audio lives in the
- * tts-audio blob store and is fetched via a presigned URL, not STDB).
+ * tts-audio blob store and is fetched via a presigned URL, not Spacetime).
  */
 export function parseTtsCacheRow(rows: unknown[]): CachedAudioMeta | null {
   if (!rows || rows.length === 0) return null;
@@ -653,7 +653,7 @@ export class AgentTts {
         };
       }
       // Blob-backed row: hand the client a presigned download URL instead of
-      // shipping bytes through STDB. A failed presign, or a clip that storage no
+      // shipping bytes through Spacetime. A failed presign, or a clip that storage no
       // longer has, falls through to re-synthesis (the cache is self-healing).
       let url = await this.presignTtsDownloadUrl(presenceId, cacheKey);
       // The row can outlive its blob: the module presigns the row's path

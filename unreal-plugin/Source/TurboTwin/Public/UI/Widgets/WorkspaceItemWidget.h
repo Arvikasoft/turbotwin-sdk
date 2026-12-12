@@ -98,7 +98,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Data", meta = (ExposeOnSpawn = "true"))
 	TObjectPtr<UFileTreeBaseWidget> FileTreeBase;
 
-	/** STDB model reference */
+	/** Spacetime model reference */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Data", meta = (ExposeOnSpawn = "true"))
 	FTTcDtdlInterfaceType STDBModelRef;
 
@@ -246,7 +246,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "WorkspaceItem")
 	FString GetCaption() const;
 
-	/** Expand this item - fetch and display child models from STDB */
+	/** Expand this item - fetch and display child models from Spacetime */
 	UFUNCTION(BlueprintCallable, Category = "WorkspaceItem")
 	void Expand();
 

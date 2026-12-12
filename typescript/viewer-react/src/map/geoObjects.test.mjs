@@ -183,7 +183,7 @@ test('geoPathStyles: the colours given replace the defaults, each on its own', (
   assert.equal(lit.point.fillColor, '#445566');
 });
 
-test('smoothPath: a short segment after a long one is not overshot (#2643)', () => {
+test('smoothPath: a short segment after a long one is not overshot', () => {
   // A long straight, then a short turn, as in a thinned GIS line. The uniform tangent at the
   // corner was half the long leg, so the curve shot past the short segment and looped back.
   const line = smoothPath(

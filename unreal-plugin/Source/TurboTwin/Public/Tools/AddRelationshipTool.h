@@ -64,7 +64,7 @@ public:
 
 private:
 	// ============================================
-	// STDB Callbacks
+	// Spacetime Callbacks
 	// ============================================
 
 	/** Callback when AddRelationship reducer completes */
@@ -133,7 +133,7 @@ private:
 	/** Whether target filtering is currently active */
 	bool bTargetFilteringActive = false;
 
-	/** Whether we're waiting for the STDB AddRelationship callback */
+	/** Whether we're waiting for the Spacetime AddRelationship callback */
 	bool bWaitingForCallback = false;
 
 	/** Cached target twin actor — callback only receives string IDs, not the actor pointer */

@@ -25,7 +25,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Workspace")
 	FOnMouseButtonReleased OnMouseButtonReleased;
 
-	/** The STDB model data being dragged */
+	/** The Spacetime model data being dragged */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Workspace")
 	FTTcDtdlInterfaceType STDBModel;
 

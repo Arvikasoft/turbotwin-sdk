@@ -320,7 +320,7 @@ test('displayName onto an existing model without the property is dropped with a 
   assert.equal('displayName' in firstTwin, false, 'displayName not emitted for unwritable model');
 });
 
-test('reusing an import-owned model with a superset of properties queues add_model_property extensions, not a drop (issue #472)', () => {
+test('reusing an import-owned model with a superset of properties queues add_model_property extensions, not a drop', () => {
   // A CSV-only `dtmi:import:Site;1` (just `displayName`, from an earlier plain
   // CSV import) gets reused by a later IFC import mapping GlobalId/Name/IfcClass
   // onto it. dtmi:import:* is import-owned, so the missing 'IfcClass' property
@@ -2598,7 +2598,7 @@ test('sourceRows counts the rows of every sheet the mapping reads, once each', (
   assert.equal(derived.counts.sourceRows, 3);
 });
 
-test('a draft relationship whose target is no model in the project or the spec blocks (#1488)', () => {
+test('a draft relationship whose target is no model in the project or the spec blocks', () => {
   const source = parseSource({ name: 'assay.csv', data: 'sample_id,hole_id,au\nS1,H1,0.5\nS2,H1,0.7\n' });
   const holeContext: ValidationContext = {
     models: [{ dtmi: 'dtmi:import:DrillHole;1', properties: [], relationships: [] }],

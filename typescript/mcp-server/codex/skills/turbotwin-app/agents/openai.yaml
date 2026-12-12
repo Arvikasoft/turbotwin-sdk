@@ -1,0 +1,5 @@
+interface:
+  display_name: 'TurboTwin App'
+  short_description: 'Build a dashboard or app with the TurboTwin SDK'
+  brand_color: '#E07012'
+  default_prompt: 'Use $turbotwin-app to build a dashboard for my twin and test its connection.'

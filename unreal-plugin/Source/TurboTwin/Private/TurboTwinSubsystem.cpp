@@ -162,7 +162,7 @@ void UTurboTwinSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		UE_LOG(LogTemp, Error, TEXT("TurboTwinSubsystem: Failed to get STDBBackendSubsystem!"));
 	}
 
-	// Bind to STDB twin events EARLY - before subscriptions are applied
+	// Bind to Spacetime twin events EARLY - before subscriptions are applied
 	// This ensures we catch OnInsert events for initial twins during subscription sync
 	if (!bSTDBTwinDelegatesBound)
 	{
@@ -173,7 +173,7 @@ void UTurboTwinSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 			SubManager->OnTwinUpdated.AddDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinUpdated);
 			SubManager->OnTwinDeleted.AddDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinDeleted);
 			bSTDBTwinDelegatesBound = true;
-			UE_LOG(LogTemp, Log, TEXT("TurboTwinSubsystem: Bound to STDB twin events (early binding for initial sync)"));
+			UE_LOG(LogTemp, Log, TEXT("TurboTwinSubsystem: Bound to Spacetime twin events (early binding for initial sync)"));
 		}
 	}
 
@@ -191,7 +191,7 @@ void UTurboTwinSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 #if WITH_EDITOR
 	// EndPIE fires only when the user stops PIE — NOT on in-PIE level travel or a
 	// transient network drop — so it's the precise signal that the next play is a
-	// fresh session. A PIE stop drops the persistent STDB websocket unintentionally,
+	// fresh session. A PIE stop drops the persistent Spacetime websocket unintentionally,
 	// so the 2nd+ play returns as a NetworkDrop "reconnect" that would otherwise skip
 	// the project teleport + startup-map travel. See HandleEndPIE / HandleBackendSessionReady.
 	EndPIEHandle = FEditorDelegates::EndPIE.AddUObject(this, &UTurboTwinSubsystem::HandleEndPIE);
@@ -462,7 +462,7 @@ void UTurboTwinSubsystem::HandleWorldCleanup(UWorld* World, bool bSessionEnded, 
 	const EWorldType::Type WorldType = World->WorldType;
 	if (WorldType != EWorldType::PIE && WorldType != EWorldType::Game) return;
 
-	// STDB session is intentionally NOT ended here: USTDBBackendSubsystem is an
+	// Spacetime session is intentionally NOT ended here: USTDBBackendSubsystem is an
 	// engine subsystem that survives PIE so reconnect works. Tools framework is a
 	// world subsystem and gets torn down by the engine. Twin actors live in the
 	// dying world and are destroyed by UWorld::CleanupWorld. We only need to clear
@@ -477,7 +477,7 @@ void UTurboTwinSubsystem::HandleWorldCleanup(UWorld* World, bool bSessionEnded, 
 #if WITH_EDITOR
 void UTurboTwinSubsystem::HandleEndPIE(bool /*bIsSimulating*/)
 {
-	// PIE stopped. The persistent STDB connection stays up (so the next play needs no
+	// PIE stopped. The persistent Spacetime connection stays up (so the next play needs no
 	// re-login), but that means the next session-ready arrives as a NetworkDrop
 	// reconnect — the branch that preserves player position and skips startup-map
 	// travel. Flag the next session-ready to re-run those per-play steps, and clear the
@@ -740,7 +740,7 @@ void UTurboTwinSubsystem::HandleBackendSessionReady(const FString& InConnectionN
 			SubManager->OnTwinUpdated.AddDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinUpdated);
 			SubManager->OnTwinDeleted.AddDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinDeleted);
 			bSTDBTwinDelegatesBound = true;
-			UE_LOG(LogTemp, Warning, TEXT("TurboTwinSubsystem: Fallback binding to STDB twin events (should have been bound in Initialize)"));
+			UE_LOG(LogTemp, Warning, TEXT("TurboTwinSubsystem: Fallback binding to Spacetime twin events (should have been bound in Initialize)"));
 		}
 	}
 
@@ -1787,7 +1787,7 @@ void UTurboTwinSubsystem::HandleBackendSessionDisconnected(const FString& InConn
 	bDeferGeoRefToFirstTwin = false;
 	ClearReferencedTwinGeoRefDeferral();
 
-	// Unbind from STDB twin events (dynamic delegates bound in Initialize)
+	// Unbind from Spacetime twin events (dynamic delegates bound in Initialize)
 	if (bSTDBTwinDelegatesBound)
 	{
 		USTDBSubscriptionManager* SubManager = GEngine->GetEngineSubsystem<USTDBSubscriptionManager>();
@@ -1798,7 +1798,7 @@ void UTurboTwinSubsystem::HandleBackendSessionDisconnected(const FString& InConn
 			SubManager->OnTwinDeleted.RemoveDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinDeleted);
 		}
 		bSTDBTwinDelegatesBound = false;
-		UE_LOG(LogTemp, Log, TEXT("TurboTwinSubsystem: Unbound from STDB twin events"));
+		UE_LOG(LogTemp, Log, TEXT("TurboTwinSubsystem: Unbound from Spacetime twin events"));
 	}
 
 	// Unbind real-time twin spawn/delete delegates (native delegates bound in HandleBackendSessionReady)
@@ -1880,7 +1880,7 @@ void UTurboTwinSubsystem::HandleBackendSessionStateChanged(ESTDBSessionState New
 				SubManager->OnTwinUpdated.AddDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinUpdated);
 				SubManager->OnTwinDeleted.AddDynamic(this, &UTurboTwinSubsystem::HandleSTDBTwinDeleted);
 				bSTDBTwinDelegatesBound = true;
-				UE_LOG(LogTemp, Log, TEXT("TurboTwinSubsystem: Bound STDB twin events before subscription sync"));
+				UE_LOG(LogTemp, Log, TEXT("TurboTwinSubsystem: Bound Spacetime twin events before subscription sync"));
 			}
 		}
 	}
@@ -2248,7 +2248,7 @@ void UTurboTwinSubsystem::GetRegisteredTwinActors(const UWorld* World, TArray<AT
 
 void UTurboTwinSubsystem::SpawnTwinsInEditor()
 {
-    // TODO: FileTree system removed - this function needs to be reimplemented using STDB cache
+    // TODO: FileTree system removed - this function needs to be reimplemented using Spacetime cache
     // For now, just log a warning and return early
     Handlers::LogHandler::AddMessageToLog("SpawnTwinsInEditor: FileTree system removed - use SpawnTwinsFromSTDB instead.", ELogMessageType::Warning);
     return;
@@ -2365,7 +2365,7 @@ void UTurboTwinSubsystem::StartFetchingRelationships()
 
 void UTurboTwinSubsystem::StartFetchingRelationshipsLocally()
 {
-    // With STDB, relationships are auto-synced via subscriptions.
+    // With Spacetime, relationships are auto-synced via subscriptions.
     // This function is kept for API compatibility.
     LevelActors.Empty();
 
@@ -2413,7 +2413,7 @@ void UTurboTwinSubsystem::FetchTwinsCompleted_Implementation(bool bEditor)
 
 void UTurboTwinSubsystem::GetTwinRelationships()
 {
-    // TODO: FileTree system removed - need to implement using STDB cache
+    // TODO: FileTree system removed - need to implement using Spacetime cache
     // UFileTreeSubsystem* FileTreeSubsystem = GEngine->GetEngineSubsystem<UFileTreeSubsystem>();
     // if (FileTreeSubsystem != nullptr) {
     //     UFileTreeHelperTwin* TwinHelper = FileTreeSubsystem->GetFileTreeTwin(EDataSource::STDB);
@@ -2433,7 +2433,7 @@ void UTurboTwinSubsystem::GetTwinRelationships()
 
 void UTurboTwinSubsystem::UpdateRelationships(const FString& TwinId)
 {
-    // Deprecated: Relationships are auto-synced via STDB subscriptions
+    // Deprecated: Relationships are auto-synced via Spacetime subscriptions
     CachedTwinId = TwinId;
 }
 
@@ -2465,7 +2465,7 @@ bool UTurboTwinSubsystem::DeleteOrphanedTwinActors(TArray<ATwinActor*> ActorsToD
     return true;
 }
 
-//~ Begin SpacetimeDB Twin Spawning
+//~ Begin Spacetime Twin Spawning
 
 TSubclassOf<ATwinActor> UTurboTwinSubsystem::ResolveTwinActorClass(
     const FString& TwinId,
@@ -2480,7 +2480,7 @@ TSubclassOf<ATwinActor> UTurboTwinSubsystem::ResolveTwinActorClass(
         return nullptr;
     }
 
-    // Priority 1: STDB twin_ue_class (per-twin database override — highest priority)
+    // Priority 1: Spacetime twin_ue_class (per-twin database override — highest priority)
     UTTcDbConnection* CoreConn = FSTDBHelperUtilities::GetCoreConnection(ConnectionName);
     if (CoreConn && CoreConn->Db && CoreConn->Db->TwinUeClass && !TwinId.IsEmpty())
     {
@@ -2497,7 +2497,7 @@ TSubclassOf<ATwinActor> UTurboTwinSubsystem::ResolveTwinActorClass(
         }
     }
 
-    // Priority 2: STDB model_ue_class (per-model database override)
+    // Priority 2: Spacetime model_ue_class (per-model database override)
     if (CoreConn && CoreConn->Db && CoreConn->Db->ModelUeClass && !Dtmi.IsEmpty())
     {
         FTTcModelUeClassType Row = CoreConn->Db->ModelUeClass->Dtmi->Find(Dtmi);
@@ -2880,7 +2880,7 @@ bool UTurboTwinSubsystem::SetupGeoReferencing(UObject* WorldContextObject, const
         return false;
     }
 
-    // Get project geo-location from STDB cache
+    // Get project geo-location from Spacetime cache
     double Latitude = 0.0;
     double Longitude = 0.0;
     double Altitude = 0.0;
@@ -3352,7 +3352,7 @@ void UTurboTwinSubsystem::ClearTwinSpawnCaches()
 
 //~ End Twin Spawn Caching
 
-//~ End SpacetimeDB Twin Spawning
+//~ End Spacetime Twin Spawning
 
 //~ Begin Real-time Twin Spawning
 
@@ -3560,7 +3560,7 @@ void UTurboTwinSubsystem::FlushModelColors()
 FTTcDigitalTwinType UTurboTwinSubsystem::CreateEmptyTwin(const FString& ModelId, const FString& TwinId)
 {
     // Create new twin struct and set required params
-    // Note: Actual twin creation should use STDB reducer calls, not this local struct creation
+    // Note: Actual twin creation should use Spacetime reducer calls, not this local struct creation
     FTTcDigitalTwinType Twin;
     Twin.TwinId = TwinId;
     Twin.Dtmi = ModelId;
@@ -3578,7 +3578,7 @@ bool UTurboTwinSubsystem::GetNewTwinRequested()
     return bNewTwinRequested;
 }
 
-//~ Begin STDB Twin Event Callbacks
+//~ Begin Spacetime Twin Event Callbacks
 
 void UTurboTwinSubsystem::HandleSTDBTwinAdded(const FTTcDigitalTwinType& NewTwin)
 {
@@ -3679,7 +3679,7 @@ void UTurboTwinSubsystem::HandleSTDBTwinDeleted(const FTTcDigitalTwinType& Delet
 	}
 }
 
-//~ End STDB Twin Event Callbacks
+//~ End Spacetime Twin Event Callbacks
 
 //~ Begin Marker Display Controls
 

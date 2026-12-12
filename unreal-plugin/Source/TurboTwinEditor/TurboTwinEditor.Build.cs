@@ -14,7 +14,7 @@ public class TurboTwinEditor : ModuleRules
             "TurboTwin", //include runtime module
             "TurboTwinAssets", // the asset actor, mesh caches and runtime USD loading
             "TurboTwinUSD", // UCookedUsdManifest, which the cook commandlet writes
-            "STDBIntegration", //include SpacetimeDB integration for GetSTDBModels
+            "STDBIntegration", //include Spacetime integration for GetSTDBModels
             "STDBCoreModuleBindings", //include STDB bindings for FTTcDtdlInterfaceType
             "Core",
             "CoreUObject",

@@ -14,7 +14,7 @@
 
 void USTDBBackendSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
-	DigitalTwinBackendName = "Spacetime DB";
+	DigitalTwinBackendName = "Spacetime";
 
 	bIsConfigSet = false;
 }
@@ -74,7 +74,7 @@ bool USTDBBackendSubsystem::ValidateConnectionConfig(const TMap<FString, FString
 	if (!IsUrlValid(STDBConfig.Host))
 	{
 		FString ErrorMessage = "URL not valid";
-		UE_LOG(LogTemp, Error, TEXT("STDB Config Error: %s"), *ErrorMessage);
+		UE_LOG(LogTemp, Error, TEXT("Spacetime Config Error: %s"), *ErrorMessage);
 		return false;
 	}
 
@@ -135,14 +135,14 @@ bool USTDBBackendSubsystem::ConvertMapToSTDBAuthInfo(const TMap<FString, FString
         else
         {
             FString ErrorMessage = TEXT("Host is empty.");
-            UE_LOG(LogTemp, Error, TEXT("STDB Config Error: %s"), *ErrorMessage);
+            UE_LOG(LogTemp, Error, TEXT("Spacetime Config Error: %s"), *ErrorMessage);
             ConfigIsValid = false; // Missing required field
         }
     }
     else
     {
         FString ErrorMessage = TEXT("Host not set.");
-        UE_LOG(LogTemp, Error, TEXT("STDB Config Error: %s"), *ErrorMessage);
+        UE_LOG(LogTemp, Error, TEXT("Spacetime Config Error: %s"), *ErrorMessage);
         ConfigIsValid = false; // Missing required field
     }
 
@@ -157,14 +157,14 @@ bool USTDBBackendSubsystem::ConvertMapToSTDBAuthInfo(const TMap<FString, FString
         else
         {
             FString ErrorMessage = TEXT("ModuleName is empty.");
-            UE_LOG(LogTemp, Error, TEXT("STDB Config Error: %s"), *ErrorMessage);
+            UE_LOG(LogTemp, Error, TEXT("Spacetime Config Error: %s"), *ErrorMessage);
             ConfigIsValid = false; // Missing required field
         }
     }
     else
     {
         FString ErrorMessage = TEXT("ModuleName not set.");
-        UE_LOG(LogTemp, Error, TEXT("STDB Config Error: %s"), *ErrorMessage);
+        UE_LOG(LogTemp, Error, TEXT("Spacetime Config Error: %s"), *ErrorMessage);
         ConfigIsValid = false; // Missing required field
     }
 
@@ -235,7 +235,7 @@ void USTDBBackendSubsystem::ResetSessionState()
 
 /**
  * Classifies a raw error message as auth-related or generic connection failure.
- * Returns AuthFailed when the message contains keywords that match how STDB
+ * Returns AuthFailed when the message contains keywords that match how Spacetime
  * (and the underlying WebSocket layer) reports unauthorized / forbidden errors.
  */
 static ESTDBSessionErrorKind ClassifyErrorKind(const FString& ErrorMessage)
@@ -427,10 +427,17 @@ void USTDBBackendSubsystem::HandleConnectionSuccess(const FString& ConnectionId,
 	UserIdentity = Identity;
 	CachedToken = TokenRef; // the token the core admitted; empty at StartSTDBSession when login ran later
 
-	// All modules are connected when OnConnected fires
+	// All modules are connected when OnConnected fires, except Telemetry when the project has
+	// none (a new project deploys Core only): then TelemetryConnection is null.
+	const USTDBConnectionManager* ConnMgr = GEngine->GetEngineSubsystem<USTDBConnectionManager>();
+	ModuleHealth.bTelemetryDeployed = !ConnMgr || ConnMgr->HasTelemetryModule(ConnectionId);
 	ModuleHealth.bCoreConnected = true;
-	ModuleHealth.bTelemetryConnected = true;
+	ModuleHealth.bTelemetryConnected = ModuleHealth.bTelemetryDeployed;
 	ModuleHealth.bMultiplayerConnected = true;
+	if (!ModuleHealth.bTelemetryDeployed)
+	{
+		UE_LOG(LogTemp, Log, TEXT("STDBBackendSubsystem: Telemetry is not deployed for this project ('%s'); telemetry streams and history stay empty."), *ConnectionId);
+	}
 
 	// The normal subscribe flow covers these sockets, so drops recorded while connecting are moot.
 	bCoreRecoveryPending = false;
@@ -708,7 +715,7 @@ void USTDBBackendSubsystem::HandleModuleDisconnected(const FString& ConnectionId
 			{
 				ESTDBSessionErrorKind Classified = ClassifyErrorKind(Error);
 
-				// Heuristic for the common "wrong user" case: when SpacetimeDB
+				// Heuristic for the common "wrong user" case: when Spacetime
 				// rejects the token at WebSocket upgrade, the close frame carries
 				// no reason body, so the SDK reports an empty Error string and
 				// keyword matching can't classify it. If the drop happened before

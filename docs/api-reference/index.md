@@ -1,16 +1,16 @@
 # Reducer API Reference
 
-Reducers are SpacetimeDB's server-side write operations. They validate input, modify table data atomically, and trigger real-time subscription updates to all connected clients.
+A reducer is a server operation that validates a change and commits it in one transaction. A successful write updates clients subscribed to the affected rows.
 
-All reducer calls use **object parameters** (SpacetimeDB SDK v1.11+):
+Use the [TypeScript quick start](../typescript/getting-started.md) to create `connections`. Pick the module that owns the data, then pass the reducer one argument object. For example, to create a sensor in a project that already has the Sensor model, run this once with write access.
 
 ```typescript
-// Correct — object parameter
-connections.core.reducers.addTwin({ twinId: 'sensor-001', dtmi: 'dtmi:com:example:Sensor;1' });
-
-// Wrong — positional parameters (silently fails)
-connections.core.reducers.addTwin('sensor-001', 'dtmi:com:example:Sensor;1');
+await connections.core.reducers.addTwin({
+  twinData: { twinId: 'sensor-001', dtmi: 'dtmi:com:example:Sensor;1' },
+});
 ```
+
+Await each call and handle rejections. A sequence of calls commits one at a time. If the second fails, the first can still have changed your project.
 
 ## Reducer Categories
 
@@ -23,21 +23,14 @@ connections.core.reducers.addTwin('sensor-001', 'dtmi:com:example:Sensor;1');
 | [Graph Import/Export](graph.md) | Core + Telemetry | Bulk import/export of models, twins, relationships |
 | [Metadata](metadata.md) | Core + Telemetry | Spatial location, orientation, visual assets |
 | [Multiplayer Commands](multiplayer-commands.md) | Multiplayer | Camera, highlight, and selection commands for guided / agent-driven sessions |
-| [System](system.md) | Core | Configuration, data management, model versioning |
+| [System](system.md) | Core + Telemetry | Configuration, data management, model versioning |
 
 ## Module Locations
 
-Reducers are split across two modules. Make sure you call each reducer on the correct connection:
+Core owns twins and links. Telemetry owns streams and values. Multiplayer delivers commands to a session. For instance, creating a sensor and recording its first reading involves all three steps below.
 
-```typescript
-// Core Module reducers
-connections.core.reducers.addTwin({ ... });
-connections.core.reducers.updatePropertyFloat({ ... });
-connections.core.reducers.addRelationship({ ... });
+1. Create the twin in Core.
+2. Create the stream in Telemetry and link it to the twin in Core.
+3. Send a reading to the stream in Telemetry.
 
-// Telemetry Module reducers
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({ ... });
-connections.telemetry.reducers.sendTransformByStreamName({ ... });
-```
-
-See [Dual-Module Architecture](../architecture.md) for details on the module split.
+Follow the [telemetry example](../typescript/getting-started.md#5-telemetry-workflow) for the complete sequence. See [Database naming](../getting-access.md#database-naming-convention) for how databases are shared across projects.

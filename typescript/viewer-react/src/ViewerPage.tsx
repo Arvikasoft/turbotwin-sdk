@@ -218,8 +218,8 @@ import { fmtDay } from './timelineHidden';
 import PendingTwinsPanel from './panels/PendingTwinsPanel';
 import { usePendingTwins, type PendingTwinsController } from './usePendingTwins';
 import { pendingTwinPoints } from './pendingTwinPoints';
-import { DbConnection as CoreDbConnection } from '@turbotwin/sdk/src/generated/core';
-import type { ProjectSurface } from '@turbotwin/sdk/src/generated/core/types';
+import { DbConnection as CoreDbConnection } from '@turbotwin/sdk/generated/core';
+import type { ProjectSurface } from '@turbotwin/sdk/generated/core';
 
 /** A built-in tool the host can hide from the rail. */
 /** Host overlay id for the hovered surface footprint (one at a time). */
@@ -3101,7 +3101,7 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
             // The viewer gave the camera back on its own — the user panned off a
             // followed twin or grabbed the camera mid-orbit. Drop our follow state
             // so the menu stops offering "Stop following / Stop orbiting" for a
-            // twin the camera no longer tracks (#1356). Only when it still matches,
+            // twin the camera no longer tracks. Only when it still matches,
             // so a follow started again in the meantime is left running.
             setFollowingTwinId((cur) => (cur === msg.twinId ? null : cur));
             if (followIntentRef.current === msg.twinId) followIntentRef.current = null;

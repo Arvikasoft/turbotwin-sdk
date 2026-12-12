@@ -16,7 +16,7 @@ export default defineConfig({
     outputOptions: { comments: { jsdoc: false } },
   },
   // `vp lint` (Oxlint): the one rule the ESLint config it replaced had on.
-  // SpacetimeDB reducer calls (`conn.reducers.X(...)`) return Promises that
+  // Spacetime reducer calls (`conn.reducers.X(...)`) return Promises that
   // reject on the wire, and an un-awaited rejection is dropped silently: the
   // caller is the only party notified. Await every reducer call, or `void` it
   // when it has its own .catch (the startup joinMultiplayer, for example).

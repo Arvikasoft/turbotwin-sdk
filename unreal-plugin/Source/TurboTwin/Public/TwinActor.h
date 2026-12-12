@@ -43,56 +43,71 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnTransformUpdated, double /*Latitude*/,
  *  or the raw geo coord wins. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTwinLocationAppliedFromMetadata, const FString&, TwinIdRef);
 
-// ----- Telemetry Transform Spring Interpolation -----
+// ----- Telemetry Transform Playback -----
 
-/** Spring-based interpolation state for telemetry-driven Dynamic twins.
- *  Uses a critically damped spring chasing a velocity-extrapolated predicted target.
- *  Never hard-stops — decelerates smoothly when data is stale. */
-struct FTwinTransformSpringState
+/** Jitter-buffer playback of a Dynamic twin's twin_transform stream: the moving-twin rule
+ *  shared with the Bevy viewer's StreamState.
+ *
+ *  Samples are kept by EVENT TIME and drawn by a playback clock that runs a per-stream delay
+ *  behind the live edge: 1.25 x the longest event-time gap of the last minute, between 2.5 s and
+ *  15 s, so a 5 s stream is drawn about 6 s behind and still between real samples. The delay is
+ *  raised at once and lowered only once the gaps call for less than 0.8 x of it, so it cannot flap.
+ *  The clock is steered only through its RATE (plus or minus 10 %), so the drawn motion never jumps
+ *  or reverses. Past the newest sample the clock brakes while the next sample is not yet overdue,
+ *  and coasts (10 s at most, then holds) only in an outage. When data returns after a coast, the
+ *  drawn pose becomes a knot the twin heads on from, so the coast's error is never snapped away.
+ *
+ *  A repeated position is a real sample: the twin stood still until that event time.
+ *
+ *  This replaced dead reckoning ahead of the data (EMA velocity times age, chased by a spring),
+ *  which overshot every stop, rolled back, and swung wide in turns. Do not bring it back. */
+struct FTwinTransformPlayback
 {
-	// Last known GPS position (in Unreal world space)
-	FVector TargetPosition = FVector::ZeroVector;
-	FRotator TargetRotation = FRotator::ZeroRotator;
-	double LastUpdateTime = 0.0;
+	/** Take one live sample. EventTime: seconds on the event timeline. Now: the local clock. */
+	void Push(double EventTime, const FVector& Position, const FQuat& Rotation, double Now);
 
-	// Velocity estimation (EMA-smoothed from consecutive GPS deltas)
-	FVector EstimatedVelocity = FVector::ZeroVector;
-	double AverageInterval = 5.0;
+	/** Advance the playback clock by Dt seconds at local time Now and update the drawn pose. */
+	void Advance(double Dt, double Now);
 
-	// Spring state (position is the actor's location, velocity drives the spring)
-	FVector SpringVelocity = FVector::ZeroVector;
+	/** Longest live event-time gap of the last minute, 0 before the second sample. */
+	double Cadence() const;
 
-	// Tuning
-	float Halflife = 1.0f;              // Seconds for distance-to-target to halve
-	float MaxExtrapolationFactor = 1.5f; // Extrapolate up to 1.5× average interval
+	bool HasSamples() const { return Samples.Num() > 0; }
 
-	int32 UpdateCount = 0;
+	/** Buffered samples, at most 64. */
+	int32 NumSamples() const { return Samples.Num(); }
+
+	/** The pose drawn this frame (before any terrain clamp), and its velocity in cm/s. */
+	FVector DrawnPosition = FVector::ZeroVector;
+	FQuat DrawnRotation = FQuat::Identity;
+	FVector DrawnVelocity = FVector::ZeroVector;
+
+	/** Current playback delay behind the live edge, seconds. */
+	double Delay = 2.5;
+
+private:
+	struct FSample
+	{
+		double EventTime;
+		FVector Position;
+		FQuat Rotation;
+	};
+
+	void Append(const FSample& Sample, double Now);
+	void ObserveGap(double EventTime, double Gap);
+	FSample SampleAt(double T) const;
+
+	/** Oldest first. */
+	TArray<FSample> Samples;
+	/** Recent live (event time, gap to the sample before). */
+	TArray<TPair<double, double>> Gaps;
+	/** Local-clock arrival of the newest sample: projects the live edge between samples. */
+	double NewestArrival = 0.0;
+	/** Playback clock on the event timeline, unset until the first Advance. */
+	TOptional<double> Cursor;
+	/** Last trusted velocity, cm/s, for the coast past the newest sample in an outage. */
+	FVector CoastVelocity = FVector::ZeroVector;
 };
-
-namespace TwinSpringMath
-{
-	inline float HalflifeToDamping(float Halflife)
-	{
-		return (4.0f * 0.693f) / (Halflife + 1e-5f);
-	}
-
-	inline float FastNegExp(float X)
-	{
-		return 1.0f / (1.0f + X + 0.48f * X * X + 0.235f * X * X * X);
-	}
-
-	/** Critically damped spring — exact analytic solution (Daniel Holden).
-	 *  Frame-rate independent, no Euler drift. */
-	inline void SpringDamperExact(FVector& Pos, FVector& Vel, const FVector& Target, float Halflife, float Dt)
-	{
-		const float Y = HalflifeToDamping(Halflife) / 2.0f;
-		const FVector J0 = Pos - Target;
-		const FVector J1 = Vel + J0 * Y;
-		const float EYDT = FastNegExp(Y * Dt);
-		Pos = EYDT * (J0 + J1 * Dt) + Target;
-		Vel = EYDT * (Vel - J1 * Y * Dt);
-	}
-}
 
 UCLASS(Blueprintable, BlueprintType)
 class TURBOTWIN_API ATwinActor : public AMarkerActor, public ITurboTwinInterface,public ITwinInteractionInterface, public ITurboTwinListener
@@ -211,9 +226,9 @@ public:
 	bool IsTwinDataValid(const FTTcDigitalTwinType& InTwinData) const;
 
 	/**
-	 * Get twin data from STDB cache.
+	 * Get twin data from Spacetime cache.
 	 * @param bSuccess Output parameter indicating if the twin was found in cache
-	 * @return The twin data from STDB cache
+	 * @return The twin data from Spacetime cache
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Data")
 	FTTcDigitalTwinType GetTwinData(bool& bSuccess) const;
@@ -302,7 +317,7 @@ public:
 	// ========================================================================
 
 	/**
-	 * Get relationships for this twin from STDB cache.
+	 * Get relationships for this twin from Spacetime cache.
 	 * @param TargetingType Filter for incoming, outgoing, or all relationships
 	 * @return Array of relationships
 	 */
@@ -333,7 +348,7 @@ public:
 	// ========================================================================
 
 	/**
-	 * Get all properties for this twin from STDB cache.
+	 * Get all properties for this twin from Spacetime cache.
 	 * @param bSuccess Output parameter indicating if properties were found
 	 * @return FSTDBTypeHolder containing all properties organized by type
 	 */
@@ -341,7 +356,7 @@ public:
 	FSTDBTypeHolder GetProperties(bool& bSuccess) const;
 
 	/**
-	 * Get the geospatial coordinates for this twin from STDB metadata.
+	 * Get the geospatial coordinates for this twin from Spacetime metadata.
 	 * @param bSuccess Output parameter indicating if coordinates were found
 	 * @return FVector with X=Longitude, Y=Latitude, Z=Altitude
 	 */
@@ -461,7 +476,7 @@ public:
 	UPROPERTY(BlueprintReadWrite, Category = "Twin Data")
 	FString ModelDtmi;
 
-	/** Get the location mode for this twin (reads from STDB cache) */
+	/** Get the location mode for this twin (reads from Spacetime cache) */
 	UFUNCTION(BlueprintPure, Category = "Twin Location")
 	ETTcLocationModeType GetLocationMode() const;
 
@@ -470,7 +485,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Twin Location")
 	FOnTwinLocationAppliedFromMetadata OnLocationAppliedFromMetadata;
 
-	/** Get the dynamic location stream name (reads from STDB cache) */
+	/** Get the dynamic location stream name (reads from Spacetime cache) */
 	UFUNCTION(BlueprintPure, Category = "Twin Location")
 	FString GetDynamicLocationStreamName() const;
 
@@ -481,7 +496,7 @@ public:
 	FString GetConnectionName();
 	 
 	/**
-	 * Loads and attaches a visual model (USD) based on SpacetimeDB associations.
+	 * Loads and attaches a visual model (USD) based on Spacetime associations.
 	 * Dynamically creates a UTwinVisualModelComponent if one doesn't already exist.
 	 * Override in subclasses for custom model loading behavior.
 	 */
@@ -515,7 +530,7 @@ public:
 	 *
 	 * Deliberately a NEW accessor rather than a redefinition of GetActorLocation(): the actor pivot
 	 * remains the twin's authoritative georeferenced identity — it is what the gizmo edits and what
-	 * gets written back to STDB via UpdateTwinStaticLocation. Authoring and write-back paths must
+	 * gets written back to Spacetime via UpdateTwinStaticLocation. Authoring and write-back paths must
 	 * keep using GetActorLocation(), or a twin would start persisting its mesh centroid as its
 	 * own location.
 	 */
@@ -619,8 +634,8 @@ protected:
 
 	FVector LastPosition;
 
-	/** Spring interpolation state for Dynamic twins. Null for Static/None (zero cost). */
-	TUniquePtr<FTwinTransformSpringState> SpringState;
+	/** Transform playback for Dynamic twins. Null for Static/None (zero cost). */
+	TUniquePtr<FTwinTransformPlayback> Playback;
 
 	/** True once a Dynamic twin has received its first transform update (and is now visible). */
 	bool bDynamicLocationReceived = false;
@@ -670,7 +685,7 @@ public:
 	/** The twin's geometry bounds in ACTOR-LOCAL space, cached by UpdateMarkerAnchorOffset from
 	 *  the spawned visual model. Invalid until a visual model with real bounds loads.
 	 *
-	 *  Stored local rather than world deliberately: a twin re-applies its own transform from STDB on
+	 *  Stored local rather than world deliberately: a twin re-applies its own transform from Spacetime on
 	 *  every metadata insert/update — and a reconnect's initial sync re-delivers the whole metadata
 	 *  snapshot to surviving actors — so a cached world point would go stale on every reconnect.
 	 *  A local box also swings correctly when the actor's rotation is set again, because the
@@ -679,7 +694,7 @@ public:
 
 private:
 
-	/** Look up this twin's metadata row from the SpacetimeDB client cache */
+	/** Look up this twin's metadata row from the Spacetime client cache */
 	FTTcTurboTwinMetadataType GetMetadataFromCache() const;
 
 	/**
@@ -728,31 +743,24 @@ public:
 	/**
 	 * @brief How fast this twin is moving on screen, in Unreal world units per second (cm/s).
 	 *
-	 * Nothing is computed here: the value is read straight off the existing dynamic-twin spring
-	 * state, so it is the RENDERED motion (the velocity of the critically damped spring that
-	 * actually drives the actor), not the raw telemetry-derived estimate. That is what animation
-	 * should match: wheel spin or tread scroll driven by this value stays in step with what the
-	 * viewer sees, and it is per-frame smooth by construction.
+	 * Nothing is computed here: the value is read straight off the dynamic-twin transform
+	 * playback, so it is the RENDERED motion (the velocity of the drawn pose that actually drives
+	 * the actor), not a raw telemetry-derived estimate. That is what animation should match: wheel
+	 * spin or tread scroll driven by this value stays in step with what the viewer sees.
 	 *
-	 * Returns a zero vector for twins that have no spring state (Static or None location mode, and
+	 * Returns a zero vector for twins that have no playback (Static or None location mode, and
 	 * Dynamic twins that have not received a transform update yet): nothing is moving them.
 	 *
 	 * The Z component is zeroed while dynamic twins are clamped to the terrain, because the clamp
-	 * rewrites Z after the spring on every frame, which makes the spring's Z terrain noise (and
+	 * rewrites Z after the playback on every frame, which makes the drawn Z terrain noise (and
 	 * Cesium tile LOD pops) rather than motion. XY is unaffected.
-	 *
-	 * Beyond the distance-LOD threshold Tick snaps the actor to its target instead of springing it,
-	 * so there is no spring velocity to read. The contract still holds: while snapping, the rendered
-	 * motion is the target's own motion, and Tick keeps the field in step with the existing
-	 * confidence-decayed telemetry estimate so a distant twin reports its real speed and a distant
-	 * twin that has stopped reporting winds down to zero.
 	 *
 	 * For start/stop state (motion badges, idle particles) prefer the
 	 * ITurboTwinListener::OnTwinMovingChanged event over polling this.
 	 *
 	 * @return The twin's rendered velocity in cm/s.
 	 */
-	UFUNCTION(BlueprintPure, Category = "TurboTwin|Twins", meta = (DisplayName = "Get Twin Velocity", Keywords = "turbotwin twin velocity speed motion moving rendered spring"))
+	UFUNCTION(BlueprintPure, Category = "TurboTwin|Twins", meta = (DisplayName = "Get Twin Velocity", Keywords = "turbotwin twin velocity speed motion moving rendered playback"))
 	FVector GetTwinVelocity() const;
 
 private:

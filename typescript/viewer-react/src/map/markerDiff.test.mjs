@@ -5,7 +5,7 @@ import { diffPositions } from './markerDiff.ts';
 
 const at = (pairs) => new Map(pairs);
 
-test('identical entries re-sent move nothing, wherever the marker shows (#1392)', () => {
+test('identical entries re-sent move nothing, wherever the marker shows', () => {
   // The layer keeps this record. A spiderfy moves the marker on screen, not the record.
   const last = new Map();
   diffPositions(last, at([['a', [59.3, 18.1]]]));

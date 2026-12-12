@@ -1,7 +1,7 @@
 """turbotwin.sats — the SATS JSON codec.
 
-SpacetimeDB's HTTP API speaks "SATS JSON": a JSON encoding of the Algebraic
-Type System (SATS) values used throughout SpacetimeDB (reducer/procedure
+Spacetime's HTTP API speaks "SATS JSON": a JSON encoding of the Algebraic
+Type System (SATS) values used throughout Spacetime (reducer/procedure
 arguments, `/sql` rows, `/schema` type descriptions). SATS JSON is **not
 self-describing** — the same JSON shape (e.g. a bare `5`, or `{"x": 1}`) means
 different things depending on the *declared* `AlgebraicType`. This module is
@@ -437,7 +437,7 @@ def _is_option(st: SumType) -> Optional[AlgebraicType]:
 
 
 class Identity:
-    """A SpacetimeDB `Identity` (256-bit). Ergonomic wrapper over the raw
+    """A Spacetime `Identity` (256-bit). Ergonomic wrapper over the raw
     `__identity__` u256; converts to/from a 64-char hex string."""
 
     __slots__ = ("value",)
@@ -470,7 +470,7 @@ class Identity:
 
 
 class ConnectionId:
-    """A SpacetimeDB `ConnectionId` (128-bit). Ergonomic wrapper over the raw
+    """A Spacetime `ConnectionId` (128-bit). Ergonomic wrapper over the raw
     `__connection_id__` u128; converts to/from a 32-char hex string."""
 
     __slots__ = ("value",)

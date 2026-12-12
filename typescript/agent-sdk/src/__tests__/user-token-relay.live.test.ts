@@ -1,5 +1,5 @@
 /**
- * LIVE verification of the user-token relay against a local SpacetimeDB
+ * LIVE verification of the user-token relay against a local Spacetime
  * server (ws://localhost:3000, database `test-mp`).
  *
  * Skipped unless STDB_LIVE=1 (needs a running local server). Publishing seats

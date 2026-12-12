@@ -1,161 +1,115 @@
-# CAD & Survey Import
+# Import a CAD drawing or survey surface
 
-This guide shows how to put a mine design or a survey surface from your CAD or
-mine-planning software into a TurboTwin project. You need only a web browser.
-You do not install anything. When you give the coordinate system of the
-drawing (Step 4), TurboTwin puts the drawing at its real position on the map.
-It shows in the project's 3D view when the project has a location near the
-drawing (Step 6 helps you with this).
+Bring a terrain surface, pit design or structure into your project's 3D view.
+TurboTwin converts each layer you choose into a 3D model and uses the
+drawing's coordinate system to place it on the map.
 
-The screenshots come from a test project. Your names and your data are
-different.
+Already imported this drawing? [Replace the source file](cad-update-drawing.md)
+to keep its position, or [correct its coordinate system](cad-change-coordinate-system.md)
+without uploading it again.
 
 ## Before you start
 
-1. **A TurboTwin account.** Sign in at your instance URL (the web address you
-   got with your account) with the account that you got from your admin.
-2. **The Writer role (or higher) in your project.** Without it, the **Assets**
-   icon is not in the menu. Ask your project admin for the role.
-3. **A DXF file of the drawing.** Export the triangulations (surfaces) to
-   DXF. See [Which file to upload](cad-reference.md#which-file-to-upload).
-4. **The coordinate system of the drawing (its EPSG code).** It depends on
-   where the site is: `32612`, for example, is only for UTM zone 12N. See
-   [EPSG codes](cad-placement.md#epsg-codes).
-5. **A computer that can show 3D.** Use an up-to-date Chrome or Edge browser
-   with hardware acceleration on.
+- Sign in at your instance URL with the **Writer** role or higher in the
+  project. Ask your project admin for access if **Assets** is missing.
+- Export your surfaces as 3D faces in a DXF. You can also use a ZIP or a
+  survey STL. Check [which file to upload](cad-reference.md#which-file-to-upload).
+- Ask the surveyor or designer for the drawing's [EPSG code](cad-placement.md#epsg-codes).
+  If you don't have it, you can import the drawing now and place it later.
+- Use a recent version of Chrome or Edge with hardware acceleration enabled.
 
 ## Open the project
 
-1. Open your instance URL and sign in. The start page of your organization
-   opens.
-2. Click your project's card under **Project Quick Access**. The top bar shows
-   `<organization> / <project>`. The card also shows the short name of the
-   project (for example `demo-project`). Some lists use this short name.
-3. In the menu on the left, click **Assets**: the box icon in the group marked
-   **DIST** (**DISTRIBUTION** when the menu is wide). When the menu is narrow,
-   it shows only icons: put the mouse on an icon to see its name.
+On your organization's start page, find **Project Quick Access**. Note the
+project's short name, such as `demo-project`, then open its card. Check the
+organization and project in the top bar.
 
-![The Assets icon in the left menu](images/cad-import/1-assets-menu.png)
+Select **Assets** in the left menu under **Distribution**. If the menu is
+collapsed, look for the box icon under **DIST**. The asset list may be empty.
 
-The list of the project's assets (3D models and files) opens. It can be empty.
+![Collapsed sidebar with the box icon highlighted and the Assets tooltip open](images/cad-import/1-assets-menu.png)
 
 ## Step 1: Start a new asset
 
-1. Click **New Asset** (top right). The **New Asset** window opens.
-2. Drag your `.dxf` or `.zip` file onto the box "Drop a 3D file to import
-   now", or click **Browse** in that box and select the file. The window says
-   "CAD drawing: you choose its layers and coordinate system next". The steps at the top of the
-   window have the same numbers as the steps of this guide: **1 File**,
-   **2 Upload & read**, **3 Layers**, **4 Coordinate system**, **5 Convert**
-   and **6 Done**.
-3. Check **Asset Name**. By default, it is the file name without the
-   extension. You can change it. The name must be unique in the project.
-4. Check that **Scope** shows the short name of your project. If it shows
-   **Organization**, click the field, type the first letters of your project's
-   short name, and select it. See [Scope](cad-reference.md#scope).
-5. Click **Create & Import**.
-
-If the window shows a message, see [CAD Import
-Troubleshooting](cad-troubleshooting.md).
+1. Select **New Asset** in the top right.
+2. Drag your file into **Drop a 3D file to import now** or select **Browse**.
+   For a CAD drawing, the window shows six steps from **File** to **Done**.
+3. Check **Asset Name**. TurboTwin uses the filename without its extension.
+   Choose a unique name in this project.
+4. Check **Scope**. If you see **Organization**, type the first few letters of
+   your project's short name and select it. [Scope determines who can use the asset](cad-reference.md#scope).
+5. Select **Create & Import**.
 
 ## Step 2: Upload and read the file
 
-The window says **Preparing the file…**, then **Uploading…** with a progress
-bar. Then the server reads the file: its layers, its extent, its unit, and the
-coordinate system it declares, if any. The text changes several times (for
-example **Starting…**, **Reading layers**, **Downloading…**), and it can stay
-the same for about one minute. This is normal. A small file takes about one
-minute. A large file can take several minutes.
+Keep the window open while the server reads the layers, bounds, units and any
+coordinate system in the file. Progress can pause for about a minute. Large
+files can take several minutes.
 
-Keep the window open until the **Layers** step opens (for a drawing with only
-one layer, the **Coordinate system** step). See [Leave the import before it
-ends](cad-reference.md#leave-the-import-before-it-ends).
+A drawing with a single layer goes straight to **Coordinate system**. For a
+drawing with multiple layers, [closing the window early](cad-reference.md#leave-the-import-before-it-ends)
+can leave all the layers in one asset.
 
 ## Step 3: Choose the layers
 
-The window shows one row for each layer, with its number of triangles, its
-size and its shape (**surface** or **solid**). For each layer, select a
-**Role**:
+Review the triangle count, size and shape of each layer. Check the suggested
+**Role** against what the layer represents. For example, a pit design may
+appear as terrain because of its name.
 
-- **Terrain**: the ground, for example a topography surface.
-- **Object**: everything else, for example a design solid, a dump or a
-  structure.
-- **Skip**: do not import this layer.
+| Role | When to use it |
+| --- | --- |
+| **Terrain** | The layer represents the ground, such as a surveyed surface. |
+| **Object** | The layer represents a structure, dump or design solid. |
+| **Skip** | You want to leave the layer out of this import. |
 
-TurboTwin suggests a role for each layer. Check the suggestions: a pit design
-can be suggested as Terrain because of its name. See
-[Layers](cad-reference.md#layers).
-
-The column **Show in the project** is used only for terrain layers. If you
-have more than one terrain layer, select the one to show. TurboTwin imports
-the other terrain layers too, but hides them. Click **Next**.
+If you keep several terrain layers, choose one under **Show in the project**.
+TurboTwin imports the others and hides them initially. Select **Next**.
 
 ## Step 4: Enter the coordinate system
 
-![The coordinate system step](images/cad-import/2-coordinate-system.png)
+1. Enter or verify **Coordinate system (EPSG code)**. For example, WGS 84 /
+   UTM zone 12N accepts `32612`, `epsg:32612` or `EPSG:32612`. You can type the
+   code directly. [Check any suggested code](cad-placement.md#where-a-suggested-code-comes-from)
+   with the person who supplied the file.
+2. Compare the model and project locations on the map. Hover over each marker
+   to see its label. If the code isn't in the list, the map shows the position
+   after conversion.
+3. If the location looks right, select **Convert**.
 
-1. Type the drawing's code in **Coordinate system (EPSG code)**. The code
-   depends on where the site is. For example, `32612` is only for UTM zone
-   12N; you can type it as `32612`, `epsg:32612` or `EPSG:32612`. The list
-   then shows the matching zone. You do not have to select it.
-2. Look at the map. The orange dot shows where the drawing will be. If the
-   project has a location, a blue dot shows it. Put the mouse on a dot to see
-   its name, **Where the model lands** or **Project location**. If the code is
-   not in the list, the map says "The map shows the position after the
-   conversion." instead.
-3. Click **Convert**.
+![EPSG 32612 places the model at the orange dot southeast of the blue project marker in this example](images/cad-import/2-coordinate-system.png)
 
-At each decision:
+**If the drawing lands far from the project**, check the code and UTM zone
+before continuing. See [Far from the project](cad-placement.md#far-from-the-project).
 
-- The field is filled in already: check the code. See [Where a suggested code
-  comes from](cad-placement.md#where-a-suggested-code-comes-from).
-- "This lands N km from this project's location": the code is probably wrong.
-  See [Far from the project](cad-placement.md#far-from-the-project).
-- You do not know the code: click **Skip**. If the window shows **Unit of the
-  drawing**, select metres, feet, US survey feet or millimetres first. See
-  [Models without a position](cad-placement.md#models-without-a-position).
-- The drawing uses a local mine grid: if you know an EPSG code for the grid,
-  type it. Otherwise click **Skip**. Then see [Local coordinates (a mine
-  grid)](cad-placement.md#local-coordinates-a-mine-grid).
+**If you don't know the code**, choose **Skip**. If prompted for **Unit of
+the drawing**, select metres, feet, US survey feet or millimetres first.
+For a [local mine grid](cad-placement.md#local-coordinates-a-mine-grid), use
+its code if you know it. Otherwise skip placement and align the model later.
 
 ## Step 5: Wait for the conversion
 
-Each layer has its own row with a progress bar and a status. All layers
-convert at the same time. A small drawing takes about one minute. A large
-drawing takes longer. When all rows are done, the window goes to **Done** by
-itself. If a row shows **Failed**, read the message and click **Retry**. To
-continue without that layer, click **Next** when the other rows are done.
+Layers convert in parallel. Each row shows progress. A small drawing can take
+about a minute. If a row says **Failed**, read its message and select **Retry**.
+To finish without that layer, select **Next** after the other rows finish.
+When all layers succeed, **Done** opens automatically.
 
 ## Step 6: Check the result
 
-![The Done step](images/cad-import/3-import-finished.png)
+Check each outline and the **Placed at** coordinates on the **Import finished**
+screen. A converted model may still need a project location or a layer.
 
-The **Done** step shows **Import finished**, a map with the outline of each
-model, and where each model was placed ("Placed at …"). Then:
+![Import finished lists two models, Example site – A and B, and confirms that both joined the project's layers](images/cad-import/3-import-finished.png)
 
-- **"Added to the project's layers: …"** — Good. The models are in the
-  project's 3D view.
-- **"This project has no location yet, so the 3D viewer cannot show the
-  model."** — Click **Use this model's location for the project**. A question
-  asks if you want to set the center of the 3D view for everyone in the
-  project. Click **Continue**. Then the message changes to "Added to the
-  project's layers: …".
-- **No message, and "Not placed (no coordinate system)"** — You clicked
-  **Skip** in Step 4. Add the code later: see [Change a CAD Drawing's
-  Coordinate System](cad-change-coordinate-system.md).
-- **A different message** — See [CAD Import
-  Troubleshooting](cad-troubleshooting.md).
-
-Click **Open in 3D viewer**. The models are in the **Layers** widget under
-**Terrain & surfaces**. See [Terrain & Surfaces](terrain-surfaces.md).
+| What you see | Next step |
+| --- | --- |
+| **Added to the project's layers** | Select **Open in 3D viewer**. In **Layers**, look under **Terrain & surfaces**. |
+| **This project has no location yet** | Check the model's position. **Use this model's location for the project** sets the center of the 3D view for everyone. Select **Continue** to confirm. |
+| **Not placed (no coordinate system)** | You skipped placement. [Set the coordinate system](cad-change-coordinate-system.md) when you have the code. |
+| A warning or missing layer | Find the message in [CAD import troubleshooting](cad-troubleshooting.md). |
 
 ## Related
 
-- [Update a CAD Drawing](cad-update-drawing.md) — when the drawing changes
-- [Change a CAD Drawing's Coordinate System](cad-change-coordinate-system.md)
-  — when a model is in the wrong place
-- [CAD Coordinates & Placement](cad-placement.md) · [CAD Import
-  Reference](cad-reference.md) · [CAD Import
-  Troubleshooting](cad-troubleshooting.md)
-- [BIM / IFC Import](bim-ifc.md) — building models · [Reality
-  Capture](reality-capture.md) — point clouds and photogrammetry
+- [CAD import reference](cad-reference.md) covers formats, layer roles and permissions.
+- [Terrain and surfaces](terrain-surfaces.md) explains how to show, order and clip surfaces.
+- For building models, see [BIM and IFC import](bim-ifc.md). For point clouds
+  and photogrammetry, see [Reality capture](reality-capture.md).

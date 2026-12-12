@@ -1,58 +1,74 @@
 # @turbotwin/mcp-server
 
-The TurboTwin MCP server. It lets AI assistants (Claude Code and other MCP clients) read and change the twins, telemetry and models of your TurboTwin platform account. Its tools search and call reducers, query tables, run time-travel queries and report connection health.
+Connect Codex, Claude Code or another MCP client to TurboTwin. Ask your agent to trace a sensor reading, inspect a twin’s history or update a model. The agent has the permissions of your login or service token.
 
 ## Access is invite-only
 
-TurboTwin is in a private beta. You need a TurboTwin login before this server can do anything: request access with **Request Access** on [www.turbotwin.cloud](https://www.turbotwin.cloud). The TurboTwin team creates your organization and invites its first admin. You cannot sign up from this package.
+The development instance requires an invitation. Use [Request a demo](https://www.turbotwin.cloud) to contact the team. You can start the server and ask the agent to call `read_guide` without an account.
 
 ## Add it to your MCP client
 
-> **Available after the first npm release.** `@turbotwin/mcp-server` is not on npm yet, so every `npx` and `npm install -g` command on this page fails with an npm 404 until then. Today, install the [Claude Code plugin](https://app.dev.turbotwin.cloud/docs/claude-plugin/installation/): it bundles this server prebuilt, and its `/tt-login`, `/tt-status` and `/tt-logout` commands replace the ones below.
+Use Node.js 22 or later. These examples run version 0.14.0 from npm. Choose a login profile name and use it in place of `work` throughout.
 
-Node.js 22 or later. The package has no dependencies to install.
+### Codex CLI
 
-Claude Code:
-
-```
-claude mcp add turbotwin -- npx -y @turbotwin/mcp-server
+```bash
+codex mcp add turbotwin --env TT_PROFILE=work -- npx -y -p @turbotwin/mcp-server@0.14.0 turbotwin-mcp
 ```
 
-Other MCP clients (stdio):
+This pins the server to your profile. [Sign in](#sign-in) and restart Codex. Check the organization and project before approving changes.
+
+If your SDK checkout includes the optional Codex skills, run the installer from your project folder. Replace `<SDK>` with the full path to the checkout.
+
+```bash
+node "<SDK>/typescript/mcp-server/codex/install.mjs"
+```
+
+Restart Codex in that folder. Try `$turbotwin Find the latest reading for pump-1. Read only.` or `$turbotwin-app Build a dashboard with sample pump data.` The installer adds skills to `.agents/skills` in this folder only. You can also use the server without installing skills.
+
+### Claude Code
+
+The [Claude Code plugin](https://app.dev.turbotwin.cloud/docs/claude-plugin/installation/) bundles the server. If you use the plugin, sign in with `/tt-login` and skip the commands below. To add just the server, run this command.
+
+```bash
+claude mcp add turbotwin -- npx -y -p @turbotwin/mcp-server@0.14.0 turbotwin-mcp
+```
+
+### Other MCP clients
+
+Add this stdio configuration.
 
 ```json
 {
   "mcpServers": {
     "turbotwin": {
       "command": "npx",
-      "args": ["-y", "@turbotwin/mcp-server"]
+      "args": ["-y", "-p", "@turbotwin/mcp-server@0.14.0", "turbotwin-mcp"],
+      "env": { "TT_PROFILE": "work" }
     }
   }
 }
 ```
 
-With a global install (`npm install -g @turbotwin/mcp-server`), start the server as `turbotwin-mcp`. The package also has an `mcp-server` command: it is the same server, and it is the name `npx` runs.
+With a global install (`npm install -g @turbotwin/mcp-server@0.14.0`), use `turbotwin-mcp` or `mcp-server` directly.
 
 ## Sign in
 
-Sign in once per platform account, with the instance URL your invitation names:
+Replace `<instance URL>` with the URL in your invitation. Confirm the code in your browser. TurboTwin saves the profile in `~/.turbotwin/` and refreshes the session automatically.
 
-```
-npx -y -p @turbotwin/mcp-server tt-login --url <your instance URL>
-```
-
-It prints a sign-in URL and a code and opens your browser. Confirm the code there. The login is saved as a **login profile** in `~/.turbotwin/` and the server refreshes it on its own. More commands:
-
-```
-npx -y -p @turbotwin/mcp-server tt-login --status     # list login profiles
-npx -y -p @turbotwin/mcp-server tt-logout [profile]   # remove a login profile
-npx -y -p @turbotwin/mcp-server tt-token [--profile <name>] [--json]   # a script's token: this Claude session's profile
+```bash
+npx -y -p @turbotwin/mcp-server@0.14.0 tt-login work --url "<instance URL>"
 ```
 
-The server starts without a login. Until you sign in, each tool answers with the login command to run. Then pick your org and project with the `list_my_orgs`, `switch_org` and `switch_project` tools.
+Ask your agent to call `get_connection_status`. Once you recognize the instance, profile and organization, use `switch_project` to select your project and `get_project_config` to verify it. If the organization is wrong, check `list_my_orgs` first. Calling `switch_org` changes the organization saved in your profile.
 
-For headless use (CI, containers), set `STDB_TOKEN`, `STDB_URI`, `STDB_ORG` and `STDB_PROJECT` from the service token that **Admin > Services** shows. The server reads no `.env` file.
+```bash
+npx -y -p @turbotwin/mcp-server@0.14.0 tt-login --status   # list profiles
+npx -y -p @turbotwin/mcp-server@0.14.0 tt-logout work      # remove a login profile
+```
+
+Scripts can use `tt-token --profile work` to obtain a token. Keep tokens out of prompts and logs. For CI and containers, set `STDB_TOKEN`, `STDB_URI`, `STDB_ORG` and `STDB_PROJECT` from **Organization > Services**. A service token takes precedence over login profiles. The server reads no `.env` file.
 
 ## License
 
-Apache-2.0. The package bundles third-party code under its own licenses: see `THIRD-PARTY-NOTICES.txt` and `LICENSE-spacetimedb-sdk.txt`.
+Apache-2.0. See `THIRD-PARTY-NOTICES.txt` and `LICENSE-spacetimedb-sdk.txt` for third-party licenses.

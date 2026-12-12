@@ -653,5 +653,5 @@ def resolve_token(client_id: Optional[str] = None) -> Optional[ResolvedToken]:
 def get_access_token(client_id: Optional[str] = None) -> str:
     resolved = resolve_token(client_id)
     if resolved is None:
-        raise AuthRequired("No SpacetimeDB auth token available. Run `turbotwin login` or set TT_TOKEN.")
+        raise AuthRequired("No Spacetime auth token available. Run `turbotwin login` or set TT_TOKEN.")
     return resolved.token

@@ -1,18 +1,22 @@
-# Telemetry Deep Dive
+# Send and read telemetry
 
-This guide covers the telemetry system in depth: stream architecture, all supported types, the two-step query pattern, and import/export workflows.
+A temperature reading belongs to a stream. To display it on a twin, link
+that stream to a telemetry declared on the twin's model. The examples use
+connected [Core and Telemetry clients](../typescript/connection-manager.md)
+in `connections`.
 
 ## Stream-Based Architecture
 
-Telemetry in TurboTwin is **stream-based**. Each telemetry stream is identified by a unique `streamName` string and lives in the Telemetry Module. Streams are completely independent of twins — the Telemetry Module has no concept of twin IDs.
+The Telemetry module stores streams by unique `streamName`. Core keeps the
+twin-to-stream mapping in `twin_telemetry_link`. A stream can exist on its
+own and survives deletion of a linked twin. See [architecture](../architecture.md).
 
-The Core Module's `twin_telemetry_link` table connects twins to their telemetry streams. This one-way reference means:
-
-- Streams can exist without being linked to any twin (orphaned streams)
-- Multiple twins could theoretically reference the same stream
-- The telemetry data remains intact even if the twin is deleted
-
-See [Dual-Module Architecture](../architecture.md) for the full picture.
+```mermaid
+flowchart LR
+    A["Twin sensor-001"] --> B["Core link: temperature"]
+    B --> C["Telemetry stream: sensor-001_temperature"]
+    C --> D["22.5 °C"]
+```
 
 ## Primitive Telemetry (19 Types)
 
@@ -44,15 +48,15 @@ Each DTDL primitive type has a dedicated telemetry table and reducer:
 
 ```typescript
 // Temperature reading
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
-  streamName: 'sensor_001_temperature',
+await connections.telemetry.reducers.sendTelemetryFloatByStreamName({
+  streamName: 'sensor-001_temperature',
   value: 22.5,
   description: '',
   eventTime: undefined
 });
 
 // Door status
-connections.telemetry.reducers.sendTelemetryBoolByStreamName({
+await connections.telemetry.reducers.sendTelemetryBoolByStreamName({
   streamName: 'door_001_isOpen',
   value: true,
   description: '',
@@ -60,7 +64,7 @@ connections.telemetry.reducers.sendTelemetryBoolByStreamName({
 });
 
 // Status message
-connections.telemetry.reducers.sendTelemetryStringByStreamName({
+await connections.telemetry.reducers.sendTelemetryStringByStreamName({
   streamName: 'device_001_status',
   value: 'running',
   description: '',
@@ -74,14 +78,15 @@ For structured data that doesn't fit a single primitive, use complex telemetry. 
 
 ```typescript
 // Multi-sensor reading as an Object
-connections.telemetry.reducers.sendComplexTelemetryByStreamName({
+await connections.telemetry.reducers.sendComplexTelemetryByStreamName({
   streamName: 'sensor_001_reading',
   value: {
-    Object: {
+    tag: 'Object',
+    value: {
       fields: [
-        { name: 'temp', value: { Float: 22.5 } },
-        { name: 'humidity', value: { Float: 65.0 } },
-        { name: 'pressure', value: { Double: 1013.25 } }
+        { name: 'temp', value: { tag: 'Float', value: 22.5 } },
+        { name: 'humidity', value: { tag: 'Float', value: 65.0 } },
+        { name: 'pressure', value: { tag: 'Double', value: 1013.25 } }
       ]
     }
   },
@@ -94,18 +99,23 @@ Complex telemetry is stored in the `complex_telemetry` table.
 
 ## Event Time vs System Time
 
-By default, telemetry is timestamped when the reducer executes (**system time**). For historical data import, delayed sensor data, or backfill scenarios, pass an explicit **event time**:
+**System time** records when TurboTwin processed the reading. **Event time**
+records when the sensor took it. Omit the event time by passing `undefined`
+to use server time. For a delayed reading or backfill, pass a `Timestamp`.
 
 ```typescript
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
-  streamName: 'sensor_001_temperature',
+import { Timestamp } from '@turbotwin/sdk';
+
+await connections.telemetry.reducers.sendTelemetryFloatByStreamName({
+  streamName: 'sensor-001_temperature',
   value: 22.5,
   description: 'Backfill from CSV',
-  eventTime: new Date('2024-06-15T10:30:00Z').getTime() * 1000  // microseconds
+  eventTime: new Timestamp(BigInt(Date.parse('2024-06-15T10:30:00Z')) * 1000n)
 });
 ```
 
-When querying history, you can choose which time dimension to query. From an application, use the telemetry module's `telemetryWindow` procedure (the member-facing history surface) and pick the dimension with its `timebase` argument: `{ tag: 'System' }` or `{ tag: 'Event' }`. The equivalent raw temporal SQL (an admin/owner surface):
+In an app, choose `{ tag: 'System' }` or `{ tag: 'Event' }` for `timebase`
+in the `telemetryWindow` procedure. Admins and owners can also use temporal SQL.
 
 ```sql
 -- System time (default): when was the data ingested?
@@ -119,21 +129,17 @@ See [Temporal Queries](../typescript/temporal-queries.md) for the procedure API 
 
 ## Two-Step Query Pattern
 
-Since the Telemetry Module has no `twinId`, querying a twin's telemetry requires two steps:
+Subscribe to `twin_telemetry_link` in Core and the matching typed stream
+table in Telemetry. Once both subscriptions apply, read the local caches.
+This example expects a float temperature stream.
 
 ```typescript
-// Step 1: Get telemetry links from Core Module
-const links = connections.core.db.twin_telemetry_link
-  .filter(l => l.twinId === 'sensor-001');
-
-// Step 2: Query each stream from Telemetry Module
-const telemetryData = {};
-for (const link of links) {
-  // Determine the correct table based on the DTDL schema type
-  const data = connections.telemetry.db.primitive_telemetry_float
-    .filter(t => t.streamName === link.streamName);
-
-  telemetryData[link.telemetryName] = data;
+const link = Array.from(connections.core.db.twinTelemetryLink.iter())
+  .find(row => row.twinId === 'sensor-001' && row.telemetryName === 'temperature');
+if (link) {
+  const sample = Array.from(connections.telemetry.db.primitiveTelemetryFloat.iter())
+    .find(row => row.streamName === link.streamName);
+  console.log(sample?.value ?? 'No reading yet');
 }
 ```
 
@@ -146,13 +152,13 @@ When using graph import, stream names follow the pattern `{twinId}_{telemetryNam
 | `vehicle-001` | `temperature` | `vehicle-001_temperature` |
 | `sensor-003` | `humidity` | `sensor-003_humidity` |
 
-This convention enables automatic linking between Core and Telemetry modules.
-
 ## Linking Streams to Twins
 
 ### Automatic (Graph Import)
 
-When you import a graph, the Core Module automatically creates `twin_telemetry_link` entries for every telemetry defined in the model. The Telemetry Module creates streams for twins that have actual values.
+Core creates default links during graph import. A link can exist before a
+reading arrives. Import exported stream values separately in Telemetry
+using the [two-module workflow](import-export.md#the-dual-module-import).
 
 The same happens when a model gains telemetry later (`addModelTelemetry`, or a model re-import that adds telemetry): twins that already exist get the new links too. That reaches twins of the model and its submodels, and twins whose components use the model as their schema. Auto-linking never adds a second default link for a telemetry a twin already has, even when its stream was renamed.
 
@@ -160,11 +166,11 @@ In the web client, the twin panel's **Telemetry** tab lists model telemetry that
 
 ### Manual
 
-If creating streams outside of graph import:
+For an unlinked telemetry, look up its ID in `dtdlTelemetry`. Send the first reading, then create the Core link.
 
 ```typescript
 // 1. Send initial data to create the stream
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
+await connections.telemetry.reducers.sendTelemetryFloatByStreamName({
   streamName: 'new_sensor_temp',
   value: 20.0,
   description: 'Initial reading',
@@ -172,11 +178,12 @@ connections.telemetry.reducers.sendTelemetryFloatByStreamName({
 });
 
 // 2. Link it to a twin in the Core Module
-connections.core.reducers.createTwinTelemetryLink({
+await connections.core.reducers.createTwinTelemetryLink({
   twinId: 'new-sensor',
   streamName: 'new_sensor_temp',
   telemetryName: 'temperature',
-  dtdlTelemetryId: dtdlTelemetryId  // from dtdlTelemetry table
+  dtdlTelemetryId,
+  componentName: undefined // top-level telemetry
 });
 ```
 
@@ -186,7 +193,7 @@ Twins with `Dynamic` location mode receive real-time GPS position via a transfor
 
 ```typescript
 // Send GPS update (Telemetry Module) — addressed by stream name
-connections.telemetry.reducers.sendTransformByStreamName({
+await connections.telemetry.reducers.sendTransformByStreamName({
   streamName: 'vehicle_001_transform',
   latitude: 47.6205,
   longitude: -122.349,
@@ -195,7 +202,7 @@ connections.telemetry.reducers.sendTransformByStreamName({
   pitch: 0.0,
   roll: 0.0,
   description: '',
-  eventTime: null   // null → server timestamp; pass a Timestamp for backfill
+  eventTime: undefined // use server time
 });
 ```
 
@@ -208,56 +215,46 @@ Transform data is stored in the `twin_transform` table. Subscribe to it for real
 
 ### Exporting All Streams
 
+Use the [`awaitExport` helper](import-export.md#full-graph-export) to subscribe
+to the result before requesting it. The response includes the current
+stream values. Request history separately.
+
 ```typescript
-try {
-  await connections.telemetry.reducers.exportAllTelemetry({});
-} catch (error) {
-  const result = JSON.parse(error.message);
-  if (result.success) {
-    const { telemetryStreams } = result.data;
-    console.log(`Total streams: ${telemetryStreams.$statistics.totalStreams}`);
-  }
-}
+const result = await awaitExport<{
+  telemetryStreams: unknown;
+  $statistics: { totalStreams: number };
+}>(connections.telemetry, requestId =>
+  connections.telemetry.reducers.exportAllTelemetry({ requestId })
+);
+console.log(result.$statistics.totalStreams);
 ```
 
 ### Export Format
 
-```json
-{
-  "telemetryStreams": {
-    "location": [
-      { "$streamName": "truck_1_location", "$streamType": "location", "latitude": 47.61, ... }
-    ],
-    "primitive": {
-      "double": [
-        { "$streamName": "sensor_1_temp", "$streamType": "double", "value": 23.5, ... }
-      ]
-    },
-    "complex": [
-      { "$streamName": "sensor_1_readings", "$streamType": "complex", "value": { ... } }
-    ],
-    "$statistics": {
-      "totalStreams": 150,
-      "streamsByType": { "location": 10, "double": 50, ... }
-    }
-  }
-}
-```
+`telemetryStreams` groups rows by `location`, `complex` and `primitive`.
+Primitive rows are grouped again by type, for example `primitive.double`.
+Empty groups are omitted. The top-level `$statistics` object reports the
+total and the count per type.
 
 ### Importing Streams
 
+To add these streams to a different project, use its Telemetry connection
+and choose a [conflict mode](import-export.md#telemetry-conflict-modes).
+Here `SkipExisting` preserves streams already present. Check the resulting
+values and the Core links separately.
+
 ```typescript
-connections.telemetry.reducers.importTelemetryFromJson({
-  json: telemetryJson,
-  conflictMode: { tag: 'UpdateExisting' }  // or SkipExisting, FailOnConflict
+await connections.telemetry.reducers.importTelemetryFromJson({
+  jsonData: JSON.stringify({ telemetryStreams: result.telemetryStreams }),
+  conflictMode: { tag: 'SkipExisting' }
 });
 ```
 
 ## Automated Data Sources
 
-Beyond sending telemetry from your application code, TurboTwin supports **server-side REST API polling** — the Telemetry Module can automatically fetch external REST APIs on a schedule and write extracted response fields to telemetry streams. This is useful for integrating weather APIs, IoT platforms, GPS trackers, and other HTTP-based data sources.
-
-See [REST API Polling Guide](rest-api-polling.md) for setup instructions and end-to-end examples.
+If the readings already come from a weather service, IoT platform or GPS
+tracker with an HTTP endpoint, [schedule REST API polling](rest-api-polling.md)
+to map response fields to streams.
 
 ## See Also
 

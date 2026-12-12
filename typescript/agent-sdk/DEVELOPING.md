@@ -85,7 +85,7 @@ npm run typecheck          # tsc (TypeScript 7)
 
 The build, lint and tests run Vite+, which needs Node.js `^22.18 || ^24.11 || >=26`.
 
-For an end-to-end smoke test, point the example at a live STDB:
+For an end-to-end smoke test, point the example at a live Spacetime server:
 
 ```bash
 cd examples/hello-agent

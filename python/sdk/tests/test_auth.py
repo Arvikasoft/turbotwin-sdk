@@ -1,5 +1,5 @@
 """Hermetic tests for turbotwin.auth's ladder logic, with all HTTP calls
-mocked (no live WorkOS/SpacetimeDB traffic) and the credentials file
+mocked (no live WorkOS/Spacetime traffic) and the credentials file
 redirected to a per-test temp directory."""
 import base64
 import hashlib

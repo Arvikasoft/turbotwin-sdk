@@ -1,45 +1,33 @@
 # Dashboards
 
-A project's dashboard is a workspace you arrange yourself: pick the
-widgets you need (3D viewer, map, graph, tables, charts, live values,
-Turbot and more), then drag, split, stack and resize them into a layout.
-You can keep several named layouts and switch between them, one for
-building the scene and one for watching the data, for example.
+Arrange the 3D viewer, map, charts and tables so you can work with the
+same twin from several angles. For example, choose **Presets → Visualization**,
+select a twin on the map, then inspect its details in **Focused Twin**.
+Add **Live Values** to watch its sensor readings.
+
+Changes save automatically in this browser. Use **Save As** before
+experimenting if you want to keep the current layout.
 
 ## The dashboard toolbar
 
-The toolbar above the widgets manages your layouts. Its buttons are
-icon-only; hover one to see what it does.
+Hover over an icon to see its label.
 
-- **Layout selector**: switch between your saved layouts. Hover an entry
-  to see its description.
-- **Rename**: give the current layout a new name.
-- **Save As**: copy the current arrangement into a new, named layout.
-  You don't need it to keep your work: edits to the current layout save
-  automatically.
-- **Reset**: put the current layout back to its preset arrangement. A
-  layout you created with Save As resets to the first preset.
-- **Presets**: add a built-in layout (see below).
-- **Delete**: remove the current layout, after a confirmation. If it was
-  your last one, a fresh copy of the first preset is created for you.
-- **Add Widget**: pick a widget from the catalog and add it to the
-  layout. Widgets already on the layout are not listed again.
+| Control | Action |
+|---|---|
+| **Layout selector** | Switch layouts. Hover over a name for its description. |
+| **Rename** | Change the current layout's name. |
+| **Save As** | Save a copy under a new name. |
+| **Reset** | Restore the original preset. For a layout created with **Save As**, this loads the first preset. |
+| **Presets** | Add a built-in layout. |
+| **Delete** | Confirm to remove the current layout. Deleting the last one creates a fresh copy of the first preset. |
+| **Add Widget** | Add a widget. The list excludes widgets already in the layout. |
 
 ## Arranging widgets
 
-Each widget sits in a tab with its icon and name. Drag a tab to:
-
-- **Split**: drop it on the edge of another panel to place the two side
-  by side or one above the other.
-- **Stack**: drop it on another panel's tab bar to make it one more tab
-  in that panel.
-- **Resize**: drag the divider between two panels.
-
-Close a widget with the close button on its tab; add it back later with
-**Add Widget**.
-
-Inside the widgets, buttons and tabs are icon-only to save space. Hover
-one to see its label.
+- To **split** a panel, drag a widget's tab to the panel's left, right, top or bottom edge.
+- To **stack** widgets, drop the tab onto another panel's tab bar.
+- To **resize** two panels, drag the divider between them.
+- To **remove** a widget, close its tab. You can bring it back with **Add Widget**.
 
 !!! note "Moving the 3D Viewer restarts it"
     Dragging the **3D Viewer** to another panel reloads the 3D scene. That's
@@ -47,43 +35,30 @@ one to see its label.
 
 ## Built-in layouts
 
-The **Presets** menu offers ready-made arrangements. Hover an entry for
-its description:
+Choose **Presets** and hover over a layout for its description.
 
-- **Editor**: the 3D viewer with the models and twins tables beside it,
-  the focused twin and Turbot below them. Drag a model into the viewer to
-  place a twin.
-- **Telemetry**: history chart, location trail and live values on top,
-  the streams table and alerts below.
-- **Visualization**: twin map and 3D viewer side by side, with the focused
-  twin, recent twins and relationship graph below.
-- **Simulation**: the simulator beside the 3D scene, with live values,
-  telemetry history and alerts below.
-
-A preset that uses a widget your role or the project doesn't offer (see
-the catalog below) is left out of the menu.
+| Preset | What's in the layout |
+|---|---|
+| **Editor** | The 3D viewer beside Models and Digital Twins, with Focused Twin and Turbot below. Drag a model into the viewer to place a twin. |
+| **Telemetry** | A history chart, location trail and live values above streams and alerts. |
+| **Visualization** | The twin map and 3D viewer side by side, with the focused twin, recent twins and relationship graph below. |
+| **Simulation** | The simulator beside the 3D scene, with live values, telemetry history and alerts below. |
 
 ## Where your layouts live
 
-Your layouts belong to the organization, not to a single project: a
-layout you build in one project is there when you open any other project
-in the same org. They are stored in your browser, so your layouts follow
-you across projects in the org on this browser. They aren't shared with
-teammates, and they don't follow you to another browser or computer.
+Your browser stores layouts separately for each organization. You can
+reuse a layout across projects in that organization on this browser.
+Teammates and other browsers have their own layouts.
 
-If a layout uses a widget the current project doesn't offer (for example
-the Simulator in a project without a simulator, or a Writer widget in a
-project where you are a Reader), that layout is hidden in this project.
-It isn't deleted: it shows up again in projects where all of its widgets
-are available.
+A layout or preset only appears when you have access to all its widgets.
+For example, a layout with **Simulator** disappears in projects without a
+simulator. It returns when you open a project where you can use every widget.
 
 ## One twin selection across views
 
-The twin views on a dashboard share one selection. Select a twin in the
-relationship graph, the map, the 3D viewer or a list, and it is selected
-everywhere: the other views highlight it, and the map and graph pan to it
-if it is outside what they currently show. **Focused Twin** and **Live
-Values** follow the same selection.
+Select a twin in the graph, map, 3D viewer or a list. The other views
+highlight it, and the map and graph pan to it if it's out of view.
+**Focused Twin** and **Live Values** follow your selection.
 
 ## Widget catalog
 
@@ -104,23 +79,23 @@ Values** follow the same selection.
 | **Focused Twin** | Full details of the selected twin | Everyone |
 | **Focused Model** | Full details of the selected model | Everyone |
 | **Live Values** | Latest value per linked telemetry stream (see below) | Everyone |
-| **Gauges** | A dial or level bar per numeric stream of the selected twin, with its alert zones (see below) | Everyone |
+| **Gauges** | Numeric gauges with alert zones and on/off indicators for the selected twin | Everyone |
 | **Alerts** | Alert rules and the alert timeline | Writers |
 | **Edit History** | Recent edits, with undo for your own ([Edit History](edit-history.md)) | Everyone |
 | **Simulator** | Simulations and configurations | Writers, in projects with a simulator |
 | **Turbot** | Chat with the built-in Turbot assistant | Everyone |
 
 "Writers" means anyone who can edit project content (ProjectWriter,
-ProjectAdmin, or an org admin); see [roles and permissions](../concepts.md#roles-and-permissions).
+ProjectAdmin, or an organization administrator). See [roles and permissions](../concepts.md#roles-and-permissions).
 While **Focused Twin** or **Focused Model** is on the dashboard, opening a
 twin or model shows it there instead of in the details drawer.
 
 ### Project Analytics
 
-Charts for twins per model, twins by location mode, relationships by
-type, telemetry streams by type, stream links (linked to a twin or not),
-stream freshness, and **Recent Changes** (twin, property and relationship
-edits per day over the last 30 days).
+Explore twins by model or location mode, relationships by type, and
+telemetry streams by type, link status or freshness. **Recent Changes**
+counts daily edits to twins, properties and relationships over the last
+30 days.
 
 **Telemetry Coverage** counts the telemetry slots your models declare and
 how many of them have a stream bound, per model. Models that declare no
@@ -140,38 +115,37 @@ your computer.
 
 ### Live Values
 
-The latest value and time of each telemetry stream linked to a twin.
-With the **Selected twin** switch on, the list shows only the streams of
-the twin currently selected; with it off, or with no twin selected, it
-shows every linked stream in the project.
+Each row shows a linked stream's latest value and timestamp. Turn on
+**Selected twin** to focus on one twin. Turn it off or clear the selection
+to see every linked stream in the project.
 
 ### Gauges
 
-One gauge per numeric telemetry stream of the selected twin, and a lamp per
-on/off stream (green when on), all updated live. Select a twin in the 3D
-viewer, map, graph or twins table to fill it.
+Select a twin in the viewer, map, graph or twins table. Each numeric
+stream gets a live dial or level bar. On/off streams have a lamp that
+lights up green when on.
 
-- **Zones** come from the stream's enabled alert rules (the **Alerts**
-  widget or page): a "value below" rule shades the scale below its
-  threshold, a "value above" rule above it, and an "outside range" rule both
-  ends, yellow for Warning and red for Critical. While a rule fires, its gauge gets an outline and a
-  chip in that colour.
-- **Scale:** TurboTwin stores no range for a telemetry, so the scale fits the
-  alert thresholds and the lowest and highest values of the last hour, rounded
-  to round numbers. It widens when a live value goes beyond either end, and
-  never shrinks while the page is open.
-- **Settings:** the adjust button on a gauge sets its min, max and unit, and
-  whether it is a dial or a level bar. They are saved in your browser for this
-  project, like your layouts, and **Reset** goes back to the fitted scale.
+**Alert zones** come from enabled rules in **Alerts**. A “value below”
+rule shades the scale below its threshold, “value above” shades the top,
+and “outside range” shades both ends. Yellow means Warning and red means
+Critical. When a rule fires, a matching outline and label appear on the gauge.
+
+**Automatic scale** uses the alert thresholds and the last hour's low
+and high readings, rounded out to convenient numbers. The scale expands
+to fit readings beyond either end and stays expanded while the page is open.
+
+**Manual settings** let you compare readings against a fixed scale. Use
+the adjust button to set the minimum, maximum, unit and display style.
+Your browser saves these settings per project. Choose **Reset** to
+restore automatic scaling.
 
 ### Location History
 
-Plots the trail of one location stream on satellite imagery. Use the
-settings button to pick the stream and the time range: a preset (1 hour,
-6 hours, 24 hours, 7 days) or **Custom** for any number of minutes, hours
-or days. New positions are appended live while the widget is open.
-**Fit to view** frames the whole trail, and **Start** and **End** jump to
-the first and the latest point.
+Follow one location stream on satellite imagery. Open settings to choose
+a stream and a time range. Pick 1, 6 or 24 hours, 7 days, or **Custom**
+for a duration in minutes, hours or days. The trail updates as new positions
+arrive. Use **Fit to view** to see the full trail, **Start** to jump to
+the first point or **End** to see the latest one.
 
 ## Related
 

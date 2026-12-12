@@ -115,7 +115,7 @@ export async function undoJournalEdit(
   await c.reducers.undoEdit({ editId, before });
 }
 
-// The stdb SDK rejects a failed procedure call with the bare server string,
+// The Spacetime SDK rejects a failed procedure call with the bare server string,
 // not an Error, so callers that read `err.message` lost the reason. A module
 // published before its journal has no such procedure.
 const asError = (err: unknown): never => {

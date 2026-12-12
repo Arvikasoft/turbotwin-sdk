@@ -1,39 +1,38 @@
 # Changelog
 
-All notable changes to TurboTwin are listed here: the SDK components, and the
-platform they work with (the modules, the web console, the viewer and the
-launcher).
+Use this page to check what changed before upgrading. An entry marked **(breaking)** may require a client update. During the 0.x series, a minor release can introduce breaking changes.
 
-- **SDK components** (the TypeScript SDK, Agent SDK, viewer-react, import-core,
-  the Python SDK, the Server Module crate `shared-org-auth`, the MCP server, the
-  Claude Code plugin and the Unreal plugin) share one release version. A change
-  listed below a version reaches you when you install that version.
-- **Platform changes** reach your instance with a platform update. That can be
-  before the SDK version that lists them is released, so a line below
-  "Unreleased" can already be live on your instance.
+- **SDK releases** cover the TypeScript, Agent and Python SDKs, viewer-react, import-core, shared-org-auth, MCP server, Claude Code plugin and Unreal plugin. Check your registry for the version you need.
+- **Platform updates** reach the web console, modules, viewer and launcher when your instance updates. An unreleased change may already be available there.
 
-**Which SDK version works with your instance.** Install the newest SDK. Each
-SDK release is checked against the production instance before it ships. The
-development instance runs ahead: there, a table that a later entry marks
-"(breaking)" can stop working in your SDK. The plugin's `/tt-status` command
-says per database whether your SDK works with it.
+Development can run ahead of your installed SDK. In Claude Code, run `/tt-status` to check compatibility with each database.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and versions follow [Semantic Versioning](https://semver.org/) (0.x: minor
-releases may break).
+The release history follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- **Viewer:** Moving twins in the 3D viewer move smoothly whether their position arrives every second or every several seconds. A vehicle that waits at a stop is drawn standing at the stop, not coasting past it and jumping back. A stream that reports every few seconds is drawn a few seconds further behind live (up to 15 s), so the twin moves between real positions instead of guessing ahead.
-- **Viewer:** Distant twins no longer show a large camera-facing thumbnail when they shrink below a few pixels on screen. The thumbnail stays inside the twin's marker.
-- **Web console:** the Unreal connection profile (Project Config > Unreal Client) now carries `InstanceURL`, the address of the console it was downloaded from. A project that applies the profile reads its sign-in settings from that instance, so it keeps signing in when the instance changes them, and a project that moves to another instance no longer keeps the old address.
-- **Unreal plugin:** the texture `T_Plus` is removed from the plugin content. Nothing in the plugin used it.
-- **Unreal plugin:** Geospatial polygons draw as outlines, one line per ring with holes included, like the web viewer. The blocky filled overlay on the terrain is gone.
+## [0.15.0] - 2026-12-12
 
-### Fixed
-
-- **viewer-react, 3D viewer:** a geospatial line with unevenly spaced points (any thinned or imported GIS line) no longer loops at its corners on the map and in the 3D viewer. The smoothing keeps each tangent no longer than the shorter segment at its vertex; evenly spaced points, such as a hand-drawn path, draw as before.
-- **Unreal plugin:** a geospatial line with unevenly spaced points no longer loops at its corners either. Its spline gets the same tangents as the 3D viewer and the map; evenly spaced points draw as before.
+- **TypeScript SDK:** `@turbotwin/sdk` exports `OrgDbConnection` and `SimulatorDbConnection` from its root, and the bindings of each shipped module from `@turbotwin/sdk/generated/<module>`: its connection class, tables, reducers and procedures, and its named row, enum and argument types, for example `CommandType`. See [Install the SDK Packages](typescript/packages.md).
+- **Web console:** When you sign in to the development environment, review the free development terms once per account and version. Production access is separate.
+- **TypeScript SDK:** the platform bindings carry `dev_terms_status` and `accept_dev_terms`, the procedures behind that review, and the `DevTermsReceipt` type.
+- **viewer-react:** `@turbotwin/viewer-react` is on npm, at the same version as `@turbotwin/sdk`, which it asks for as a peer. Its 3D viewer components need a page that your TurboTwin instance serves; its map components work in any app. See [Install the SDK Packages](typescript/packages.md).
+- **Codex:** Install two optional skills in your project. Use `$turbotwin` to build and check a twin in the web console or `$turbotwin-app` to build an app with the SDK.
+- **Web console:** Empty projects now guide you through your first model and twin. Import Studio links to the Riverside HQ sample, flags changes to map settings and lets you review a failed graph import without uploading the file again.
+- **Docs:** Explore a sample building, follow a temperature reading from Core to Telemetry and find guides by task. Updated examples cover the web app, SDKs, coding agents and Unreal.
+- **Docs:** Use a coding agent to create a twin or a TypeScript app. The guide covers account setup, graph checks and import into a new Free project.
+- **Docs:** new guide [Set Up a Project for the Unreal App](guides/unreal-app-project-setup.md): the settings a project needs before it runs in the Unreal desktop app (location, startup map, scene yaw, model formats, start view), why an empty startup map can leave the view tilted, and a check before you hand the project over.
+- **Telemetry module:** streaming replay for every primitive telemetry type. The new grant procedure `replayTelemetryValues` takes a stream type and authorizes a replay session on that type's table (booleans, integers, strings, dates and the rest, 19 types in all). `replayTelemetry` is unchanged and stays the shorthand for doubles.
+- **Web console:** the Replay tab has a schema selector, so you can replay streams of any primitive type, not only doubles. Non-numeric values are drawn as step charts with the value in the tooltip.
+- **Unreal plugin:** Flying to or orbiting a twin now approaches from the clear side nearest the camera, instead of circling round to the far side. The line-of-sight check no longer counts the twin's own meshes as an obstacle, and when something else does block the view, the camera tries the directions closest to its own approach first.
+- **Unreal plugin:** a project with only Core deployed, as a new project is, now finishes connecting. The plugin opens and reconnects the Telemetry module only when the project has it, the session counts as connected without it, and the Blueprint node `HasTelemetryModule` on the connection manager tells whether a project connection has Telemetry.
+- **Unreal plugin:** Moving twins follow the same rule as the 3D viewer. A twin is drawn between its real positions, a little behind live (1.25 times the stream's longest recent gap, 2.5 s to 15 s), instead of guessing ahead and springing after the guess. A vehicle that waits at a stop is drawn standing at the stop, without overshooting it and rolling back, and turns no longer swing wide.
+- **Multiplayer module:** `quit_session(presenceId, sessionId)` ends your membership of a session: the session and its chat history leave your lists, and a private session needs a new invitation to come back. It refuses a Default session (the org lobby or a project room), a direct message, a managed session that is not closed, and the last owner of a session that is not closed (close it first). `leave_session_scope` now always takes you back to the org lobby when you leave the session you are in, and leaving a session you are not in no longer moves you.
+- **MCP server, Agent SDK:** a new `quit_session` tool ends a session membership. `leave_session` says that you stay a member.
+- **Docs:** The SDK README, guides, plugin skill and MCP instructions now say a new project has only its Core database, that Telemetry, Simulator and Connector come when an org admin deploys them, and that Org, Multiplayer, Asset and Memory belong to the organization. Prose says "Spacetime" instead of "SpacetimeDB".
+- **MCP server:** the server instructions and tool descriptions say "Spacetime", and list the org-wide asset database.
+- **Unreal plugin:** the backend name, the Spacetime entries of the backend and data-source pickers, the connection tooltips and the log lines say "Spacetime" instead of "SpacetimeDB" or "STDB". The enum values are unchanged.
+- **Multiplayer module:** the procedures `find_or_create_managed_session` and `list_my_managed_sessions`. The first creates a session or returns the one the caller already made under an `external_key`, so a create is safe to retry. The second lists the caller's own sessions a page at a time for reconciliation. See [Multiplayer sessions from your module](guides/server-modules.md#multiplayer-sessions-from-your-module).
 
 ## [0.14.0] - 2026-12-10
 
@@ -136,6 +135,10 @@ releases may break).
 
 ### Changed
 
+- **Unreal plugin (breaking):** geospatial polygons draw as outlines, one line per ring with holes included, like the web viewer. The blocky filled overlay on the terrain is gone, and so are the `AGeoPolygonVisualActor` properties `MaskResolution` and `DecalProjectionDepth`. The alpha of the **Geo Default Color** setting no longer sets a polygon opacity.
+- **Web console:** the Unreal connection profile (Project Config > Unreal Client) now carries `InstanceURL`, the address of the console it was downloaded from. A project that applies the profile reads its sign-in settings from that instance, so it keeps signing in when the instance changes them, and a project that moves to another instance no longer keeps the old address.
+- **Viewer:** Moving twins in the 3D viewer move smoothly whether their position arrives every second or every several seconds. A vehicle that waits at a stop is drawn standing at the stop, not coasting past it and jumping back. A stream that reports every few seconds is drawn a few seconds further behind live (up to 15 s), so the twin moves between real positions instead of guessing ahead.
+- **Viewer:** Distant twins no longer show a large camera-facing thumbnail when they shrink below a few pixels on screen. The thumbnail stays inside the twin's marker.
 - **Multiplayer module:** a presence name that holds an email address (any name
   with an `@`) is stored as `User-` and the first 8 hex digits of the user's
   identity, from `register_presence` and `update_display_name`. Nameplates, chat
@@ -268,6 +271,7 @@ releases may break).
 
 ### Removed
 
+- **Unreal plugin (breaking):** the texture `T_Plus` and the material redirector `M_LocationLine`, which nothing in the plugin used. A project asset that still points at `M_LocationLine` must point at `M_LocationGhost` instead.
 - **Unreal plugin:** the "Level" box of the World dialog. Its dropdown listed five
   placeholder names and did nothing.
 - **Unreal plugin (breaking):** the textures `T_GradientHorizontal` and
@@ -369,6 +373,9 @@ releases may break).
 
 ### Fixed
 
+- **viewer-react, 3D viewer:** a geospatial line with unevenly spaced points (any thinned or imported GIS line) no longer loops at its corners on the map and in the 3D viewer. The smoothing keeps each tangent no longer than the shorter segment at its vertex; evenly spaced points, such as a hand-drawn path, draw as before.
+- **Unreal plugin:** a geospatial line with unevenly spaced points no longer loops at its corners either. Its spline gets the same tangents as the 3D viewer and the map; evenly spaced points draw as before.
+- **Web console:** two Org Admins who remove or demote each other on the People page at the same moment no longer leave the organization without an Org Admin. While one change that takes an Org Admin away is running, a second one is refused with "Another change to an Org Admin of this organization is under way. Try again in a minute."
 - **viewer-react:** Snap to ground's **Leave as they are** (formerly Keep
   their height) is no longer greyed out when a missed vertex has no height:
   such a vertex stays without one, so it is drawn on the ground. Before, a

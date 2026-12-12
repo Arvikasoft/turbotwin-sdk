@@ -5,7 +5,7 @@ description: DTDL v3 model authoring, validation, and import for TurboTwin digit
 
 # DTDL Model Authoring
 
-Digital Twins Definition Language (DTDL) v3 models define the schema for digital twins in TurboTwin. Models are imported into SpacetimeDB and twins are instantiated from them.
+Digital Twins Definition Language (DTDL) v3 models define the schema for digital twins in TurboTwin. Models are imported into the Spacetime database and twins are instantiated from them.
 
 ## Core Concepts
 

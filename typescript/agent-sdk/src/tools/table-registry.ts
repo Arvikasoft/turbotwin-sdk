@@ -61,7 +61,7 @@ import { callerReadRefusal } from './twin-tools.js';
 export { countOverHttp, type RowCounter };
 
 /**
- * Create table registry tools for querying SpacetimeDB tables.
+ * Create table registry tools for querying Spacetime tables.
  *
  * Accepts either a live `SpacetimeConnections` (backward-compat —
  * the registry is constructed here and captured for the tool's

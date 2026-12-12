@@ -94,11 +94,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Widget Setup")
 	void LoadTwinProperties(FString InConnectionName, FString DigitalTwinId, FString ParentDtmi, bool bIsForDiff, bool bIsForDiffBefore);
 
-	/** Sets the STDB connection name for saving twins. */
+	/** Sets the Spacetime connection name for saving twins. */
 	UFUNCTION(BlueprintCallable, Category = "Widget Setup")
 	virtual void SetConnectionName(const FString& InConnectionName) { ConnectionName = InConnectionName; }
 
-	/** Gets the STDB connection name. */
+	/** Gets the Spacetime connection name. */
 	UFUNCTION(BlueprintCallable, Category = "Widget Setup")
 	virtual FString GetConnectionName() const { return ConnectionName; }
 
@@ -111,7 +111,7 @@ public:
 	virtual FString GetStreamName() const { return FString(); }
 
 private:
-	/** STDB connection name for creating/updating twins. */
+	/** Spacetime connection name for creating/updating twins. */
 	UPROPERTY()
 	FString ConnectionName;
 

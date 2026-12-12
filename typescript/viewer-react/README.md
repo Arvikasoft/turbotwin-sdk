@@ -48,7 +48,7 @@ panel, a context-menu entry, hides a built-in panel, and applies its own theme.
 ## 2D map pieces: `@turbotwin/viewer-react/map` (0.8.0)
 
 A second entry with the shared parts of a 2D Leaflet map of twins. It imports
-no MUI and no SpacetimeDB, and the main entry does not re-export it, so a page
+no MUI and no Spacetime, and the main entry does not re-export it, so a page
 without a map pulls in none of it. It loads no Leaflet either, so a test or a
 worker can use it without a browser. The React components are in
 `@turbotwin/viewer-react/map/leaflet`, which needs `leaflet` (1.9) and

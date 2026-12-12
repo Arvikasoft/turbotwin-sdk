@@ -117,7 +117,7 @@ struct STDBINTEGRATION_API FOrgUserInfo
 	GENERATED_BODY()
 
 public:
-	/** SpacetimeDB identity hex string */
+	/** Spacetime identity hex string */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Organization")
 	FString IdentityHex;
 

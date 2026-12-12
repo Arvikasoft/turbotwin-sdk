@@ -98,7 +98,7 @@ void UAddRelationshipTool::TwinIconClicked(AActor* TwinActorRef, bool bSelected)
 
 void UAddRelationshipTool::TwinIconRightClicked(AActor* TwinActorRef)
 {
-	// Don't cancel while STDB call is in-flight
+	// Don't cancel while Spacetime call is in-flight
 	if (bWaitingForCallback)
 	{
 		return;
@@ -121,7 +121,7 @@ bool UAddRelationshipTool::ShouldDisableClusterItem(ATwinActor* TwinActor) const
 }
 
 // ============================================
-// STDB
+// Spacetime
 // ============================================
 
 void UAddRelationshipTool::OnAddRelationshipCallback(

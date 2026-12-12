@@ -31,7 +31,7 @@ enum class ETurboTwinConnectionState : uint8
 /**
  * @brief Auto-connect login widget for TurboTwin projects.
  *
- * Connects to the default SpacetimeDB module on startup with no project selection.
+ * Connects to the default Spacetime module on startup with no project selection.
  * Useful for any TurboTwin project that wants a simple direct-connect experience.
  *
  * Set TitleText to customize the displayed title (defaults to "TurboTwin").

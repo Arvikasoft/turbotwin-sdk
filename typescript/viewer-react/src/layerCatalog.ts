@@ -15,10 +15,7 @@
  * joins it and passes it in — an unauthorized reader simply sees `''`.
  */
 
-import type {
-  BackgroundLayerKind,
-  ProjectBackgroundLayer,
-} from '@turbotwin/sdk/src/generated/core/types';
+import type { BackgroundLayerKind, ProjectBackgroundLayer } from '@turbotwin/sdk/generated/core';
 
 /** The TS-normalized kind tags (Rust `Tiles3d`/`GoogleP3dt` → `Tiles3D`/`GoogleP3Dt`). */
 export type LayerKindTag = 'Imagery' | 'Terrain' | 'Tiles3D' | 'GoogleP3Dt';

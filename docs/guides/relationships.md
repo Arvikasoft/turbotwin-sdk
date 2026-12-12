@@ -1,10 +1,12 @@
-# Relationship Patterns
+# Connect twins with relationships
 
-Relationships define directed connections between digital twins, forming the **twin graph**. This guide covers how to define relationships in DTDL models, create them at runtime, and query the graph.
+Connect a building to its floors, follow a sensor's outputs, or store the
+drop height between two conveyors. Each link has a source, a name and a target.
 
 ## Defining Relationships in DTDL
 
-Relationships are defined in a model's `contents` array:
+Declare the relationship in the source model's `contents`. In this example
+a building can link to up to 100 floors.
 
 ```json
 {
@@ -49,21 +51,21 @@ Relationships are defined in a model's `contents` array:
 
 ## Creating Relationships
 
-Relationships are created at runtime via reducers (unlike components, which are created automatically).
+Once both twins exist, call a Core reducer to connect them. Pass an empty array when the link has no properties. The examples assume a connected Core client in `connections.core`.
 
 ```typescript
-connections.core.reducers.addRelationship({
+await connections.core.reducers.addRelationship({
   sourceTwinId: 'building-a',
   targetTwinId: 'floor-1',
   relationshipName: 'hasFloor',
-  properties: []  // optional; see "Relationships with Properties" below
+  properties: []
 });
 ```
 
 ### Batch Creation
 
 ```typescript
-connections.core.reducers.addRelationships({
+await connections.core.reducers.addRelationships({
   relationships: [
     { sourceTwinId: 'building-a', targetTwinId: 'floor-1', relationshipName: 'hasFloor', properties: [] },
     { sourceTwinId: 'building-a', targetTwinId: 'floor-2', relationshipName: 'hasFloor', properties: [] },
@@ -74,11 +76,11 @@ connections.core.reducers.addRelationships({
 
 ### Via Graph Import
 
-Relationships can also be created as part of a graph import:
+In a [graph import](import-export.md), put this array inside `digitalTwinsGraph`.
 
 ```json
 {
-  "$relationships": [
+  "relationships": [
     { "$sourceId": "building-a", "$targetId": "floor-1", "$relationshipName": "hasFloor" },
     { "$sourceId": "floor-1", "$targetId": "room-101", "$relationshipName": "hasRoom" }
   ]
@@ -95,17 +97,19 @@ In **Create DTDL Model**, each relationship row has a collapsed **Relationship p
 
 ### Create relationship
 
-Open a twin's menu in the graph, the map, the 3D view or the twin list and choose **Create relationship**. The target can be picked in any of these views, not only the one you started in.
+1. Open a twin's menu in the graph, map, 3D view or twin list. Choose
+   **Create relationship**. This twin becomes the source.
+2. Choose a type or a target first. Each choice filters the other. You can
+   pick any highlighted target in any view. TurboTwin selects the type if
+   only one fits. If none fit, check the target model.
+3. Select **Create**. The source twin's relationships appear in every view.
 
-- The type and target dropdowns show together and narrow each other. With no type chosen, every twin that some type accepts is highlighted and clickable.
-- If only one type fits, it is selected for you. If no type fits, a red line says so and **Create** stays disabled.
-- After creating, the source twin's relationships are shown in every view.
-
-The **Relationship** button in the twin list toolbar (no source twin) opens the older dialog instead.
+The **Relationship** button in the twin list toolbar opens a separate dialog
+where you also choose the source.
 
 ### Show relationships
 
-**Show relationships** in a twin's menu toggles its relationship lines in both directions: orange for outgoing, teal for incoming. One shared set of shown relationships is drawn in the 3D view, map, graph and list. The menu entry ends with an `out|in` count. On the map, twins without a position get no line.
+Choose **Show relationships** to see outgoing links in orange and incoming links in teal. The menu shows counts as `out|in`. The graph, 3D view, map and list share this selection. The map can only draw a line if both twins have positions.
 
 ### Working with a line
 
@@ -115,40 +119,44 @@ The **Relationship** button in the twin list toolbar (no source twin) opens the 
 
 ## Deleting Relationships
 
+Choose **one** of these alternatives. The last call deletes every incoming and outgoing link on the twin and cannot be undone from [History](edit-history.md).
+
 ```typescript
 // By relationship ID
-connections.core.reducers.deleteRelationship({ relationshipId: 123n });
+await connections.core.reducers.deleteRelationship({ relationshipId: 123n });
 
 // By source, target, and name
-connections.core.reducers.deleteRelationshipByTwins({
+await connections.core.reducers.deleteRelationshipByTwins({
   sourceTwinId: 'building-a',
   targetTwinId: 'floor-1',
   relationshipName: 'hasFloor'
 });
 
 // All relationships for a twin (both directions)
-connections.core.reducers.deleteAllRelationshipsForTwin({ twinId: 'floor-1' });
+await connections.core.reducers.deleteAllRelationshipsForTwin({ twinId: 'floor-1' });
 ```
 
-Note: `deleteTwin` automatically removes all relationships for the deleted twin.
+Deleting a twin with `deleteTwin` removes all of its relationships.
 
 ## Querying Relationships
 
+Subscribe to `twin_relationship_instance` first. Once the subscription applies, filter the current rows in the local cache.
+
 ```typescript
 // All outgoing relationships from a twin
-const outgoing = connections.core.db.twin_relationship_instance
+const outgoing = Array.from(connections.core.db.twinRelationshipInstance.iter())
   .filter(r => r.sourceTwinId === 'building-a');
 
 // All incoming relationships to a twin
-const incoming = connections.core.db.twin_relationship_instance
+const incoming = Array.from(connections.core.db.twinRelationshipInstance.iter())
   .filter(r => r.targetTwinId === 'floor-1');
 
 // Relationships of a specific type
-const floors = connections.core.db.twin_relationship_instance
+const floorLinks = Array.from(connections.core.db.twinRelationshipInstance.iter())
   .filter(r => r.sourceTwinId === 'building-a' && r.name === 'hasFloor');
 
 // All relationships involving a twin (both directions)
-const all = connections.core.db.twin_relationship_instance
+const all = Array.from(connections.core.db.twinRelationshipInstance.iter())
   .filter(r => r.sourceTwinId === 'room-101' || r.targetTwinId === 'room-101');
 ```
 
@@ -161,7 +169,7 @@ A relationship can carry property values that describe the connection itself, li
 Pass an initial property list directly to `addRelationship`:
 
 ```typescript
-connections.core.reducers.addRelationship({
+await connections.core.reducers.addRelationship({
   sourceTwinId: 'CONV-A1',
   targetTwinId: 'CONV-A2',
   relationshipName: 'feedsInto',
@@ -177,15 +185,12 @@ If any property value fails to insert (unknown name, schema mismatch), the entir
 
 ### Path-based update
 
-Use the same `updateProperty<Type>` reducers that already handle direct
-and component properties, and put the relationship name in front of the
-property with `#`. The server (`helpers/component_path.rs`) parses
-`relationship#property` and routes the update to the matching
-relationship instance.
+When there is exactly one outgoing link with that name, use the standard
+`updateProperty<Type>` reducer. Join the relationship and property names with `#`.
 
 ```typescript
-// Update a single property value on twin-a's outgoing 'feedsInto' relationship
-connections.core.reducers.updatePropertyDouble({
+// Update a single property value on CONV-A1's outgoing 'feedsInto' relationship
+await connections.core.reducers.updatePropertyDouble({
   twinId: 'CONV-A1',
   propertyName: 'feedsInto#dropHeight_meters',
   value: 2.0
@@ -198,10 +203,10 @@ Path-based updates require **exactly one** instance of the relationship on the s
 
 When a twin has multiple outgoing relationships of the same name, address
 the specific instance by its numeric `relationshipId` (from
-`twin_relationship_instance.id`):
+`twinRelationshipInstance.relationshipId`):
 
 ```typescript
-connections.core.reducers.updateRelationshipPropertyDouble({
+await connections.core.reducers.updateRelationshipPropertyDouble({
   twinId: 'CONV-A1',
   relationshipId: 12345n,
   propertyName: 'dropHeight_meters',
@@ -214,8 +219,8 @@ connections.core.reducers.updateRelationshipPropertyDouble({
 Property values land in the same `twin_property` and value tables (`primitive_property_double`, etc.) used for direct and component properties. The `twinId` on these rows is the relationship's *source* twin, and `relationshipInstanceId` is set to the relationship's id. Existing per-twin subscriptions transparently include relationship-property rows.
 
 ```typescript
-const props = connections.core.db.twin_property
-  .filter(p => p.twinId === 'CONV-A1' && p.relationshipInstanceId !== null);
+const props = Array.from(connections.core.db.twinProperty.iter())
+  .filter(p => p.twinId === 'CONV-A1' && p.relationshipInstanceId !== undefined);
 // To group by relationship instance:
 const byRel = new Map();
 for (const p of props) {
@@ -233,7 +238,7 @@ Deleting a relationship (via `deleteRelationship`, `deleteRelationshipByTwins`, 
 
 ### Physical Hierarchy
 
-Model a building with floors and rooms:
+This excerpt shows the relationship declarations for three model interfaces. Add `@type` and `@context` as in the building example above before importing them.
 
 ```json
 [
@@ -259,27 +264,28 @@ Model a building with floors and rooms:
 ```
 
 ```typescript
-connections.core.reducers.addRelationship({ sourceTwinId: 'building-a', targetTwinId: 'floor-1', relationshipName: 'hasFloor' });
-connections.core.reducers.addRelationship({ sourceTwinId: 'floor-1', targetTwinId: 'room-101', relationshipName: 'hasRoom' });
-connections.core.reducers.addRelationship({ sourceTwinId: 'room-101', targetTwinId: 'sensor-1', relationshipName: 'hasDevice' });
+await connections.core.reducers.addRelationship({ sourceTwinId: 'building-a', targetTwinId: 'floor-1', relationshipName: 'hasFloor', properties: [] });
+await connections.core.reducers.addRelationship({ sourceTwinId: 'floor-1', targetTwinId: 'room-101', relationshipName: 'hasRoom', properties: [] });
+await connections.core.reducers.addRelationship({ sourceTwinId: 'room-101', targetTwinId: 'sensor-1', relationshipName: 'hasDevice', properties: [] });
 ```
 
 ### Network Topology
 
 ```typescript
 // Star topology
-connections.core.reducers.addRelationship({ sourceTwinId: 'device-1', targetTwinId: 'switch-1', relationshipName: 'connectedTo' });
-connections.core.reducers.addRelationship({ sourceTwinId: 'device-2', targetTwinId: 'switch-1', relationshipName: 'connectedTo' });
-connections.core.reducers.addRelationship({ sourceTwinId: 'switch-1', targetTwinId: 'router-1', relationshipName: 'connectedTo' });
+await connections.core.reducers.addRelationship({ sourceTwinId: 'device-1', targetTwinId: 'switch-1', relationshipName: 'connectedTo', properties: [] });
+await connections.core.reducers.addRelationship({ sourceTwinId: 'device-2', targetTwinId: 'switch-1', relationshipName: 'connectedTo', properties: [] });
+await connections.core.reducers.addRelationship({ sourceTwinId: 'switch-1', targetTwinId: 'router-1', relationshipName: 'connectedTo', properties: [] });
 ```
 
 ### Traversing the Graph
 
-Walk a hierarchy from building down to devices:
+Take a snapshot of the subscribed rows, then walk from the building down to its devices.
 
 ```typescript
+const rows = Array.from(connections.core.db.twinRelationshipInstance.iter());
 function getChildren(twinId: string, relationshipName: string): string[] {
-  return connections.core.db.twin_relationship_instance
+  return rows
     .filter(r => r.sourceTwinId === twinId && r.name === relationshipName)
     .map(r => r.targetTwinId);
 }

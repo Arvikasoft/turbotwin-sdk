@@ -95,7 +95,7 @@ export interface MultiplayerToolsOptions {
    * because no human can ever delete them.
    */
   callerAnnotation?: {
-    /** ws(s):// or http(s):// SpacetimeDB base URL. */
+    /** ws(s):// or http(s):// Spacetime base URL. */
     stdbUri: string;
     /** The org's multiplayer database name. */
     multiplayerDb: string;
@@ -921,10 +921,38 @@ export function createSessionTools(connections: SpacetimeConnections, options?: 
     },
     {
       name: 'leave_session',
-      description: 'Leave a multiplayer session. Cleans up session-scoped records and reactivates the default session.',
+      description:
+        'Step out of a multiplayer session. You stay a member: the session and its chat history stay in list_my_sessions. To stop being a member, use quit_session.',
       schema: z.object({
         presenceId: z.string().describe('The agent presence ID'),
         sessionId: z.string().describe('The session ID to leave'),
+      }),
+    },
+  );
+
+  const quitSession = tool(
+    async ({ presenceId, sessionId }) => {
+      try {
+        await awaitReducer(
+          () =>
+            multiplayer.reducers.quitSession({
+              presenceId: BigInt(presenceId),
+              sessionId: BigInt(sessionId),
+            }),
+          'quit_session',
+        );
+        return `Quit session ${sessionId}`;
+      } catch (error) {
+        return `Failed to quit session: ${error}`;
+      }
+    },
+    {
+      name: 'quit_session',
+      description:
+        'Stop being a member of a multiplayer session. The session and its chat history go out of your lists; a private session needs a new invitation to come back. Not for a Default session, a direct message or a managed session (one with no owner). The last owner must close the session first.',
+      schema: z.object({
+        presenceId: z.string().describe('The agent presence ID'),
+        sessionId: z.string().describe('The session ID to quit'),
       }),
     },
   );
@@ -1000,5 +1028,5 @@ export function createSessionTools(connections: SpacetimeConnections, options?: 
     },
   );
 
-  return [createSession, enterSession, leaveSession, getSessionInfo, listMySessions];
+  return [createSession, enterSession, leaveSession, quitSession, getSessionInfo, listMySessions];
 }

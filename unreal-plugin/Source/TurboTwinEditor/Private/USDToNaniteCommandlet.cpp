@@ -1116,7 +1116,7 @@ int32 UUSDToNaniteCommandlet::Main(const FString& Params)
 					// pre-mount), USD scene hierarchy, and the optional DTMI
 					// pointer for the web-ingest flow. These are consumed by the
 					// launcher's package-unreal flow and never ship at runtime
-					// for OnDemand paks (mount info is uploaded to STDB).
+					// for OnDemand paks (mount info is uploaded to Spacetime).
 					WritePakSidecars(PakOutputDir, Asset.Stem, Asset.PackagePath, OverrideDtmi, OverrideFormat);
 
 					DeleteImportedContent(Asset.PackagePath);

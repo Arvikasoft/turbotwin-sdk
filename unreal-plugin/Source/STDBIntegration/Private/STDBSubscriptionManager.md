@@ -1,6 +1,6 @@
 # USTDBSubscriptionManager
 
-Manages data subscriptions and real-time synchronization with SpacetimeDB.
+Manages data subscriptions and real-time synchronization with Spacetime.
 
 ## Overview
 

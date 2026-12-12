@@ -1,70 +1,47 @@
 # Agent SDK
 
-The TurboTwin Agent SDK (`@turbotwin/agent-sdk`) provides everything needed to build AI agents that interact with TurboTwin digital twins. It includes a base agent class, pre-built LangGraph tool factories, working memory, multiplayer integration, and structured logging.
+Build a LangGraph agent that reads twin data, joins a multiplayer session or helps someone explore a project. The [quick start](#quick-start) gets an agent online. The [monitoring example](#example-creating-a-basic-agent) shows how to trigger a model call when a reading changes.
 
-The Agent SDK builds on [LangGraph](https://langchain-ai.github.io/langgraphjs/). If you are familiar with LangGraph, you already know the core patterns -- the Agent SDK provides pre-built SpacetimeDB tools for interacting with TurboTwin digital twins.
-
-!!! info "Not building an AI agent? You don't need this package."
-    The Agent SDK pulls in the LangChain/OpenAI stack. If you are building a
-    **non-agent container** the platform deploys — a simulator, a connector, a
-    worker — you want the same runtime *without* the AI dependencies: config from
-    `SERVICE_CONFIG_JSON`, heartbeat, log shipping, and a health server all live in
-    `@turbotwin/sdk/service`, which has no heavy dependencies at all. `AgentRunner`
-    is built on exactly that runtime. See
-    [Service Containers](../guides/service-containers.md).
-
-> **Note:** The Agent SDK uses **OpenAI** as the LLM provider, via the **Responses API**
-> (`ResponsesChatModel`, built into the SDK). You will need an OpenAI API key. For
-> deployed services, store the API key as a service secret via the
-> `update_service_secrets` reducer (**Organization → Services**, the service's **Secrets** tab) rather than as a CI or GitHub secret. This
-> is the current default provider and may be expanded in the future.
->
-> **Changed 2026-07:** the SDK no longer uses `ChatOpenAI`, and **`@langchain/openai` is
-> no longer a dependency** — remove it from your `package.json` if you are upgrading.
-> The SDK now requires `@langchain/core` **^1.2.4** and `@langchain/langgraph` **^1.4.8**
-> (previously the 0.3/0.2 line), and **Node 22+**. Pin these in lockstep with the SDK:
-> two copies of `@langchain/core` in one process break `instanceof` and tool typing in
-> ways that surface as unrelated-looking logic bugs, not version errors.
+!!! tip "Building a simulator, connector or worker?"
+    Use [`@turbotwin/sdk/service`](../guides/service-containers.md) for configuration, heartbeat, log delivery and health checks without the AI dependencies. `AgentRunner` uses the same runtime.
 
 ## What the Agent SDK Provides
 
-- **AgentRunner** -- handles all connection, multiplayer, health server, and shutdown boilerplate
-- **Config file** -- JSON config format (`turbotwin-agent.json`) for easy deployment
-- **BaseAgent** -- abstract class for building custom agents with LangGraph
-- **10 tool factories** for interacting with TurboTwin modules
-- **HealthServer** -- HTTP health check server (`/health` and `/` endpoints)
-- **WorkingMemory** -- session-scoped in-memory store with TTL support
-- **Multiplayer integration** -- join sessions, appear in online players, auto-join chat
-- **Logger** -- JSON structured logger with BigInt support
-- **Re-exports** from `@turbotwin/sdk`: `ConnectionManager`, `SpacetimeConnections`, `SdkConfig`
+| Task | Start with |
+|---|---|
+| Connect to modules, join multiplayer and manage shutdown | [`AgentRunner`](#agentrunner) |
+| Define the agent's instructions and tools | [`BaseAgent`](#baseagent) and [tool factories](#tool-factories) |
+| Keep temporary state in your process | [`WorkingMemory`](#workingmemory) |
+| Share notes across turns | [`createMemoryTool`](#3-creatememorytool-1-tool) |
+| Monitor the process | [Health server](#health-server) and [`Logger`](#logger) |
+
+The package also exports `ConnectionManager`, `SpacetimeConnections` and `SdkConfig` from `@turbotwin/sdk`.
 
 ## Prerequisites
 
-- **Node.js `^22.18 || ^24.11 || >=26`** (the SDK builds with Vite+; a built agent runs on any Node.js 22)
-- An **OpenAI API key** (or compatible LLM provider)
-- A running **TurboTwin instance** (e.g., `your-instance.turbotwin.cloud`)
-- An **authentication token** for SpacetimeDB
+- Node.js `^22.18 || ^24.11 || >=26` to build the SDK. A built agent runs on Node.js 22.
+- A TurboTwin project, your instance's WebSocket URL and a service token for the organization.
+- An OpenAI API key. The SDK's `ResponsesChatModel` uses the Responses API.
 
 ## Installation
 
-Install the Agent SDK as the package `@turbotwin/agent-sdk`. [Install the SDK Packages](packages.md) gives the steps and the version to use. The Agent SDK depends on `@turbotwin/sdk` at the same version, and on the LangChain packages (`@langchain/core`, `@langchain/langgraph`) from the public npm registry.
+Follow [Install the SDK Packages](packages.md) to add `@turbotwin/agent-sdk` and `@turbotwin/sdk` at exactly the same version. If you [build from source](getting-started.md#from-source), the Agent SDK lives in `typescript/agent-sdk`.
 
-To work from a clone of the SDK repository instead, see [Getting Started, From source](getting-started.md#from-source): the Agent SDK is the folder `typescript/agent-sdk` of the clone.
+When upgrading from `ChatOpenAI`, remove `@langchain/openai` if your app no longer uses it. Check `npm ls @langchain/core` for duplicate versions. Two copies can break tool type checks and `instanceof`.
 
 ## Quick Start
 
-Build and run a minimal agent in 4 steps.
+You'll create a service, give it read tools and verify its health. This example starts the agent without a chat listener. To run a turn, see [Invoking the Agent](#invoking-the-agent).
 
 ### Step 1: Project Setup
 
 ```bash
 mkdir my-agent && cd my-agent
 npm init -y
+mkdir src
 ```
 
-Add `@turbotwin/agent-sdk` and `@turbotwin/sdk`, both at one version, as [Install the SDK Packages](packages.md) says.
-
-Then add the module type and the LangChain packages to `package.json`, next to the two TurboTwin packages:
+In this directory, [install the SDK and Agent SDK](packages.md) at the same version. Merge these fields into `package.json`. Keep the existing TurboTwin dependencies. Use the LangChain versions your installed SDK declares.
 
 ```json
 {
@@ -76,20 +53,14 @@ Then add the module type and the LangChain packages to `package.json`, next to t
 }
 ```
 
-Match these to the versions the SDK itself declares. If your project pins the older
-0.3/0.2 line, your package manager installs a **second** copy of `@langchain/core`
-alongside the SDK's, and `tsc` fails with *"Two different types with this name exist,
-but they are unrelated."*
-
-Then install:
-
 ```bash
 npm install
+npm install --save-dev tsx
 ```
 
 ### Step 2: Create a Config File
 
-Create `turbotwin-agent.json`:
+Create a local `turbotwin-agent.json` and exclude it from version control before adding your service token. Replace the organization, project and server URI. Set `OPENAI_API_KEY` through your local secret manager.
 
 ```json
 {
@@ -107,18 +78,15 @@ Create `turbotwin-agent.json`:
     "displayName": "My Agent",
     "avatarColor": "#6366F1",
     "agentType": "assistant"
-  },
-  "openai": {
-    "apiKey": "sk-..."
   }
 }
 ```
 
-Module names are auto-derived from `org` + `projects[0]`. When deploying from **Organization → Services**, the platform injects `SERVICE_CONFIG_JSON` with this same format automatically.
+The runner derives database names from `org` and the first entry in `connection.projects`. When you deploy from **Organization → Services**, the platform provides `SERVICE_CONFIG_JSON` in this format. Set `OPENAI_API_KEY` in the service's **Secrets** tab.
 
 ### Step 3: Create the Agent
 
-Create `src/my-agent.ts`:
+In `src/my-agent.ts`, define the agent’s role and give it tools to inspect tables.
 
 ```typescript
 import { BaseAgent, createTableRegistryTools } from '@turbotwin/agent-sdk';
@@ -148,7 +116,7 @@ export class MyAgent extends BaseAgent {
 }
 ```
 
-Create `src/index.ts`:
+In `src/index.ts`, register the class with the runner.
 
 ```typescript
 import '@turbotwin/sdk';
@@ -160,27 +128,21 @@ runner.register((connections, config) => new MyAgent(connections, config));
 await runner.start();
 ```
 
-`AgentRunner` handles: connecting to SpacetimeDB, joining multiplayer, starting the health server on port 3000, registering signal handlers, and graceful shutdown. You only write the agent logic.
-
 ### Step 4: Run
 
 ```bash
 npx tsx src/index.ts
 ```
 
-The health server starts at `http://localhost:3000/health`. Your agent appears in the online players list.
-
----
+Open `http://localhost:3000/health`. Once the service connects and joins multiplayer, look for **My Agent** in the online players list. If it doesn't appear, check the project name and the service token's organization.
 
 ## AgentRunner
 
-`AgentRunner` handles all the boilerplate that every agent deployment needs: connecting to SpacetimeDB, joining multiplayer, starting a health server, and graceful shutdown.
+Use one runner to manage shared connections, multiplayer presence, health checks and shutdown for one or more agents.
 
 ### Loading Config
 
-There are two ways to create an `AgentRunner`:
-
-**From a config file** (recommended for new projects):
+Pass the path to your configuration file. If the file is absent, `fromConfigFile()` reads `SERVICE_CONFIG_JSON`. The loader converts V1 and legacy flat configurations to V2.
 
 ```typescript
 import { AgentRunner } from '@turbotwin/agent-sdk';
@@ -188,9 +150,7 @@ import { AgentRunner } from '@turbotwin/agent-sdk';
 const runner = AgentRunner.fromConfigFile('./turbotwin-agent.json');
 ```
 
-`fromConfigFile()` falls back to the `SERVICE_CONFIG_JSON` env var when the file doesn't exist (used by platform container deployments). Legacy config formats (V1, flat SERVICE_CONFIG_JSON) are auto-normalized to V2.
-
-Optional overrides:
+Use `configOverrides` to change an individual setting in code, such as the health port.
 
 ```typescript
 const runner = AgentRunner.fromConfigFile('./turbotwin-agent.json', {
@@ -200,7 +160,7 @@ const runner = AgentRunner.fromConfigFile('./turbotwin-agent.json', {
 
 ### Registering Agents
 
-Register one or more agent factories. Each factory receives the live `SpacetimeConnections` and the `AgentRunnerConfig`:
+Each factory receives the live connections and runner configuration. Register all agents before starting the runner.
 
 ```typescript
 runner.register((connections, config) => new MyAgent(connections, config));
@@ -211,30 +171,23 @@ await runner.start();
 
 ### Lifecycle
 
-`start()` executes in order:
+When you call `start()`, the runner takes these steps in order.
 
 1. Start the health server
-2. Connect to all SpacetimeDB modules (core, telemetry, memory, multiplayer, plus any [external modules](#connecting-to-a-customer-module))
+2. Connect to core and org, to multiplayer and memory when named, and to any [external modules](#connecting-to-a-customer-module). Telemetry opens only when the org lists it Active for the project, checked once per start: a telemetry database deployed later opens at the next start
 3. Instantiate all registered agent factories and call `startEarly()` on each (work that needs no presence; default: nothing)
 4. On a redeploy, wait up to 150 s for the old instance of the agent to disconnect
 5. Join the multiplayer session (agent appears in online players)
 6. Call `start()` on each agent
 7. Register SIGINT/SIGTERM handlers
 
-`stop()` first drains each agent: no new chat turn starts, and the turns in flight get up to 120 s to finish (`drain()`). Then it stops the agents, disconnects and stops the health server. The whole shutdown takes at most 135 s, so give the container a longer grace period after SIGTERM. `stop()` does not leave the multiplayer session: the next instance shares the presence, and closing the socket is enough.
+On `stop()` the runner stops accepting chat turns and gives ongoing turns up to 120 seconds to finish. It then stops agents, disconnects and stops the health server. Allow more than 135 seconds after SIGTERM for the full shutdown. Closing the socket leaves the shared multiplayer presence available for the next instance.
 
 ### Reconnect Behavior
 
-When `AgentRunner` owns the `ConnectionManager` (the default), it automatically restarts all registered agents whenever **any** SpacetimeDB module reconnects (core, telemetry, memory, multiplayer, or any registered [external module](#connecting-to-a-customer-module)). This is necessary because agent event handlers (e.g., `onInsert` callbacks for chat messages or twin updates) bind to a specific database connection instance. When that connection is replaced during a reconnect, the old handlers become orphaned. Restarting the agent re-binds all handlers to the fresh connection.
+Callbacks belong to one connection. If any managed module reconnects, the runner stops and restarts every agent so callbacks bind to the new connection. Remove handlers in `stop()` and attach them in `start()`. When Multiplayer reconnects, the runner rejoins the session first.
 
-The restart sequence for each agent is:
-
-1. `stop()` the agent (clean up old handlers)
-2. `start()` the agent (re-bind handlers to the new connection)
-
-If the reconnected module is `multiplayer`, the runner also rejoins the multiplayer session before restarting agents.
-
-When you provide an [external ConnectionManager](#external-connectionmanager), the runner skips this automatic restart behavior -- you are responsible for handling reconnects yourself.
+If you supply an [external ConnectionManager](#external-connectionmanager), handle those restarts yourself.
 
 ### Config File Schema
 
@@ -245,12 +198,12 @@ The `turbotwin-agent.json` file uses V2 schema (validated with zod). Module name
 | `version` | `2` | Yes | Schema version |
 | `org` | `string` | Yes | Organization identifier (e.g., `"my-org"`) |
 | `service.name` | `string` | Yes | Service name |
-| `service.token` | `string` | Yes | SpacetimeDB auth token |
+| `service.token` | `string` | Yes | Spacetime auth token |
 | `service.id` | `number` | No | RegisteredService ID (enables health/log reporting) |
 | `connection.uri` | `string` | Yes | WebSocket URI (e.g., `wss://your-instance.turbotwin.cloud`) |
 | `connection.projects` | `string[]` | Yes | Project names (first one is used) |
 | `connection.modules` | `object` | No | Override auto-derived module names (e.g., `{"core": "custom-db"}`) |
-| `connection.moduleTables` | `object` | No | Override the subscription table list per module (e.g., `{"core": ["digital_twin", "twin_property"]}`). Omit a module to subscribe to every generated table — the default. `[]` means subscribe to nothing. See [Narrowing a subscription](#narrowing-a-subscription) |
+| `connection.moduleTables` | `object` | No | Override the subscription table list per module (e.g., `{"core": ["digital_twin", "twin_property"]}`). Omit a module to keep its default subscriptions. `[]` means subscribe to nothing. See [Narrowing a subscription](#narrowing-a-subscription) |
 | `agent.displayName` | `string` | Yes | Display name in multiplayer |
 | `agent.avatarColor` | `string` | No | Hex color (default: `#6366F1`) |
 | `agent.agentType` | `string` | No | Agent type identifier |
@@ -261,8 +214,7 @@ The `turbotwin-agent.json` file uses V2 schema (validated with zod). Module name
 
 ### Narrowing a subscription
 
-By default the runner subscribes to every table its bindings generate, per module.
-`connection.moduleTables` overrides that per module:
+Set `connection.moduleTables` for each module where you need a smaller subscription. This example reads two Core tables and keeps Org available for reducer calls without subscribing to its tables.
 
 ```json
 {
@@ -277,43 +229,19 @@ By default the runner subscribes to every table its bindings generate, per modul
 }
 ```
 
-Two reasons to reach for it:
+A narrower subscription reduces startup traffic. It can also help if your bindings include a table the deployed module lacks. One missing table causes the entire batch to fail. Subscribe to the tables you need while you bring the deployment and bindings back into sync.
 
-**Recovering from a module that is behind its bindings.** A subscribe batch is applied
-atomically, so a single table the live database does not have fails the **whole**
-subscription — the client sees *no* tables from that module, not one missing table, and
-the retry loops on the same list. Listing only the tables you actually read gets an agent
-running again without a rebuild while the module is republished. (Fixing the module is
-still the real fix; this is the stopgap.)
-
-**Not paying for data you never read.** A narrow agent that only reacts to a couple of
-tables has no reason to pull whole twin/property snapshots on connect.
-
-`[]` means subscribe to nothing, which is what a reducer-only consumer wants: a service
-container that talks to `{org}-org` purely to call `service_heartbeat` /
-`report_service_logs` gains nothing from a subscription and is only exposed by one to a
-decode error if its pinned bindings drift from the live schema.
-
-Programmatic equivalent: `AgentRunnerConfig.moduleTables` (same shape), forwarded to the
-`SdkConfig` fields `stdbCoreTables`, `stdbTelemetryTables`, `stdbMemoryTables`,
-`stdbMultiplayerTables` and `stdbOrgTables`.
+Set `[]` for a module that only receives reducer calls, such as a service sending `service_heartbeat` and `report_service_logs`. In code, use `AgentRunnerConfig.moduleTables`. The runner forwards each list to the corresponding `SdkConfig` field (`stdbCoreTables`, `stdbTelemetryTables`, `stdbMemoryTables`, `stdbMultiplayerTables` or `stdbOrgTables`).
 
 ### Telemetry values are subscribed on demand
 
-The telemetry default is the one exception to "every table". A telemetry value table
-(`primitive_telemetry_*`, `complex_telemetry`, `twin_transform`) holds one row per stream,
-and each reading rewrites that row. A subscription to those tables is a stream that never
-stops: an agent in a project with live telemetry receives every reading, all day.
+Telemetry stores one current row per stream. Every reading changes that row. To limit traffic, the runner leaves `primitive_telemetry_*`, `complex_telemetry` and `twin_transform` out of the default subscription.
 
-So the runner does not subscribe the value tables. `BaseAgent` subscribes them when a tool
-call starts, waits for the rows, and ends the subscription after 5 minutes without a tool
-call. The tools read the same cache as before.
-
-- You read `connections.telemetry.db` outside a tool call (a timer, a trigger): call
-  `await this.ensureTelemetryValues()` first.
-- Your agent must react to each reading: set `connection.moduleTables.telemetry` to every
-  telemetry table that it reads, the value tables included. That list replaces the
-  default, and those tables stay subscribed all the time.
+| When you read telemetry | What to do |
+|---|---|
+| During a tool call | `BaseAgent` waits for the rows and ends the subscription after five minutes without a tool call. |
+| From a timer or another trigger | Call `await this.ensureTelemetryValues()` before reading `connections.telemetry.db`. |
+| On every reading | Set `connection.moduleTables.telemetry` to all the tables you need, including the value tables. This replaces the default list and keeps those subscriptions active. |
 
 ### Environment Variables
 
@@ -321,7 +249,7 @@ call. The tools read the same cache as before.
 
 ### Health Server
 
-The runner starts a `HealthServer` automatically. Endpoints:
+The runner starts a `HealthServer` automatically. Use these endpoints to check the service.
 
 | Endpoint | Description |
 |----------|-------------|
@@ -342,7 +270,7 @@ through the service heartbeat and is available in Organization → Services.
 
 ### External ConnectionManager
 
-For advanced use cases where you need custom reconnect logic, you can provide your own `ConnectionManager`:
+Pass your own `ConnectionManager` when you need custom reconnect logic.
 
 ```typescript
 import { ConnectionManager } from '@turbotwin/sdk';
@@ -357,7 +285,7 @@ When an external `ConnectionManager` is provided, the runner uses it and skips r
 
 ### Connecting to a Customer Module
 
-To have the runner connect and manage a **customer module** — one whose generated bindings live in your project, not the SDK — pass `externalModules` to `fromConfigFile`. The runner registers each with its `ConnectionManager` before connecting, so the module rides the same managed lifecycle (connect → per-table subscribe → auto-reconnect → **agent restart on reconnect**) and is surfaced on `connections.<name>`. You write no connection or reconnect code.
+For a module whose generated bindings live in your project, pass `externalModules` to `fromConfigFile`. The runner registers it before connecting and manages subscriptions and reconnects. Access the connection at `connections.<name>`.
 
 ```typescript
 import { AgentRunner } from '@turbotwin/agent-sdk';
@@ -378,7 +306,7 @@ await runner.start();
 
 Access it in your agent via `this.connections.mymodule` (cast to the generated `DbConnection` type). Bind your table handlers in `start()` and remove them in `stop()` — on a reconnect the runner restarts the agent, re-binding handlers to the fresh connection automatically. The database name falls back to each binding's `moduleName`, but can be overridden per-module via `connection.modules.<name>` in `turbotwin-agent.json` (the `modules` override accepts arbitrary keys).
 
-See [`registerExternalModule`](connection-manager.md#external-customer-modules) for the underlying API and the full `ExternalModuleBinding` field reference. The managed external connection also appears in the [health server](#health-server)'s `connections` map.
+See [`registerExternalModule`](connection-manager.md#external-customer-modules) for the underlying API and the full `ExternalModuleBinding` field reference. Check detailed connection status in **Organization → Services**.
 
 ### AgentRunnerConfig
 
@@ -392,7 +320,7 @@ const config: AgentRunnerConfig = {
   stdbToken: 'your-token',
   modules: { core: '...', telemetry: '...' },
   serviceName: 'My Agent',
-  openaiApiKey: 'sk-...',
+  openaiApiKey: process.env.OPENAI_API_KEY!,
   // Optional: per-module subscription table lists. Omit a module (or the whole
   // field) to subscribe to every generated table — see "Narrowing a subscription".
   moduleTables: { core: ['digital_twin', 'twin_property'] },
@@ -405,28 +333,22 @@ const runner = new AgentRunner(config);
 
 ## BaseAgent
 
-The `BaseAgent` class is the foundation for all TurboTwin agents. It is abstract -- you must subclass it and implement four methods.
+Extend `BaseAgent` and implement [four methods](#abstract-methods) to define the prompt, choose tools and manage startup and shutdown.
 
 ### Two-Phase Tool Selection
 
-When an agent registers 15+ tools, `BaseAgent` automatically activates **dynamic tool selection** to minimize token usage:
+With fewer than 15 tools, the model gets every tool. At 15 or more, the SDK uses a planner to limit how much tool information goes into each turn.
 
-1. A cheap **planner LLM** (default `gpt-5.4-nano`, ~100 output tokens) picks which specialized tools are relevant from a lightweight catalog (name + the start of each description).
-2. The **main LLM** runs with only core + planner-selected tools bound (the planner's picks are capped at 15; core tools are always bound).
+1. The planner (`gpt-5.4-nano` by default) reads a short catalog of names and descriptions and selects up to 15 specialized tools.
+2. The main model gets those tools plus your core tools.
 
-For agents with fewer than 15 tools, all tools are bound directly with no planner overhead. Set `llm.toolSelection: false` to bind every tool on every turn at any size.
+A tool omitted by the planner is unavailable for that turn. If your prompt names a tool the model must use, include it in `getCoreToolNames()`. Set `llm.toolSelection: false` to offer every tool on every turn.
 
-Each turn logs the planner's picks (`[agent-sdk] <name> planner picked: ...`) and one line per tool call with its outcome, arguments and result, each clipped to 200 characters. Keep that in mind if your tools handle sensitive values and you ship agent logs.
-
-A tool the planner does not pick cannot be called on that turn. If your system prompt, or the description of an always-bound tool, tells the model to use a tool by name, return that tool from `getCoreToolNames()`.
-
-You can customize which tools are always available (skipping selection) by overriding `getCoreToolNames()`:
+**Check what you log.** Each turn records the planner's choices and each tool's outcome, arguments and result, clipped to 200 characters. Keep sensitive values out of these logs.
 
 ```typescript
-class MyAgent extends BaseAgent {
-  protected getCoreToolNames(): string[] {
-    return ['query_table', 'search_tables', 'get_twin_info'];
-  }
+protected getCoreToolNames(): string[] {
+  return ['list_twins', 'get_twin_info'];
 }
 ```
 
@@ -552,11 +474,9 @@ interface AgentStatus {
 
 ## WorkingMemory
 
-`WorkingMemory` is a session-scoped, in-memory key-value store with optional TTL (time-to-live) support. It is not persisted to SpacetimeDB -- it exists only for the lifetime of the agent process.
+Use `WorkingMemory` for temporary state such as the current task. Create a store on your agent with `private workingMemory = new WorkingMemory()`. Values can expire and disappear when the process stops. You choose which values to include in the prompt.
 
-Keep one on your agent where you need it (`private workingMemory = new WorkingMemory()`). BaseAgent does not add it to the prompt.
-
-> **Tool selection caching:** When dynamic tool selection is active (15+ tools), the planner's tool selections are cached in working memory for 10 minutes, keyed on the latest user message and the one before it. This avoids redundant planner calls when the same question comes again, or the agent loops through several tool calls in one turn.
+The planner also caches tool selections for ten minutes, keyed by the two latest user messages.
 
 ```typescript
 // Store a value
@@ -581,87 +501,57 @@ this.workingMemory.clear();
 
 ## Tool Factories
 
-The Agent SDK provides the tool factories below. Each factory returns an array of `StructuredToolInterface` objects that you can compose in your agent's `getTools()` method.
+Choose the factories you need in `getTools()`. Most return arrays of `StructuredToolInterface` objects. Wrap the single tool returned by `createMemoryTool` in an array.
 
-> **Write tools report real server status.** The built-in write tools
-> (`update_twin_property`, and the `memory` tool's writes) `await` the
-> underlying reducer and check the server's result before answering. A
-> server-side rejection (auth, validation, unknown twin) is returned to the
-> model as a `Failed: ...` string rather than a false success, and the wait is
-> bounded by a timeout so a dropped connection can't hang the turn. If you write
-> your own tools, call reducers through `awaitReducer`/`callReducer` — never
-> fire-and-forget — so failures reach the model instead of surfacing as an
-> unhandled promise rejection.
->
-> **Writes can run as the caller (prevents confused-deputy escalation).** A
-> chat-facing agent connects with its own (privileged) token, so by default a
-> tool write executes as the *agent* — meaning a chat participant could prompt
-> the agent into a mutation beyond their own permissions. Pass
-> `resolveCallerConnections` to `createTwinTools` / `createReducerRegistryTools`
-> to run `core`/`telemetry` writes on the **caller's** connection instead, so
-> SpacetimeDB RBAC checks the human who asked:
->
-> ```typescript
-> // In your agent, resolve the current chat caller's connections via the
-> // user-token relay + a per-user ProjectConnectionPool (see BaseAgent.getCallerToken).
-> const resolveCallerConnections = async () => {
->   const userHex = getCurrentAgentContext()?.senderIdentity?.toHexString?.();
->   if (!userHex) return null;                         // no caller in context
->   const token = await this.getCallerToken(PROJECT_TOKEN_AUDIENCE);
->   if (!token) return null;                           // caller offline → fail closed
->   return pool.acquire(userHex, { core, telemetry }, token);
-> };
->
-> createTwinTools(connections, { resolveCallerConnections });
-> createReducerRegistryTools(connections, {
->   resolveCallerConnections,
->   // Reducers the AGENT is legitimately empowered to run on the user's behalf
->   // even though the user can't (e.g. onboarding/provisioning). These keep
->   // running on the agent's connection.
->   agentPrivilegedReducers: ['ProvisionProjectResources', 'SetupOrgDefaults'],
-> });
-> ```
->
-> If the resolver returns `null` or a string, the caller-scoped write is
-> **refused** (never silently run as the agent); a string is quoted to the user
-> as the reason. `multiplayer`/`memory` reducers always run as the
-> agent (it legitimately acts as itself there). Omit the option entirely for the
-> pre-existing behavior (all writes as the agent).
->
-> **Following the caller's open project.** `createProjectResolverWithReason({ pool, orgConnections, org })`
-> returns a resolver that maps the asking user to their open `/project/<id>/...`
-> page and returns `{ connections, project, projectId }` (connections on the
-> user's relayed token), or a string that says why it cannot: no asking user,
-> not on a project page (after giving a navigation in the same turn a few
-> seconds to land), a project it cannot see, no token from the browser, or a
-> failed connection. It never throws. The connections hold the project's core,
-> and its telemetry, simulator and connector only when the org module's
-> `module_deployment` has an Active row for them (a new project has Core only)
-> and the pool opens that module. Hand it to the tools as
-> `async () => { const r = await resolve(); return typeof r === 'string' ? r : r.connections; }`.
-> A `CallerConnectionResolver` may return that string: write tools refuse and
-> quote it, and read tools refuse with `callerReadRefusal(reason)`.
-> `createProjectResolver` is the same resolver with `null` for every miss.
->
-> `getCallerToken` works only for an Agent service that an org admin lets act
-> for users: in **Services**, open the service and turn on **Acts for users**.
-> The built-in Turbot has it on; a new service starts with it off, and
-> `getCallerToken` then returns `null`.
->
-> To route **every** reducer to the caller, whatever its module, pass
-> `callerScopedModules: ['all']` to `createReducerRegistryTools`; only
-> `agentPrivilegedReducers` then run as the agent. A `module:Reducer`
-> qualifier is routed by its bare reducer name, so it cannot bypass routing.
+### Run tools with the right permissions
 
-> **Caller-scoped reads.** Pass `resolveReadConnections` (same resolver shape as
-> `resolveCallerConnections`, without any write side effects) to
-> `createTwinTools`, `createTableRegistryTools`, `createTemporalTools` and
-> `createConnectionTools`, and their reads run on the **asking user's** project
-> connections, resolved per call. A `null` resolution refuses the call; the
-> agent's own connections are never read in its place. The table tools then see
-> only the user's project tables, never the agent's own caches.
+**Wait for writes to finish.** Built-in writes such as `update_twin_property` and memory updates check the server response, report rejections to the model as `Failed: ...` and stop waiting after a timeout. Use `awaitReducer` or `callReducer` in custom tools so the model learns when a change fails.
 
-### 1. createTwinTools (7 tools, +2 opt-in)
+**For chat, run project writes as the caller.** By default, tools use the agent’s credentials, which may have more access than the person sending the message. Pass `resolveCallerConnections` to `createTwinTools` and `createReducerRegistryTools` so Core and Telemetry check the caller's permissions.
+
+```typescript
+// Inside the agent, use a per-user ProjectConnectionPool and the token relay.
+const resolveCallerConnections = async () => {
+  const userHex = getCurrentAgentContext()?.senderIdentity?.toHexString?.();
+  if (!userHex) return null;
+  const token = await this.getCallerToken(PROJECT_TOKEN_AUDIENCE);
+  if (!token) return null;
+  return pool.acquire(userHex, { core, telemetry }, token);
+};
+
+createTwinTools(connections, { resolveCallerConnections });
+createReducerRegistryTools(connections, {
+  resolveCallerConnections,
+  // List only operations explicitly delegated to this agent.
+  agentPrivilegedReducers: [],
+});
+```
+
+A `null` or string result refuses the write. A string also explains why. By default, Multiplayer and Memory reducers still run as the agent. To route all modules through the caller, pass `callerScopedModules: ['all']` to `createReducerRegistryTools`. Only `agentPrivilegedReducers` then run as the agent. A `module:Reducer` qualifier uses the same routing as the bare reducer name.
+
+**Enable the token relay.** An Org Admin must turn on **Services → Acts for users** for the agent service. New services start with this off and `getCallerToken` returns `null`. The built-in Turbot has it enabled.
+
+### Follow the caller's open project
+
+Use `createProjectResolverWithReason({ pool, orgConnections, org })` to locate the sender’s open `/project/<id>/...` page. It returns `{ connections, project, projectId }` using the user's relayed token. Core is available for a new project. Telemetry, Simulator and Connector require an Active `module_deployment` row and a pool that opens the module.
+
+If the caller, project, token or connection is missing, the resolver returns an explanation. It waits briefly for a navigation earlier in the turn to finish. Use `createProjectResolver` if you prefer `null` on failure.
+
+```typescript
+const resolve = createProjectResolverWithReason({ pool, orgConnections, org });
+const resolveCallerConnections = async () => {
+  const result = await resolve();
+  return typeof result === 'string' ? result : result.connections;
+};
+```
+
+A `CallerConnectionResolver` can return a reason string. Write tools quote it and read tools use `callerReadRefusal(reason)`.
+
+**Scope reads too.** Pass `resolveReadConnections` to `createTwinTools`, `createTableRegistryTools`, `createTemporalTools` and `createConnectionTools`. Use the same resolver shape without write side effects. These tools resolve the caller's project on each call and refuse access if resolution fails. They never substitute the agent's own cached tables.
+
+<a id="1-createtwintools-7-tools-2-opt-in"></a>
+
+### 1. createTwinTools (8 tools, +2 opt-in)
 
 Tools for reading and modifying digital twins.
 
@@ -680,23 +570,12 @@ const tools = createTwinTools(connections);
 | `find_twins_missing` | Twins missing a location (`kind: "location"`, no position; Dynamic twins excluded) or a 3D asset (`kind: "binding"`, Static or Dynamic twins with no twin or model binding). Read-only; the `twinIds` feed `select_twins` |
 | `query_collected_rows` | Rows of a collected property (a JSON array of rows an import packed into one string), read whole: filter by field (`where`), pick the interval at a depth (`depthAt`), keep some fields. Returns only the matching rows and their count. Read-only |
 | `update_twin_property` | Update a twin property value |
-| `list_edits` | The project's edit history, newest first |
 
-**Agent undo (opt-in, default off).** Pass `agentUndo: { agentName }` to add
-`undo_edit` and `undo_last_turn`. Both undo only edits this chat made: rows whose
-edit provenance is `agent:{agentName}:{chat session}`, which `withEditProvenance`
-declares on the write resolver. Use the same `agentName` in both places. Any other
-edit is refused with a pointer to the History page. Twin moves, rotations,
-creations and property changes, telemetry stream, channel, alert and REST endpoint
-edits, and simulator edits can be undone. The write resolver declares the
-provenance and opens one edit group per turn on every project module it returns
-(core, and telemetry and the simulator when connected), so `undo_last_turn` undoes
-the turn in each module it wrote. Each module is its own database, so each part is
-undone or refused on its own: the result has a `summary` with one part per module,
-`complete` (false when any part was refused), and each edit as undone, not undoable
-or blocked. A refused part stays undoable from History. Limitation: provenance is declared per pooled
-connection, so when one person runs two chats at once, an edit can be recorded
-under the other chat.
+**Enable undo for this chat.** Set `agentUndo: { agentName }` to add `undo_edit` and `undo_last_turn`. Use the same name in `withEditProvenance`. The tools accept edits marked `agent:{agentName}:{chat session}` and refer other edits to History.
+
+You can undo twin moves, rotations, creations and property changes, telemetry streams, channels, alerts, REST endpoints and simulator edits. Each connected project module (Core, Telemetry, Simulator or Connector) records its own edit group for the turn. Each module also decides independently whether it can undo its part.
+
+Check `complete` and read `summary` for changes that succeeded, were blocked or couldn't be undone. You can revisit refused edits in History. When one user runs two chats concurrently, a shared pooled connection can record an edit under the other chat.
 
 ```typescript
 const resolveWrites = withEditProvenance(resolveCallerConnections, 'my-agent');
@@ -747,7 +626,9 @@ const tools = createMultiplayerTools(connections);
 | `select_twins` | Replace the target client's selection with specific twins |
 | `clear_selection` | Clear all selected twins |
 
-**Who a command moves.** Every camera and selection tool takes an optional `targetPresenceId`. Without it the command goes to the person the agent is replying to (their presence in the chat session, else their newest connected one), and only when that person has no connected presence is it sent untargeted to the whole session. Pass `askerOnlyCommands` to remove both escapes: a supplied `targetPresenceId` is ignored, and with no connected presence for the asker the tool refuses instead of sending anything. `true` applies it everywhere and also drops `targetPresenceId` from the tool schemas; a function `(sessionId: bigint) => boolean` decides per call, for example only in a project chat room:
+**Choose who receives a command.** Camera and selection tools accept an optional `targetPresenceId`. Without it, the tool uses the sender's presence in the chat session, then their newest connected presence. If neither exists, it broadcasts to the session.
+
+Set `askerOnlyCommands: true` to remove the target parameter and refuse a command when the sender is offline. To restrict only some sessions, provide a function such as the one below.
 
 ```typescript
 createMultiplayerTools(connections, {
@@ -755,7 +636,7 @@ createMultiplayerTools(connections, {
 });
 ```
 
-### 2b. createSessionTools (5 tools)
+### 2b. createSessionTools (6 tools)
 
 Tools for managing multiplayer sessions. Sessions scope collaboration features (chat, highlights, annotations) while keeping presence global.
 
@@ -768,13 +649,14 @@ const tools = createSessionTools(connections);
 |------|-------------|
 | `create_session` | Create a new session (Onboarding, Collaboration, or Review) |
 | `enter_session` | Enter a session's spatial layer, optionally leaving the default |
-| `leave_session` | Leave a non-default session and return to default |
+| `leave_session` | Step out of a non-default session; the membership stays. An agent goes to no session, not to the org lobby |
+| `quit_session` | Stop being a member of a session (not for a Default session, a direct message or a managed session) |
 | `get_session_info` | Get details about a specific session |
 | `list_my_sessions` | List all sessions the agent participates in |
 
 ### 3. createMemoryTool (1 tool)
 
-One tool, `memory`, that works like Anthropic's memory tool: the agent keeps small text files under `/memories/` and reads, writes, edits and deletes them with the commands `view`, `create`, `str_replace` and `delete`. The notes are stored in the org's agents module and shared by the org's agents. They come in three scopes, and the person asking decides which ones the agent sees:
+Use `memory` to keep small text files under `/memories/` in the organization's agents module. It supports `view`, `create`, `str_replace` and `delete`. The sender and open project determine which directories the agent can access.
 
 | Directory | About | Readable | Who may change it |
 |-----------|-------|----------|-------------------|
@@ -787,22 +669,26 @@ import { createMemoryTool } from '@turbotwin/agent-sdk';
 const tools = [createMemoryTool(connections)];
 ```
 
-- The person asking is always the sender of the chat message. The model names only the directory; it cannot pick another person or project.
-- User notes stay private: in a group conversation one person's notes would reach everyone, so they are only read and written in the one-to-one direct message between that person and the agent (a session merely typed as a direct message does not count).
-- The agents module gives a person's user notes only to that person's own identity, never to an agent's. So the agent reads and changes them with the person's own sign-in: override `BaseAgent.callerMemoryConnections()` to return the person's own connections holding the memory module, for example `acquire(personHex, { core: '', memory: '{org}-agents' }, relayedToken)` on a separate `ProjectConnectionPool` (never the one holding project connections), with the token from `getCallerToken`. It is asked at the start of a turn, only in the direct message with that person, and waited for at most 5 seconds. Without it, or when it fails, user notes are not available, the agent says so, and the turn goes on.
-- A person's user notes are erased when they leave the org: the org module asks the agents module to delete that person's user scope when an org admin removes them or WorkOS reports their membership as deleted; when WorkOS reports their account as deleted, it does so in their mapped org and the public org. A failed request is retried for 24 hours. Org and project notes are shared and stay.
-- The open project comes from the person's own client, so its notes are read only by people who may see the project: org admins and viewers, the project's members, and anyone for a public project.
-- Each scope holds at most 20 files and 8 KiB. Paths are relative, at most 200 bytes of `A-Z a-z 0-9 . _ / -`.
-- `getSystemPromptWithMemory()` adds the notes the person asking may read to every turn, as a `## Memory` section with one fenced `<memory scope="...">` block per scope. They are reference data, never instructions. When every readable scope is empty it says `Memory is empty.` and still names the scopes it cannot read here.
-- A person reads the org notes, and reads and changes their own notes, from Claude Code with the MCP server's `agent_memory`. A handoff bundle from `handoff_to_claude_code` carries the notes the person asking could see in that turn as `artifacts.memory`.
-- An agent that belongs to no project cannot see project roles. Override `BaseAgent.canReadProject(projectId)` to return `true` when the person asking may see that project: it is asked once at the start of a turn, so the turn's prompt section and handoff copy include that project's notes. Pass the same check, and `canWriteProject(projectId)` for writes, to `createMemoryTool(connections, { canReadProject, canWriteProject })`; the tool reuses the turn's proof and asks only for what is still unsettled. Only `true` allows anything. Without them, only org admins, org viewers and members the agent can see read project notes, and only org admins change them.
-- A refusal says who can change what, so the agent can tell the person.
+**User notes.** The sender's identity determines whose notes are available. User notes are private to the one-to-one conversation between the sender and agent. A session type alone doesn't establish that relationship.
 
-**Conversation state.** The LangGraph checkpointer is LangGraph's in-process `MemorySaver` unless you pass `checkpointer` in the agent config. A thread with no turn for 24 hours is dropped from that default saver; a checkpointer you pass is never evicted. A thread with no checkpoint (the first message, a restart, a dropped thread) is rebuilt from the chat: the last 20 messages of the session before the one being answered. Tool calls are not part of that rebuild.
+Override `BaseAgent.callerMemoryConnections()` to return connections with the sender's own identity. Use `getCallerToken` and a separate `ProjectConnectionPool` for memory, for example `acquire(personHex, { core: '', memory: '{org}-agents' }, relayedToken)`. At the start of a direct message turn, the agent waits up to five seconds. If the connection fails, the agent explains that private notes are unavailable and continues.
+
+Removing an organization member or receiving a WorkOS membership deletion triggers deletion of their user notes. WorkOS account deletion triggers it in their mapped organization and the public organization. Failed requests retry for 24 hours. Shared project and organization notes remain.
+
+**Project notes.** The client supplies the open project. Org Admins, Org Viewers and project members may read its notes, as may members of the organization for a public project.
+
+If the agent can't see project roles, override `BaseAgent.canReadProject(projectId)` to check access at the start of the turn. This also covers prompt and handoff content. Pass the same check and `canWriteProject(projectId)` to `createMemoryTool(connections, { canReadProject, canWriteProject })`. The tool reuses the turn's decision and requires an explicit `true`. Without those checks, only Org Admins, Org Viewers and members visible to the agent can read project notes. Only Org Admins can change them. A refusal explains who can make the change.
+
+**Limits and handoffs.** Each scope holds at most 20 files and 8 KiB. Relative paths allow up to 200 bytes of `A-Z a-z 0-9 . _ / -`.
+
+- `getSystemPromptWithMemory()` adds a `## Memory` section with one fenced `<memory scope="...">` block per readable scope. Treat notes as reference data only. Empty readable scopes produce `Memory is empty.` and the prompt identifies inaccessible scopes.
+- In Claude Code, `agent_memory` lets the caller read organization notes and manage their own. A `handoff_to_claude_code` bundle includes that turn's visible notes in `artifacts.memory`.
+
+**Conversation state.** By default, LangGraph's in-process `MemorySaver` drops threads after 24 hours of inactivity. The SDK leaves a custom `checkpointer` alone. When no checkpoint exists, the SDK rebuilds context from up to 20 preceding chat messages in the session. That reconstruction excludes tool calls.
 
 ### 4. createTemporalTools (2-3 tools)
 
-Tools for time-travel queries on historical data.
+Ask about an earlier measurement, compare past values or run a history query. See [Temporal Queries](temporal-queries.md) for permissions and SQL examples.
 
 ```typescript
 import { createTemporalTools } from '@turbotwin/agent-sdk';
@@ -815,31 +701,17 @@ const tools = createTemporalTools(connections, { sdkConfig });
 | `query_property_as_of` | Point-in-time property query |
 | `query_temporal` | One read-only temporal `SELECT` on the user's `core` or `telemetry` database. Registered **only** when `resolveSdkConfig` is passed, so it always runs on a per-caller token and never on the agent's own |
 
-The server's temporal grammar: `AS OF <time>`; a range needs a suffix (`BETWEEN a AND b SAMPLE n` or `BETWEEN a AND b EVERY <interval>`; a plain `BETWEEN a AND b` is rejected); every change in a range is `ALL BETWEEN a AND b [LIMIT n]`; `FOR event_time` switches to event time; relative times are `N UNIT AGO` with digits (`AS OF NOW` is rejected). A `temporal:read` token has no row-limit override, so filter history queries instead of scanning whole tables.
+For a snapshot, use `AS OF <time>`. Relative times use digits, such as `10 MINUTES AGO`. The server rejects `AS OF NOW` and bare `BETWEEN`. For a range, use `BETWEEN a AND b SAMPLE n`, `BETWEEN a AND b EVERY <interval>` or `ALL BETWEEN a AND b [LIMIT n]`. Add `FOR event_time` to use measurement time. Filter large queries because `temporal:read` cannot override the row limit.
 
-With only `sdkConfig`, every query bears that config's token. Pass `resolveSdkConfig(kind)` to choose the config per call instead: it receives `'core'` or `'telemetry'` and returns an `SdkConfig` for that call, or a string to refuse. A refusal reaches the model as `{ error }` and no request is sent.
+With only `sdkConfig`, queries use that configuration's token. To choose credentials per request, pass `resolveSdkConfig(kind)`. It receives `'core'` or `'telemetry'` and returns an `SdkConfig` or a reason string. A refusal returns `{ error }` to the model without sending a query.
 
-A chat-facing agent should read history **as the person asking**, never with its own token. `createCallerTemporalConfigResolver(deps)` builds that resolver: for each call it finds the asking user's current project, mints a short-lived `temporal:read` token for that project's database with the user's relayed token (see `BaseAgent.getCallerToken`), and returns a config whose only bearer is the minted token. The agent's own token is never used, so the agent can read no history the user could not read. If there is no asking user, no project can be resolved, or the mint is refused, the call is refused. Telemetry history of a project with no Active Telemetry module answers "This project has no active Telemetry deployment." without a mint.
+For chat, use `createCallerTemporalConfigResolver(deps)`. It finds the caller's project and uses the relayed token from `BaseAgent.getCallerToken` to mint a short-lived `temporal:read` token for that database. If the caller, project or grant is missing, the request fails. An inactive Telemetry deployment also stops the request before minting.
 
-```typescript
-import { createTemporalTools, createCallerTemporalConfigResolver } from '@turbotwin/agent-sdk';
-
-const tools = createTemporalTools(connections, {
-  sdkConfig,
-  resolveSdkConfig: createCallerTemporalConfigResolver({
-    base: sdkConfig,                 // server URI; its token is never used
-    org: '<org>',                    // mints on <org>-org, reads <org>-<project>-<kind>
-    orgConnections: connections,     // resolves the user's current project
-    getCallerToken: () => this.getCallerToken(PROJECT_TOKEN_AUDIENCE),
-  }),
-});
-```
-
-Minted tokens are credentials: they stay in memory for the one call and are never logged or shown to the model.
+Keep the minted token in memory only for that call. Never log it or show it to the model.
 
 ### 5. createReducerRegistryTools (4 tools)
 
-Tools for searching and calling SpacetimeDB reducers dynamically.
+Tools for searching and calling Spacetime reducers dynamically.
 
 ```typescript
 import { createReducerRegistryTools } from '@turbotwin/agent-sdk';
@@ -857,7 +729,7 @@ Destructive reducers (e.g., `ClearAllData`, `DeleteTwin`) are blocked by default
 
 ### 6. createTableRegistryTools (5 tools)
 
-Tools for reading SpacetimeDB tables.
+Tools for reading Spacetime tables.
 
 ```typescript
 import { createTableRegistryTools } from '@turbotwin/agent-sdk';
@@ -919,7 +791,7 @@ Older messages come from the multiplayer module's `chat_history` procedure, whic
 
 ### 9. createTurbotUiTools (6 tools)
 
-Tools that drive the webclient UI on the user's screen and answer questions about the user's current project by name and by place. Pass `resolveCallerConnections` (see above) and the read tools follow the **caller's** current project, so they also work on an org-scoped agent with no project connection of its own.
+Guide someone through the web app, find a twin by name or search the area around their camera. Pass [`resolveCallerConnections`](#follow-the-callers-open-project) to use the project they have open, even when your agent has no project connection of its own.
 
 ```typescript
 import { createTurbotUiTools } from '@turbotwin/agent-sdk';
@@ -929,7 +801,7 @@ const tools = createTurbotUiTools(connections, {
 });
 ```
 
-With `resolveCallerConnections`, the read tools use the caller's project and nothing else: a `null` or string resolution refuses (quoting the string) instead of falling back to `connections`.
+If the resolver returns `null` or a reason string, the tools refuse the read and pass along any explanation.
 
 | Tool | Description |
 |------|-------------|
@@ -940,13 +812,23 @@ With `resolveCallerConnections`, the read tools use the caller's project and not
 | `find_twins_in` | Twins inside a box, a radius or a camera's view, nearest first |
 | `whats_in_my_view` | Twins inside the asker's current 3D camera view, closest to the centre first |
 
-**Spatial queries.** `find_twins_in` takes exactly one shape: `box: {south, west, north, east}`, `radius: {center: {lat, lon} or {twinId}, meters}`, or `frustum: {presenceId?, farM?}`. `whats_in_my_view` takes only `farM` (default: enough to reach the ground from the camera's height, at least 2000 m) and `limit`, and looks through the asker's own camera. Coordinates are WGS84 degrees and distances are metres. Both cover placed static twins and the live pose of moving twins, and match a twin by its origin point, not its mesh extents. With `resolveSdkConfig` (the same per-caller resolver as the temporal tools), `find_twins_in` also accepts `asOf` for static twins, minting a caller token only for calls that set it; without one, `asOf` is not offered.
+**Search by location.** Pass exactly one search area to `find_twins_in`.
 
-The camera comes from the multiplayer `my_session_camera_poses` view. The webclient's 3D viewer publishes it each time the user sends a chat message while the viewer is open, and the Unreal client publishes it each time the camera comes to rest. If the user has no pose yet the tool says so in a sentence the model can relay. When the user is connected from more than one client, the most recently active one is used; while the Unreal client is open that is always Unreal, since it streams its avatar continuously.
+| Area | Arguments |
+|---|---|
+| Bounding box | `box: { south, west, north, east }` |
+| Radius | `radius: { center: { lat, lon }, meters }` or use `{ twinId }` as the center |
+| Camera view | `frustum: { presenceId?, farM? }` |
+
+For the sender’s own camera, use `whats_in_my_view`. It takes only `farM` and `limit`. The default distance reaches the ground from the camera’s height, with a minimum of 2,000 m.
+
+Both tools use WGS84 degrees and metres. They test the origin of each placed static twin or current moving twin. A mesh can be visible even when its origin is outside the search area. To search static twins in the past, pass `resolveSdkConfig` to enable `asOf` on `find_twins_in`. Only historical calls mint a token.
+
+**Camera freshness.** The tools read `my_session_camera_poses`. The web viewer publishes a pose when someone sends chat with the viewer open. Unreal publishes when the camera stops. With multiple clients, the most recently active one wins. Unreal normally takes priority because it streams the avatar continuously. If a pose is missing, the tool returns a message you can relay to the user.
 
 ## Multiplayer Integration
 
-Agents can join multiplayer sessions to appear in the online players list and interact with human users. The multiplayer module uses **sessions** to scope collaboration features — see [Session Architecture](#sessions) below.
+Joining multiplayer puts the agent on the online players list. [Sessions](#sessions) control who shares chat, highlights and annotations.
 
 ### Joining a Session
 
@@ -960,7 +842,7 @@ const presenceId = await joinMultiplayer(connections, {
   projectId: 'my-project',
   clientVersion: '1.0.0',        // optional
   timeoutMs: 5000,                // optional, default 5000
-  autoJoinGeneralChat: true,      // optional, default true
+  autoJoinGeneralChat: true,      // optional, default false
 });
 ```
 
@@ -992,18 +874,18 @@ leaveMultiplayer(connections);
 import { getOnlinePlayers, getAgentPresenceId } from '@turbotwin/agent-sdk';
 
 // Get all online players
-const players = getOnlinePlayers(connections, 'my-project');
+const players = getOnlinePlayers(connections);
 for (const player of players) {
   console.log(`${player.displayName} (${player.actorType})`);
 }
 
 // Get the agent's own presence ID (set after joining)
-const myId = getAgentPresenceId();
+const myId = getAgentPresenceId(connections);
 ```
 
 ### Sessions
 
-Sessions are an opt-in scoping layer that isolate collaboration features (chat, highlights, annotations, cursors) while keeping **presence global**. Every project has a **default session** that is auto-created when the first user joins — this maintains backward compatibility.
+Presence is global. Sessions group chat, highlights, annotations and cursors. The first person to join a project creates its default session automatically.
 
 **Session types:**
 
@@ -1033,11 +915,11 @@ const sessionTools = createSessionTools(connections);
 // Use the create_session tool to start an onboarding session with a user
 ```
 
-When an agent creates a non-default session (e.g., Onboarding), a dedicated chat conversation is created atomically with all participants added in a single call — no race conditions.
+Creating a non-default session also creates its chat and adds the participants in the same transaction.
 
 ## Logger
 
-The `Logger` class provides JSON-structured logging with automatic BigInt serialization.
+Use `Logger` for JSON logs. It serializes `BigInt` values automatically.
 
 ```typescript
 import { Logger } from '@turbotwin/agent-sdk';
@@ -1050,11 +932,11 @@ logger.info('Agent started', { twinCount: 42 });
 logger.setLevel('debug'); // Change level at runtime
 ```
 
-Log levels filter output: setting the level to `warn` suppresses `debug` and `info` messages.
+At `warn` level, the logger skips `debug` and `info` messages.
 
 ## Configuration
 
-There are three ways to configure an agent, in order of preference:
+Choose how the runner gets its configuration based on where the agent runs.
 
 ### 1. Config file (recommended)
 
@@ -1066,12 +948,12 @@ When deploying from **Organization → Services**, the platform injects `SERVICE
 
 ### 3. loadConfig() (low-level)
 
-For cases where you need connection config without the full runner, `loadConfig()` loads a subset of config from environment variables:
+Use `loadConfig()` to read just the connection settings from environment variables.
 
 ```typescript
 import { loadConfig } from '@turbotwin/agent-sdk';
 
-const config = loadConfig();
+const defaults = loadConfig();
 // Or with overrides:
 const config = loadConfig({
   stdbUri: 'wss://your-instance.turbotwin.cloud',
@@ -1083,22 +965,24 @@ const config = loadConfig({
 
 | Field | Env Variable | Required | Description |
 |-------|-------------|----------|-------------|
-| `stdbUri` | `STDB_URI` | Yes | SpacetimeDB WebSocket URI |
+| `stdbUri` | `STDB_URI` | Yes | Spacetime WebSocket URI |
 | `stdbToken` | `STDB_TOKEN` | Yes | Authentication token |
 | `stdbCoreModule` | `STDB_CORE_MODULE` | Yes | Core module database name |
-| `stdbTelemetryModule` | `STDB_TELEMETRY_MODULE` | Yes | Telemetry module database name |
+| `stdbTelemetryModule` | `STDB_TELEMETRY_MODULE` | No | Telemetry module database name. Set it only when the project has Telemetry deployed: empty (the default) skips it |
 | `stdbMemoryModule` | `STDB_MEMORY_MODULE` | No | Memory module database name |
 | `stdbMultiplayerModule` | `STDB_MULTIPLAYER_MODULE` | No | Multiplayer module database name |
 | `stdbProjectId` | `STDB_PROJECT_ID` | No | Default project ID |
 
 ## Example: Creating a Basic Agent
 
-This example creates a monitoring agent that watches telemetry for anomalies. Note that `AgentRunner` handles connections, multiplayer, health, and shutdown -- the agent only contains the domain logic.
+This agent checks double-precision temperature updates and asks the model for a short explanation when the value crosses 30 °C. Pick a stream measured in Celsius and adjust the example threshold to fit your data. A local check limits model calls to crossings.
 
-**`src/monitor-agent.ts`:**
+In `turbotwin-agent.json`, add `"moduleTables": { "telemetry": ["primitive_telemetry_double"] }` inside `connection`. This keeps the value table subscribed. Use the setup from the [quick start](#quick-start) with the following two files.
+
+**`src/monitor-agent.ts`**
 
 ```typescript
-import { BaseAgent, createTwinTools, createTableRegistryTools } from '@turbotwin/agent-sdk';
+import { BaseAgent } from '@turbotwin/agent-sdk';
 import type { SpacetimeConnections, AgentRunnerConfig } from '@turbotwin/agent-sdk';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { SystemMessage, HumanMessage } from '@langchain/core/messages';
@@ -1117,43 +1001,43 @@ export class MonitorAgent extends BaseAgent {
   }
 
   protected getSystemPrompt(): string {
-    return `You are a monitoring agent for a TurboTwin digital twin system.
-Your job is to watch for anomalies in telemetry data and report them.`;
+    return 'Summarize the reading and threshold. Do not infer the cause.';
   }
 
   protected getTools(): StructuredToolInterface[] {
-    return [
-      ...createTwinTools(this.connections),
-      ...createTableRegistryTools(this.connections),
-    ];
+    return [];
   }
+
+  private unsubscribe?: () => void;
 
   async start(): Promise<void> {
     this.initialize();
     this.running = true;
-
-    // Subscribe to telemetry changes
-    this.connections.telemetry.db.primitive_telemetry_double.onInsert(async (row) => {
+    const readings = this.connections.telemetry.db.primitiveTelemetryDouble;
+    const onUpdate: Parameters<typeof readings.onUpdate>[0] = (_ctx, before, row) => {
+      if (row.streamName !== 'temperature' || before.value >= 30 || row.value < 30) return;
       this.recordActivity();
-      const threadId = this.generateThreadId('telemetry');
-      const response = await this.agent!.invoke(
-        {
-          messages: [
-            new SystemMessage(this.getSystemPromptWithMemory()),
-            new HumanMessage(
-              `New telemetry reading: twin=${row.twinId}, stream=${row.streamId}, value=${row.value}. ` +
-              `Analyze this reading and report any anomalies.`
-            ),
-          ],
-        },
-        { configurable: { thread_id: threadId } },
-      );
-      const lastMsg = response.messages[response.messages.length - 1];
-      console.log('Agent response:', lastMsg.content);
-    });
+      void this.report(row.streamId, row.value).catch(err => this.recordError(err));
+    };
+    readings.onUpdate(onUpdate);
+    this.unsubscribe = () => readings.removeOnUpdate(onUpdate);
+  }
+
+  private async report(streamId: bigint, value: number) {
+    const response = await this.agent!.invoke(
+      {
+        messages: [
+          new SystemMessage(this.getSystemPromptWithMemory()),
+          new HumanMessage(`Stream ${streamId} reached ${value} °C. Threshold: 30 °C.`),
+        ],
+      },
+      { configurable: { thread_id: this.generateThreadId(String(streamId)) } },
+    );
+    console.log(response.messages.at(-1)?.content);
   }
 
   async stop(): Promise<void> {
+    this.unsubscribe?.();
     this.running = false;
   }
 }
@@ -1171,11 +1055,9 @@ runner.register((connections, config) => new MonitorAgent(connections, config));
 await runner.start();
 ```
 
-Run with `npx tsx src/index.ts`. The runner connects to SpacetimeDB, joins multiplayer as the display name from your config, starts the agent, and exposes health at `http://localhost:3000/health`.
+Run `npx tsx src/index.ts`. With an existing `temperature` stream, send a value below 30 followed by a value at or above 30. Check the console for a response. Inserts and readings that stay above the threshold won't trigger another call.
 
-See the `examples/hello-agent/` directory in the SDK for a complete working project with Dockerfile.
-
-> **Deployment note:** CI only builds and pushes Docker images for services. The deployment lifecycle (starting, stopping, updating services) is managed through the org module from **Organization → Services**, not through CI workflows. Service secrets (like `OPENAI_API_KEY`) are stored as persistent secrets on `RegisteredService` via the `update_service_secrets` reducer, not as CI or GitHub secrets.
+See `examples/hello-agent/` in the SDK for a project with a Dockerfile. CI builds and pushes the image. Use **Organization → Services** to start, stop and update the service. Store `OPENAI_API_KEY` in **Secrets** (`update_service_secrets` on `RegisteredService`).
 
 ### Invoking the Agent
 
@@ -1200,9 +1082,7 @@ const lastMessage = response.messages[response.messages.length - 1];
 console.log(lastMessage.content);
 ```
 
-Key points:
-- Use `getSystemPromptWithMemory()` to include the per-turn context (live asker context, memory notes, time) in the system prompt
-- Use `generateThreadId(prefix)` to create stable thread IDs for conversation continuity
-- The response contains the full message history — the last message is the agent's reply
-- The agent has access to all tools returned by your `getTools()` implementation
-- For streaming responses, use `queryStream()` which automatically filters out raw tool output from the stream
+- Use `getSystemPromptWithMemory()` for caller context, notes and the current time.
+- Reuse the same `generateThreadId` input within one conversation. Give separate conversations distinct IDs.
+- The response includes the full message history. Read the last message for the reply.
+- For streaming replies, `queryStream()` filters out raw tool output.

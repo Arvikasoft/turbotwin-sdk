@@ -63,7 +63,7 @@ namespace
 	 * @brief Read UTurboTwinSettings::EffectiveSceneYawOffsetDegrees via reflection
 	 * (avoids a circular module dependency — mirrors GetGeoreferencingModeFromSettings
 	 * above). The Effective variant is the ini value overlaid with the project's
-	 * ue_project_config row from SpacetimeDB when set there.
+	 * ue_project_config row from Spacetime when set there.
 	 * @return the effective per-project scene-yaw correction in degrees, or 0.
 	 */
 	double GetSceneYawOffsetFromSettings()

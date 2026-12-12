@@ -2,7 +2,7 @@
  * Shared types for TurboTwin SDK
  *
  * Re-exports typed connections and provides utilities for working with
- * SpacetimeDB types in a type-safe manner.
+ * Spacetime types in a type-safe manner.
  *
  * Row types are derived from generated table schemas using Infer<>.
  * The generated index.ts files don't re-export Row types directly;
@@ -15,6 +15,9 @@ import { DbConnection as CoreDbConnection } from './generated/core/index.js';
 import { DbConnection as TelemetryDbConnection } from './generated/telemetry/index.js';
 import { DbConnection as MemoryDbConnection } from './generated/memory/index.js';
 import { DbConnection as MultiplayerDbConnection } from './generated/multiplayer/index.js';
+// From the module entries, so their declarations stay in dist/generated/<module>/index.d.ts.
+import { DbConnection as OrgDbConnection } from './modules/org.js';
+import { DbConnection as SimulatorDbConnection } from './modules/simulator.js';
 
 // Import table schemas to derive row types
 import DigitalTwinSchema from './generated/core/digital_twin_table.js';
@@ -48,7 +51,14 @@ import AnnotationSchema from './generated/multiplayer/my_annotations_table.js';
 import ChatMessageSchema from './generated/multiplayer/my_chat_messages_table.js';
 
 // Re-export connection types
-export { CoreDbConnection, TelemetryDbConnection, MemoryDbConnection, MultiplayerDbConnection };
+export {
+  CoreDbConnection,
+  TelemetryDbConnection,
+  MemoryDbConnection,
+  MultiplayerDbConnection,
+  OrgDbConnection,
+  SimulatorDbConnection,
+};
 
 // Derive and export row types from schemas
 // Core
@@ -82,14 +92,16 @@ export type AnnotationRow = Infer<typeof AnnotationSchema>;
 export type ChatMessageRow = Infer<typeof ChatMessageSchema>;
 
 /**
- * Typed connections interface for SpacetimeDB modules
+ * Typed connections interface for Spacetime modules
  */
 export interface SpacetimeConnections {
   core: CoreDbConnection;
   telemetry: TelemetryDbConnection;
   memory: MemoryDbConnection;
   multiplayer: MultiplayerDbConnection;
-  // Optional modules (bindings may not exist yet)
+  // Built-in keys are always present; a skipped built-in holds null at runtime.
+  // Optional modules: present only once connected (their generated bindings exist,
+  // these keys are untyped).
   org?: any;
   simulator?: any;
   connector?: any;
@@ -103,7 +115,8 @@ export interface SpacetimeConnections {
 }
 
 /**
- * Required module names (always connected)
+ * The four built-in modules, each with its own required SdkConfig field. An
+ * empty name skips the module, so a skipped one is not connected.
  */
 export const MODULE_NAMES = ['core', 'telemetry', 'memory', 'multiplayer'] as const;
 export type ModuleName = (typeof MODULE_NAMES)[number];
@@ -140,28 +153,28 @@ export function getModuleDb<T extends ModuleName>(connections: SpacetimeConnecti
 }
 
 /**
- * SpacetimeDB Timestamp type (internal representation)
+ * Spacetime Timestamp type (internal representation)
  */
 export interface SpacetimeTimestamp {
   __timestamp_micros_since_unix_epoch__: bigint;
 }
 
 /**
- * SpacetimeDB Identity type (internal representation)
+ * Spacetime Identity type (internal representation)
  */
 export interface SpacetimeIdentity {
   __identity__: string | bigint;
 }
 
 /**
- * Check if value is a SpacetimeDB timestamp
+ * Check if value is a Spacetime timestamp
  */
 export function isTimestamp(value: unknown): value is SpacetimeTimestamp {
   return typeof value === 'object' && value !== null && '__timestamp_micros_since_unix_epoch__' in value;
 }
 
 /**
- * Check if value is a SpacetimeDB identity
+ * Check if value is a Spacetime identity
  */
 export function isIdentity(value: unknown): value is SpacetimeIdentity {
   return typeof value === 'object' && value !== null && '__identity__' in value;
@@ -175,7 +188,7 @@ export function isEnumType(value: unknown): value is { tag: string; value?: unkn
 }
 
 /**
- * Convert SpacetimeDB timestamp to ISO string
+ * Convert Spacetime timestamp to ISO string
  */
 export function timestampToISOString(timestamp: SpacetimeTimestamp): string {
   const micros = timestamp.__timestamp_micros_since_unix_epoch__;
@@ -184,7 +197,7 @@ export function timestampToISOString(timestamp: SpacetimeTimestamp): string {
 }
 
 /**
- * Convert SpacetimeDB timestamp to Date
+ * Convert Spacetime timestamp to Date
  */
 export function timestampToDate(timestamp: SpacetimeTimestamp): Date {
   const micros = timestamp.__timestamp_micros_since_unix_epoch__;
@@ -215,7 +228,7 @@ function clipToolString(value: string): string {
 }
 
 /**
- * Deep serialize any SpacetimeDB value to JSON-safe format
+ * Deep serialize any Spacetime value to JSON-safe format
  *
  * Handles:
  * - BigInt → string

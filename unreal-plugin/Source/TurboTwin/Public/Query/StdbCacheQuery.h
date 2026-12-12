@@ -19,7 +19,7 @@ struct FStdbQueryResult
 };
 
 /**
- * Minimal, read-only query engine over the SpacetimeDB *client cache* — the
+ * Minimal, read-only query engine over the Spacetime *client cache* — the
  * locally-replicated tables on the core connection (the same data the camera
  * resolves from). This is NOT real SQL and never hits the server; it only sees
  * rows the editor is currently subscribed to.

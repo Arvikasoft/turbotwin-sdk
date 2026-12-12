@@ -1,6 +1,6 @@
 /**
  * Working memory - session-scoped, in-memory only
- * Not persisted to SpacetimeDB
+ * Not persisted to Spacetime
  */
 export class WorkingMemory {
   private items: Map<string, { value: unknown; expiresAt?: number }> = new Map();

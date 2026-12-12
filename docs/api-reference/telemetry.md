@@ -1,16 +1,16 @@
 # Telemetry Reducers
 
-Telemetry reducers send real-time streaming data. All telemetry reducers run in the **Telemetry Module**, separate from the Core Module.
+Use Telemetry to record measurements or movement. Use Core to associate each stream with a twin.
 
 ## Stream-Based Architecture
 
-Telemetry uses **stream names** as unique identifiers. Streams are independent of twins — the Telemetry Module has no concept of twin IDs. Twin-to-stream associations are managed by the Core Module's `twin_telemetry_link` table.
+Each stream has a unique name. For example, `sensor_001_temperature` can receive data before you link it to a twin. The Core table `twin_telemetry_link` records which fields use the stream.
 
-See [Dual-Module Architecture](../architecture.md) for the full picture.
+[Create and link a stream](../typescript/getting-started.md#5-telemetry-workflow) before trying the examples below. Choose a stream type that matches the reducer.
 
 ## Primitive Telemetry Reducers (19 reducers)
 
-One reducer for each DTDL primitive type. Each appends a new value to the stream (unlike properties, which overwrite).
+Each reducer updates the current reading for its stream. Use a history query for earlier readings.
 
 | Reducer | Type | Example Use |
 |---------|------|-------------|
@@ -20,10 +20,10 @@ One reducer for each DTDL primitive type. Each appends a new value to the stream
 | `sendTelemetryIntegerByStreamName` | number | Count values |
 | `sendTelemetryLongByStreamName` | bigint | Timestamps |
 | `sendTelemetryStringByStreamName` | string | Status messages |
-| `sendTelemetryDateTimeByStreamName` | string | Event timestamps |
-| `sendTelemetryDateByStreamName` | string | Calendar dates |
-| `sendTelemetryTimeByStreamName` | string | Time of day |
-| `sendTelemetryDurationByStreamName` | string | Time intervals |
+| `sendTelemetryDateTimeByStreamName` | Timestamp | Event timestamps |
+| `sendTelemetryDateByStreamName` | Timestamp | Calendar dates |
+| `sendTelemetryTimeByStreamName` | Timestamp | Time of day |
+| `sendTelemetryDurationByStreamName` | TimeDuration | Time intervals |
 | `sendTelemetryDecimalByStreamName` | string | Precise values |
 | `sendTelemetryUuidByStreamName` | string | Correlation IDs |
 | `sendTelemetryByteByStreamName` | number | Small signed |
@@ -34,10 +34,10 @@ One reducer for each DTDL primitive type. Each appends a new value to the stream
 | `sendTelemetryUnsignedLongByStreamName` | bigint | Large unsigned |
 | `sendTelemetryBytesByStreamName` | Uint8Array | Binary data |
 
-**Common signature:**
+For example, send a Float value.
 
 ```typescript
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
+await connections.telemetry.reducers.sendTelemetryFloatByStreamName({
   streamName: 'sensor_001_temperature',
   value: 22.5,
   description: '',
@@ -54,14 +54,16 @@ connections.telemetry.reducers.sendTelemetryFloatByStreamName({
 
 ### Event Time vs System Time
 
-By default, telemetry is timestamped when the reducer executes (system time). For historical data import or delayed sensor data, pass an explicit `eventTime`:
+Leave `eventTime` undefined to use the server clock. When a reading arrives late, pass the time the sensor recorded it.
 
 ```typescript
-connections.telemetry.reducers.sendTelemetryFloatByStreamName({
+import { Timestamp } from '@turbotwin/sdk';
+
+await connections.telemetry.reducers.sendTelemetryFloatByStreamName({
   streamName: 'sensor_001_temperature',
   value: 22.5,
   description: 'Historical import',
-  eventTime: new Date('2024-06-15T10:30:00Z').getTime() * 1000  // microseconds
+  eventTime: Timestamp.fromDate(new Date('2024-06-15T10:30:00Z'))
 });
 ```
 
@@ -70,14 +72,15 @@ connections.telemetry.reducers.sendTelemetryFloatByStreamName({
 Send structured data (objects, arrays, enums, etc.):
 
 ```typescript
-connections.telemetry.reducers.sendComplexTelemetryByStreamName({
+await connections.telemetry.reducers.sendComplexTelemetryByStreamName({
   streamName: 'sensor_001_reading',
   value: {
-    Object: {
+    tag: 'Object',
+    value: {
       fields: [
-        { name: 'temp', value: { Float: 22.5 } },
-        { name: 'humidity', value: { Float: 65.0 } },
-        { name: 'location', value: { String: 'Building-A' } }
+        { name: 'temp', value: { tag: 'Float', value: 22.5 } },
+        { name: 'humidity', value: { tag: 'Float', value: 65.0 } },
+        { name: 'location', value: { tag: 'String', value: 'Building-A' } }
       ]
     }
   },
@@ -96,7 +99,7 @@ stream's unique name, or its numeric `stream_id`.
 
 ```typescript
 // Address the target transform stream by name
-connections.telemetry.reducers.sendTransformByStreamName({
+await connections.telemetry.reducers.sendTransformByStreamName({
   streamName: 'vehicle_001_transform',
   latitude: 47.6205,
   longitude: -122.349,
@@ -105,11 +108,11 @@ connections.telemetry.reducers.sendTransformByStreamName({
   pitch: 2.0,
   roll: -1.0,
   description: '',
-  eventTime: null   // null → server timestamp; pass a Timestamp for backfill
+  eventTime: undefined
 });
 
 // Or by numeric stream id (bigint)
-connections.telemetry.reducers.sendTransformByStreamId({
+await connections.telemetry.reducers.sendTransformByStreamId({
   streamId: 12345n,
   latitude: 47.6205,
   longitude: -122.349,
@@ -118,7 +121,7 @@ connections.telemetry.reducers.sendTransformByStreamId({
   pitch: 2.0,
   roll: -1.0,
   description: '',
-  eventTime: null
+  eventTime: undefined
 });
 ```
 
@@ -127,22 +130,25 @@ connections.telemetry.reducers.sendTransformByStreamId({
 To associate a telemetry stream with a twin, create a link in the **Core Module**:
 
 ```typescript
-connections.core.reducers.createTwinTelemetryLink({
+await connections.core.reducers.createTwinTelemetryLink({
   twinId: 'sensor-001',
   streamName: 'sensor_001_temperature',
   telemetryName: 'temperature',
-  dtdlTelemetryId: 42n
+  dtdlTelemetryId: 42n, // Replace with the ID from dtdl_telemetry.
+  componentName: undefined
 });
 ```
 
-When using graph import, links and streams are created automatically. Manual linking is only needed when creating streams outside of the import workflow.
+A [graph import](graph.md#import) can create links in Core even when the JSON has no telemetry values. Check that the corresponding stream also exists in Telemetry.
 
 ## Reading Telemetry
 
 ### By Stream Name
 
+These examples assume you have subscribed to the Float values and, for the second example, the Core links. Use the table that matches your stream type.
+
 ```typescript
-const readings = connections.telemetry.db.primitive_telemetry_float
+const readings = [...connections.telemetry.db.primitiveTelemetryFloat.iter()]
   .filter(t => t.streamName === 'sensor_001_temperature');
 ```
 
@@ -150,19 +156,19 @@ const readings = connections.telemetry.db.primitive_telemetry_float
 
 ```typescript
 // Step 1: Get links from Core Module
-const links = connections.core.db.twin_telemetry_link
+const links = [...connections.core.db.twinTelemetryLink.iter()]
   .filter(l => l.twinId === 'sensor-001');
 
 // Step 2: Query streams from Telemetry Module
 for (const link of links) {
-  const data = connections.telemetry.db.primitive_telemetry_float
+  const data = [...connections.telemetry.db.primitiveTelemetryFloat.iter()]
     .filter(t => t.streamName === link.streamName);
 }
 ```
 
 ### Temporal Queries
 
-For historical data, applications call the module's `telemetryWindow` procedure (`connections.telemetry.procedures.telemetryWindow(...)`) — the member-facing history surface. Raw temporal SQL remains available as an admin/owner surface:
+For project members, call `connections.telemetry.procedures.telemetryWindow(...)`. The SQL examples below require owner access or a suitable scoped token.
 
 ```sql
 SELECT * FROM primitive_telemetry_float AS OF '2024-06-15T10:00:00Z'
@@ -173,6 +179,4 @@ See [Temporal Queries](../typescript/temporal-queries.md) for the procedure API 
 
 ## REST API Polling
 
-The Telemetry Module also supports server-side REST API polling — automatically fetching external APIs on a schedule and writing extracted values to telemetry streams. This enables feeding data from any REST API into your digital twins without client-side code.
-
-See [REST API Polling Reducers](rest-api-polling.md) for the full API reference.
+To fetch a remote API on a schedule, [configure polling](rest-api-polling.md) and map response fields to streams. Polling continues on the server when your app closes.

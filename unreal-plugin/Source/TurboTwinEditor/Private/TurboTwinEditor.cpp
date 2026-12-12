@@ -451,7 +451,7 @@ void FTurboTwinEditorModule::PopulateMenu(FMenuBuilder& MenuBuilder)
 
         MenuBuilder.AddMenuEntry(
             LOCTEXT("SqlCacheQuery", "SQL Cache Query"),
-            LOCTEXT("SqlCacheQuery_ToolTip", "Open a window to run read-only mini-SQL queries against the SpacetimeDB client cache (subscribed rows), with an auto-generated paginated results grid."),
+            LOCTEXT("SqlCacheQuery_ToolTip", "Open a window to run read-only mini-SQL queries against the Spacetime client cache (subscribed rows), with an auto-generated paginated results grid."),
             FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Search"),
             FUIAction(FExecuteAction::CreateLambda([]() { STurboTwinSqlWidget::ShowDialog(); }))
         );

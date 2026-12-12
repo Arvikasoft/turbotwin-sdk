@@ -305,7 +305,7 @@ void UEditTwinWidget::UpdateParams(const FDTDLTwin& TwinRef, bool bNoEditing, bo
 	AActor* DigitalTwinActor = UGameplayStatics::GetActorOfClass(this, ADigitalTwinManager::StaticClass());
 	DTwinManager = Cast<ADigitalTwinManager>(DigitalTwinActor);
 
-	// STDB auto-syncs data - use the passed-in TwinRef directly
+	// Spacetime auto-syncs data - use the passed-in TwinRef directly
 
 	TwinId = (UEditableTextBox*)GetWidgetFromName(TEXT("Twin_ID_Edit"));
 	if (TwinId != nullptr) {
@@ -500,8 +500,8 @@ void UEditTwinWidget::CreateRelationshipGroupWidget(const FDTDLRelationship& Rel
 
 void UEditTwinWidget::OnUpdate()
 {
-	// STDB auto-syncs - no need to poll for updates
-	// Coordinates are fetched from STDB directly when needed
+	// Spacetime auto-syncs - no need to poll for updates
+	// Coordinates are fetched from Spacetime directly when needed
 	if (DTwinManager != nullptr) {
 		SetCoordinates(UTwinFunctionLibrary::GetCoordinatesFromDTDLTwin(TwinReference), true);
 	}
@@ -588,10 +588,10 @@ void UEditTwinWidget::OnSaveClicked()
 	// 4. Assign and Finish
 	TwinData.Properties = PropertyData;
 
-	// 5. Actually save to STDB
+	// 5. Actually save to Spacetime
 	if (bIsNew)
 	{
-		// For new twins, create in STDB first
+		// For new twins, create in Spacetime first
 		FString ModelDtmi = Extends ? Extends->GetText().ToString() : TEXT("");
 
 		// Get coordinates from UI

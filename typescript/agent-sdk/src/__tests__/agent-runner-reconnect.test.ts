@@ -10,7 +10,7 @@ import { AgentRunner } from '../agent-runner.js';
  * `stop()`→`start()` sequences interleaved on the same agent instance — and an agent
  * whose `running` guard flips after an `await` (common when start() spawns a
  * data-MCP subprocess first)
- * let two overlapping `start()`s through: duplicate subprocesses, duplicate STDB
+ * let two overlapping `start()`s through: duplicate subprocesses, duplicate Spacetime
  * handlers, every message answered twice.
  */
 

@@ -64,13 +64,13 @@ public:
 	void CloseDialog();
 
 	/**
-	 * Populate the models from SpacetimeDB.
-	 * This forwards to the LocalSync widget to populate models directly from STDB.
+	 * Populate the models from Spacetime.
+	 * This forwards to the LocalSync widget to populate models directly from Spacetime.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Workspace")
 	void PopulateModels(const FString& ConnectionName, const TArray<FTTcDtdlInterfaceType>& Models);
 
-	/** Refresh models from the SpacetimeDB database */
+	/** Refresh models from the Spacetime database */
 	UFUNCTION(BlueprintCallable, Category = "Workspace")
 	void RefreshFromDatabase();
 

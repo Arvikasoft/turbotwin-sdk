@@ -1,60 +1,47 @@
-# Server Module Operations
+# Server module operations
 
-What to know before a [Server Module](server-modules.md) runs live: server
-versions and deploys, HTTP calls, rate limits, limits, and how to get your
-data out.
+Plan for brief disconnects during deployments and for HTTP calls that
+can commit even if the client sees a timeout. This guide covers how to
+handle both, check compatibility and read back your data.
 
-The examples use the token header file and the `TT` server URL from
-[Step 2 of the Server Modules guide](server-modules.md#step-2-reveal-credentials).
+The examples use the token header file and `TT` server URL from
+[Step 2 of the server modules guide](server-modules.md#step-2-reveal-credentials).
 
 ## Server version and module compatibility
 
-The server tells its version in the `version` field of `GET /v1/health`. The
-route needs no token:
+Read `version` from the public health endpoint.
 
 ```bash
 curl -s "$TT/v1/health"    # {"version":"2.13.0", ...}
 ```
 
-A module calls the server through a versioned WASM interface (the ABI). The
-server loads a module when the module's ABI has the same major version as the
-server's and a minor version that is the same or lower. So:
+Build with the Spacetime bindings in `rust/stdb` in the TurboTwin SDK.
+The server checks the module's WebAssembly interface (ABI). Its major
+version must match the server's, and its minor version can be the same
+or lower.
 
-- Build with the SpacetimeDB bindings in the TurboTwin SDK (`rust/stdb`).
-  They have the same version as the server.
-- A server upgrade in the same major version keeps loading your module. You
-  do not have to publish again.
-- Bindings newer than the server can need an ABI that the server does not
-  have. Then the publish fails with "abi version … is not supported".
-
-To see what a new version of your module does to the live database before
-you publish it, see
-[Check a publish before you run it](server-modules.md#check-a-publish-before-you-run-it).
+A server upgrade within the same major version keeps your module
+running without a republish. Newer bindings may require an unsupported
+ABI, producing “abi version … is not supported”. Before updating a live
+module, [preview the migration](server-modules.md#check-a-publish-before-you-run-it).
 
 ## Server deploys
 
-When the platform deploys a new server version, the server restarts. For a
-short time, up to about two minutes, HTTP requests can fail with `502` and
-WebSocket connections close. Server Module owners get no notice before a
-deploy yet.
-
-Make your clients reconnect and send failed calls again (see
-[Calls over HTTP](#calls-over-http) before you send a call again). The
-TurboTwin TypeScript SDK's `ConnectionManager` reconnects with backoff.
+Server deployments can happen without advance notice. During a restart,
+WebSockets close and HTTP requests may return `502` for up to about two
+minutes. The TypeScript SDK's `ConnectionManager` reconnects with backoff.
+[Check the outcome of an HTTP call](#calls-over-http) before retrying it.
 
 ### Connections open at a stop
 
-The server also stops for a leader change or a crash. A stop closes every
-connection to your database: the WebSocket connections and the HTTP calls in
-progress.
+Deployments, leader changes and crashes can close every connection to
+your database, including in-flight HTTP requests. How the server handles
+cleanup depends on the version running on your platform account.
 
-Until your platform account gets the server update that brings the change
-below, your `client_disconnected` does not run for these connections. Rows
-that your module writes in `client_connected` and deletes in
-`client_disconnected` stay after the stop.
+- **Earlier versions** skip `client_disconnected` for those connections. Rows written by `client_connected` can remain.
+- **With restart cleanup** the database runs `client_disconnected` for each closed connection when it next starts.
 
-After that update, the first start of your database after a stop runs
-`client_disconnected` once for each connection that the stop closed:
+Design your handler for the following conditions.
 
 - It runs before your database accepts a new connection and before scheduled
   reducers start. Each call is its own transaction, and the calls come in no
@@ -71,14 +58,11 @@ After that update, the first start of your database after a stop runs
 - If it returns an error or panics, the server still removes its own record
   of the connection, and the start goes on. Only your module's rows stay.
 
-Connections that are open at the stop of the update itself get no call, and
-the update does not delete rows left by earlier stops. To write a handler
-that is safe in both cases, and to delete the old rows, see
-[Presence](#presence).
-
-You get no notice when the update reaches your platform account. The sign is
-in your own tables: after a stop, the rows of connections that the stop
-closed are gone once the update is there, and they stay before it.
+The upgrade itself skips cleanup for existing connections and leaves
+rows from earlier stops intact. There's no upgrade notification. Check
+your tables after a restart to see whether closed connections disappear.
+See [Presence](#presence) for a handler that works in both cases and
+steps to clean up stale rows.
 
 ## Calls over HTTP
 
@@ -100,15 +84,10 @@ connection instead of sending many HTTP calls.
 
 ### Presence
 
-A module that marks a caller online in `client_connected` and offline in
-`client_disconnected` sees each HTTP call as a connect and a disconnect. A bot
-that calls over HTTP then shows as offline after each call. Use one of these:
-
-- Callers whose presence you track connect over the WebSocket. The connection
-  stays open, so the lifecycle reducers run for the connection, not for each
-  call.
-- Keep one row for each connection, keyed on the connection id. An HTTP call
-  then adds and removes only its own row:
+If a bot uses HTTP, each call briefly marks it online and then offline.
+For continuous presence, use a WebSocket. A user may also have several
+connections at once. Track one row per connection so an HTTP request
+can't mark an active WebSocket user offline.
 
 ```rust
 use spacetimedb::{reducer, ConnectionId, Identity, ReducerContext, Table, Timestamp};
@@ -146,36 +125,28 @@ pub fn on_disconnect(ctx: &ReducerContext) {
 
 An identity is online when it has at least one row.
 
-Rules for `client_disconnected`, each with its reason:
+Keep `client_disconnected` safe to repeat. Skip token and membership
+checks in that handler because [restart cleanup](#connections-open-at-a-stop)
+has no JWT. Delete by connection ID and let missing rows succeed. An
+error rolls back your cleanup even though the server removes its record.
+After a restart, `ctx.timestamp` gives the startup time, so you can't
+calculate the user's session duration or last activity from it.
 
-- Do not read claims, and do not run a membership or role check such as
-  `verify_org_membership`. After a server stop the call has no token (see
-  [Connections open at a stop](#connections-open-at-a-stop)), so the check
-  refuses every caller that it admitted by its token, and your cleanup rolls
-  back.
-- Key rows for a connection by the connection id, not by the identity alone.
-  An HTTP call by the same user also runs `client_connected` and
-  `client_disconnected`, with its own connection id. A delete by identity
-  then removes the row of that user's open WebSocket connection.
-- Make it safe for a connection that it does not know, and safe to run twice
-  for the same connection. After a server stop the call can come a second time, and it can come after
-  you deleted the row yourself.
-- Do not return an error. The server removes the connection anyway, and the
-  error only rolls back your module's cleanup.
-- Do not compute a session length or a "last seen" time from `ctx.timestamp`.
-  After a server stop it is the time of the start, not the time the client
-  went away.
+#### Remove stale presence rows
 
-Rows left by a stop: a stop closes every connection, and new rows get a
-`connected_at` at or after the time your database started again. So each row
-whose `connected_at` is older than that start belongs to a closed connection.
-The cutoff must be earlier than the start by the server's clock. Your own
-clock can run ahead of the server's, and a client can notice a lost
-connection late, after other clients have connected again. So take a time a
-few minutes before the stop. Rows of connections opened in those minutes
-stay.
+After a confirmed stop, every row written before the restart belongs
+to a closed connection. Choose a cutoff a few minutes **before the stop**
+to allow for clock differences and delayed detection. Some stale rows
+may remain.
 
-First see which rows the cutoff selects, with the owner token:
+!!! warning "Check the timestamps before deleting"
+    Rows created before you added `connected_at` have the default value.
+    A cutoff alone can't distinguish those rows from live connections.
+    [Preview the migration](server-modules.md#check-a-publish-before-you-run-it)
+    if you need to add the column.
+
+Use the owner token and replace the example time with your cutoff.
+Inspect the selected rows first.
 
 ```bash
 curl -X POST "$TT/v1/database/{your-org}-srv-{name}/sql" \
@@ -183,7 +154,7 @@ curl -X POST "$TT/v1/database/{your-org}-srv-{name}/sql" \
   -d "SELECT * FROM online WHERE connected_at < '2025-06-01T12:00:00Z'"
 ```
 
-Then delete them with the same condition:
+Once you confirm all selected connections are closed, delete those rows with the same condition.
 
 ```bash
 curl -X POST "$TT/v1/database/{your-org}-srv-{name}/sql" \
@@ -191,28 +162,15 @@ curl -X POST "$TT/v1/database/{your-org}-srv-{name}/sql" \
   -d "DELETE FROM online WHERE connected_at < '2025-06-01T12:00:00Z'"
 ```
 
-Run this after a stop. It is safe before and after the server update: after
-the update, a stop leaves no rows, so it deletes only rows left by the stops
-before the update and by the stop of the update itself.
-
-A table that is already published without a time column needs one first: add
-it at the end of the table with a default value (see
-[Check a publish before you run it](server-modules.md#check-a-publish-before-you-run-it)).
-Rows written before the new column get the default value, so the cutoff
-cannot tell them apart from the rows of live connections.
-
 ### Unknown outcome: `504` after 5 seconds
 
-The server answers `200` only after the reducer's transaction is durable. If
-it cannot confirm that within 5 seconds, it answers `504` with the text
-"durability confirmation timed out; outcome unknown, do not retry without
-deduplication". A `500` whose text says "outcome unknown" has the same
-meaning. The reducer can have committed. If you send the call again, the
-reducer can run two times.
+A `200` confirms the transaction is durable. If confirmation takes more
+than five seconds, the server returns `504` with “outcome unknown”.
+A `500` containing the same phrase also means the change may have committed.
 
-Make each reducer that a client can send again idempotent. One pattern: the
-caller sends the state version that it expects, and the reducer refuses a
-call for an old version:
+**Retry only with deduplication.** For example, include the expected
+state version in each request. The reducer rejects a stale version
+before applying any change.
 
 ```rust
 #[spacetimedb::table(accessor = game, public)]
@@ -238,8 +196,9 @@ pub fn play_move(ctx: &ReducerContext, game_id: u64, expected_seq: u64, mv: Stri
 }
 ```
 
-After a `504`, the client sends the same call again. If the first call
-committed, the second one gets "stale move" and changes nothing.
+After a `504`, retry with the **same** `expected_seq`. If the first call
+committed, the retry returns “stale move” and changes nothing. Read the
+game state again before deciding on the next move.
 
 The Python SDK raises `OutcomeUnknown` for a `504` and does not send the call
 again (see [Python SDK](../python/getting-started.md#error-model)).
@@ -252,15 +211,13 @@ clients the data through public tables, views or reducers.
 
 ## Rate limits
 
-The ingress limits requests for each client IP address, with separate limits
-for `/call`, `/sql` and `/v1/identity` (the WebSocket sign-in also uses
-`/v1/identity`). Above a limit, the answer is `429`: wait and send again. All
-clients behind one shared IP address (an office network, a NAT gateway) share
-one limit. An open WebSocket subscription has no request limit. The numbers
-are settings of your platform account: ask the TurboTwin platform team.
+Clients sharing an IP address also share its request limits. The platform
+counts `/call`, `/sql` and `/v1/identity` separately. WebSocket sign-in
+uses `/v1/identity`. An open subscription has no request limit.
 
-There is no per-reducer rate limit yet. Until a helper exists, guard an
-expensive reducer yourself, for example with a counter in a table.
+On `429`, wait before retrying. Ask the TurboTwin team for your platform
+account's limits. To restrict an expensive reducer, track calls yourself,
+for example with a counter in a table.
 
 ## Limits
 
@@ -285,8 +242,8 @@ expensive reducer yourself, for example with a counter in a table.
 
 ## Get your data out
 
-There is no export route yet. The owner reads every table, private tables
-included, with `/sql`:
+Use the owner token with `/sql` to read each table, including private
+tables. The server has no dedicated export route.
 
 ```bash
 curl -X POST "$TT/v1/database/{your-org}-srv-{name}/sql" \

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="690" height="310" viewBox="0 0 690 310" role="img" aria-labelledby="title desc">
+  <title id="title">Look up a reading across two modules</title>
+  <desc id="desc">In Core find the temperature link for thermostat-101. Use its stream name, thermostat-101_temperature, to look up 22.5 in Telemetry. The target stays 21 in Core.</desc>
+  <rect width="690" height="310" rx="12" fill="#151515"/>
+  <g font-family="Arial,sans-serif" font-size="21" fill="#fafafa">
+    <path d="M345 24V156" stroke="#444" stroke-dasharray="4 5"/>
+    <text x="30" y="48" font-weight="bold" fill="#f08526">1   Core</text>
+    <text x="30" y="94">thermostat-101</text>
+    <text x="30" y="135" fill="#ccc">setpoint</text>
+    <text x="298" y="135" text-anchor="end">21</text>
+    <text x="384" y="48" font-weight="bold" fill="#2dd4bf">2   Telemetry</text>
+    <text x="384" y="94">temperature</text>
+    <text x="384" y="135" fill="#ccc">Latest reading</text>
+    <text x="655" y="135" text-anchor="end">22.5</text>
+    <path d="M62 164V224H625V164M616 175L625 164 634 175" fill="none" stroke="#e07012" stroke-linejoin="round" stroke-width="2.5"/>
+    <rect x="134" y="182" width="422" height="84" rx="10" fill="#232323" stroke="#555"/>
+    <text x="345" y="213" fill="#ccc" text-anchor="middle" font-size="18">Stream name</text>
+    <text x="345" y="247" text-anchor="middle" font-family="monospace" font-size="22">thermostat-101_temperature</text>
+    <circle cx="62" cy="164" r="5" fill="#e07012"/>
+  </g>
+</svg>

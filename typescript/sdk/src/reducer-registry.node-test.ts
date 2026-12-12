@@ -285,7 +285,7 @@ async function callAndSerialize(
   return { result, args: capture.args as Record<string, any> | undefined };
 }
 
-test('a string param the caller left out is sent as "" (stdb 2.11 throws on undefined)', async () => {
+test('a string param the caller left out is sent as "" (SpacetimeDB 2.11 throws on undefined)', async () => {
   const { result, args } = await callAndSerialize(telemetryReducers, 'telemetry', 'sendTelemetryDoubleByStreamName', {
     stream_name: 's1',
     value: 1.5,

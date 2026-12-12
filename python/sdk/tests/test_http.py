@@ -1,5 +1,5 @@
 """Hermetic tests for turbotwin.http's error semantics, against a real stdlib
-`http.server` mock (no live SpacetimeDB server)."""
+`http.server` mock (no live Spacetime server)."""
 import json
 import threading
 import unittest

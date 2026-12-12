@@ -1,12 +1,9 @@
-# 3D Tiles Streaming
+# Stream large assets with 3D Tiles
 
-Large 3D assets — photogrammetry meshes, LiDAR point clouds, Gaussian splat
-captures — quickly outgrow whole-file loading: a single 200 MB GLB or a
-10-million-point survey can't be downloaded and decoded in one piece without
-long waits and memory pressure in the browser. TurboTwin solves this with
-**3D Tiles streaming**: the asset is split into a spatial tree of tiles, and
-the viewer loads only the tiles in view, at the right level of detail for the
-camera distance.
+Use 3D Tiles to explore a large model without downloading the whole file.
+As you move, the viewer loads the visible tiles and adjusts detail to the
+camera distance. Open **Assets → Renditions** and look for `3dtiles`.
+If it's already there, the web viewer uses it automatically.
 
 ## What gets tiled
 
@@ -19,69 +16,49 @@ original. Three source formats are supported:
 | `las` / `laz` | LiDAR / survey point clouds | point tiles (near tiles full detail, distant tiles sampled) |
 | `gsplat` | Gaussian splat captures (.ply) | splat tiles (distant tiles merge into fewer, larger splats) |
 
-IFC building models reach the mesh tiler through their converted `glb`
-rendition — and BIM conversions **always** produce a tileset (see
-[BIM / IFC Import](bim-ifc.md)), with each IFC element individually
-identifiable in the tiles.
-
-The original rendition is untouched — small assets keep loading whole-file,
-and the tiled rendition can always be rebuilt from the source.
+[BIM imports](bim-ifc.md) use the full-resolution mesh and preserve each
+IFC element's identity. Tiling keeps the original file, so you can rebuild
+the tileset later.
 
 ## Building tiles from the webclient
 
-On an asset's detail page, find the rendition's card in **Renditions** and
-click **Build 3D Tiles** (offered on `glb`, `las`/`laz`, and `gsplat`
-renditions):
+1. Open the asset and find its source in **Renditions**. Select **Build 3D Tiles**.
+2. If you need a geographic origin in the tileset, enter `lon,lat,height`
+   in WGS 84 degrees and ellipsoidal metres. For example, `-123.0684,44.0584,110`.
+   A twin still positions its visual using its own placement.
+3. Select **Build 3D Tiles** to queue the job. Large assets may take several
+   minutes. When the `3dtiles` rendition appears, open the asset preview to
+   check the result.
 
-1. Optionally enter a **geographic origin** as `lon,lat,height` (WGS84
-   degrees, ellipsoidal metres), e.g. `-123.0684,44.0584,110`. It is stored
-   with the tiles. It does not affect the TurboTwin viewer, which always
-   positions assets by their twin's placement.
-2. Click **Build 3D Tiles**. The job queues, processing runs in the cloud,
-   and the `3dtiles` rendition appears in the list when it finishes (a few
-   minutes for large assets).
-
-Once the `3dtiles` rendition exists, the TurboTwin 3D viewer prefers it
-automatically — twins and asset previews stream tiles instead of downloading
-the whole file. No twin or scene configuration changes are needed.
+To position the tileset independently of a twin, [add it as a background layer](background-layers.md).
 
 ### In the Unreal plugin
 
-The TurboTwin Unreal plugin streams a twin's or a surface's `3dtiles` rendition
-through the **Cesium for Unreal** plugin, so tilesets load only in a project that
-has Cesium for Unreal enabled. A cooked `pak` rendition still wins when the asset
-has one. Without Cesium for Unreal the plugin skips `3dtiles` and loads the next
-format in the priority list that it can load (the `laz` of a point cloud, for
-example); nothing else changes, and the project builds and runs as before.
-
-A `3dtiles` rendition can also be added to a project as a **background
-layer** (a world-anchored dataset rather than a twin's visual) — see
-[Background Layers](background-layers.md).
+Enable **Cesium for Unreal** to stream tiles on a twin or surface. The plugin
+prefers a cooked `pak` when available. Without Cesium, it skips the tileset
+and tries the next supported rendition. See [Unreal asset formats](../unreal-plugin/asset-formats.md).
 
 ## Automatic tiling on import
 
-Point clouds and big assets are tiled automatically during import, without
-pressing anything:
+These are the default settings. Conversion can finish before tiling does.
+If tiling fails, the whole file remains available.
 
-- **Point clouds** are tiled **always**, after ingest, up to 150 million points.
-  A larger cloud keeps its whole-file rendition only.
-- **Meshes** whose source GLB exceeds **50 MB** are tiled after conversion /
-  LOD baking.
-- **IFC / BIM conversions** are tiled **always**, regardless of size —
-  building inspection needs full-resolution interiors and per-element
-  identity, which only the tiles carry at full fidelity.
-
-Other smaller assets skip tiling — for them, whole-file loading (with the
-standard LOD chain) is faster and simpler.
+| Source | When TurboTwin builds tiles |
+| --- | --- |
+| LAS or LAZ | Any point cloud up to 150 million points. Larger clouds keep only the original rendition. |
+| GLB | The source exceeds 50 MiB (52,428,800 bytes). Smaller meshes usually load faster as a single file with levels of detail. |
+| IFC | Every standard BIM conversion, regardless of size. |
+| Gaussian splat | Use **Build 3D Tiles** on the `gsplat` rendition. |
 
 ```mermaid
-flowchart LR
-    A[Upload asset] --> B[Convert / ingest]
-    B --> C{Point cloud, BIM, or over the size threshold?}
-    C -- no --> D[Whole-file rendition + LOD chain]
-    C -- yes --> E[+ 3dtiles rendition built automatically]
-    D --> F[Viewer loads whole file]
-    E --> G[Viewer streams tiles in view]
+flowchart TD
+    A[Open Renditions] --> B{Already has 3dtiles?}
+    B -->|Yes| E[Open the asset preview]
+    B -->|No| C{Automatic tiling in progress?}
+    C -->|Yes| D[Wait for the tileset]
+    C -->|No| F[Build 3D Tiles on a supported source]
+    F --> D
+    D --> E
 ```
 
 ## Reference
@@ -90,8 +67,7 @@ flowchart LR
 |---|---|
 | Viewer format preference | `3dtiles` → `glb`/`gltf` → `gsplat` → `laz` |
 | Unreal format preference | `pak` → `3dtiles` (needs Cesium for Unreal) → `glb`/`gltf` → `laz` (needs the LiDAR Point Cloud plugin) → disk `usd` |
-| Auto-tile thresholds | > 5 M points (point clouds), > 50 MB source (meshes) |
-| Rebuilds | **Build 3D Tiles** again any time — tiles are re-derived from the original source, never from previous tiles |
+| Rebuilds | **Build 3D Tiles** always reads the original source |
 | Geographic origin | stored with the tiles; TurboTwin placement comes from the twin |
 | Splat colour fallback | splat tiles include standard vertex colours, so renderers without Gaussian-splat support still show a coloured point cloud |
 

@@ -1,5 +1,5 @@
 /**
- * Reducer Registry - Searchable index of all SpacetimeDB reducers
+ * Reducer Registry - Searchable index of all Spacetime reducers
  *
  * Pure TypeScript class with no LangGraph dependencies.
  * Consumers wrap this in their own tool framework.
@@ -530,7 +530,7 @@ export interface ReducerRegistryOptions {
 }
 
 /**
- * Searchable registry of all SpacetimeDB reducers.
+ * Searchable registry of all Spacetime reducers.
  * Pure logic - no framework dependencies.
  */
 export class ReducerRegistry {
@@ -768,7 +768,7 @@ export class ReducerRegistry {
           };
         }
       }
-      // A string param the caller left out is sent as "". stdb 2.10's BSATN writer
+      // A string param the caller left out is sent as "". SpacetimeDB 2.10's BSATN writer
       // did that by itself (TextEncoder encodes undefined as ""); 2.11's writer
       // throws "Cannot read properties of undefined (reading 'length')". Models
       // often skip a string such as `description`, whose reducers treat "" as

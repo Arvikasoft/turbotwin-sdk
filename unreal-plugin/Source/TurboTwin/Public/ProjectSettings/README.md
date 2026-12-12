@@ -32,7 +32,7 @@ The server URL decides where the user's token goes, so the plugin connects only 
 
 **Packaged builds ignore the `DefaultProjectName` ini**: the baked value is an editor convenience (connection profiles set it so PIE connects without args). In a packaged build the project comes from `-TurboTwinProject=` only; without the arg the login UI shows the project selector. The other settings keep their ini fallbacks in packaged builds.
 
-## Project-owned settings live in SpacetimeDB (`ue_project_config`)
+## Project-owned settings live in Spacetime (`ue_project_config`)
 
 Five settings have **no ini field at all**. They describe the project's data, so the
 core module's `ue_project_config` row (webclient: Project Config > Unreal Client) is
@@ -70,6 +70,6 @@ one never touches the app-wide settings. A profile exported before the split (wh
 
 Class resolution priority when spawning a twin:
 
-> STDB `twin_ue_class` > STDB `model_ue_class` > `TwinClassFallbacks` > `ModelClassFallbacks` > LocationMode default (`DefaultStatic/Dynamic/NoneTwinClass`) > skip (nullptr).
+> Spacetime `twin_ue_class` > Spacetime `model_ue_class` > `TwinClassFallbacks` > `ModelClassFallbacks` > LocationMode default (`DefaultStatic/Dynamic/NoneTwinClass`) > skip (nullptr).
 
-`*ClassFallbacks` (maps of DTMI/TwinId to class, project settings) are only consulted when STDB has no `*_ue_class` entry. Prefer setting the class in STDB: the webclient's Class Overrides table (Project Config > Unreal Client), the UE Class field in the model/twin detail dialogs, or the `$turboTwin.ueClass` DTDL extension. When emptying an ini fallback map, add the DB rows first or affected twins spawn with the default class in the gap.
+`*ClassFallbacks` (maps of DTMI/TwinId to class, project settings) are only consulted when Spacetime has no `*_ue_class` entry. Prefer setting the class in Spacetime: the webclient's Class Overrides table (Project Config > Unreal Client), the UE Class field in the model/twin detail dialogs, or the `$turboTwin.ueClass` DTDL extension. When emptying an ini fallback map, add the DB rows first or affected twins spawn with the default class in the gap.

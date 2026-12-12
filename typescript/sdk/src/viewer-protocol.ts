@@ -27,7 +27,7 @@
  * naming that id and how the action ended. What "done" means is fixed by what
  * this channel is. The bridge is the IMPERATIVE channel — a host's intent to a
  * per-session UI process — and DATA never travels on it: twins and telemetry
- * reach the viewer and the host alike by SpacetimeDB subscription, and a write
+ * reach the viewer and the host alike by Spacetime subscription, and a write
  * goes viewer intent → host reducer → row → subscription. So a `completed`
  * outcome means THE VIEWER FINISHED THE UI ACTION. It never means anything was
  * persisted.
@@ -2629,7 +2629,7 @@ export type RequestOutcome = 'completed' | 'failed' | 'interrupted' | 'unsupport
  * **`'completed'` means THE VIEWER FINISHED THE UI ACTION. It never means data
  * was persisted.** The bridge is the imperative channel — host intent to a
  * per-session UI process — and data does not travel on it: twins and telemetry
- * reach the viewer and the host alike by SpacetimeDB subscription, and a write
+ * reach the viewer and the host alike by Spacetime subscription, and a write
  * goes viewer intent → host reducer → row → subscription. A host that reads
  * `'completed'` as "saved" is reading the wrong channel.
  *

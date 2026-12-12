@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 
 // Forward declaration — the asset bindings header is included only in the .cpp to
-// avoid delegate-name conflicts with the other STDB bindings (same isolation
+// avoid delegate-name conflicts with the other Spacetime bindings (same isolation
 // pattern as CoreConnectionCreator / TelemetryConnectionCreator /
 // BugReportConnectionCreator).
 class UTTaDbConnection;

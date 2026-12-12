@@ -1,4 +1,4 @@
-"""turbotwin.http — thin transport over the SpacetimeDB HTTP API.
+"""turbotwin.http — thin transport over the Spacetime HTTP API.
 
 Deliberately SATS-agnostic: this module knows nothing about `AlgebraicType`.
 It sends whatever JSON-serializable `args` it is given to `/call`, and
@@ -86,7 +86,7 @@ class ProcedureError(TurbotwinError):
         super().__init__(message)
 
 
-# HTTP 530 is SpacetimeDB's (non-standard) "reducer aborted" status — never
+# HTTP 530 is Spacetime's (non-standard) "reducer aborted" status — never
 # retried, since it means the reducer itself returned `Err`, not a transient
 # infra failure. 402 (energy exhausted) is likewise a deterministic app-level
 # failure, not something a retry fixes.
@@ -157,7 +157,7 @@ class HttpTransport:
     def _auth_header(self) -> dict:
         token = self.get_token()
         if not token:
-            raise AuthRequired("No SpacetimeDB auth token available. Run `turbotwin login` or set TT_TOKEN.")
+            raise AuthRequired("No Spacetime auth token available. Run `turbotwin login` or set TT_TOKEN.")
         return {"Authorization": f"Bearer {token}"}
 
     def _read_auth_header(self, scope: str, fresh: bool = False) -> dict:

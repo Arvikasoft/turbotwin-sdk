@@ -1,31 +1,32 @@
 # Getting Started with the TurboTwin Python SDK
 
-The TurboTwin Python SDK (`turbotwin`) is a runtime-dynamic client for TurboTwin's SpacetimeDB HTTP API. There is no WebSocket, no gRPC, and no code generation step: the client fetches a database's `/schema` on connect and synthesizes `reducers.<name>()` / `procedures.<name>()` calls from it, so it always has the same information the generated TypeScript/C#/Rust bindings do, without a regen step.
+Connect to a project, inspect the operations it supports and query its history from a Python script or notebook. The SDK reads the database schema over HTTP when you connect. You can use new reducers and procedures after reconnecting without generating code.
 
 ## What the SDK Provides
 
-- **`connect()`** -- resolves a database by name, or by `org=`/`project=` against the `turbotwin-platform` control plane, and fetches its schema over HTTP.
-- **Schema-synthesized `reducers.<name>()` / `procedures.<name>()`** -- keyword-only calls validated against the live schema *before* they hit the wire, so a bad argument raises a plain Python `TypeError` naming it, not an opaque 400/530.
-- **`sql()` / `Rows`** -- runs (possibly temporal) SQL over `POST /sql` and decodes the result; `Rows.to_pandas()` behind the optional `pandas` extra.
-- **`watch()`** -- a cursor-polling generator for "give me new rows as they land," built on `/sql`, not a subscription.
-- **Org/project resolution** -- `connect(org=..., project=...)` resolves database names the same way the platform names them (see Database Naming below), so callers don't need to hardcode `{org}-{project}-core`-style strings.
+| Task | Method |
+|---|---|
+| Open an organization or project database | `turbotwin.connect()` |
+| Change data or call a procedure | `conn.reducers.<name>()` or `conn.procedures.<name>()` |
+| Run a query and optionally create a DataFrame | `conn.sql()` and `Rows.to_pandas()` |
+| Poll for new rows | `conn.watch()` |
 
 ## Prerequisites
 
-- **Python 3.10+**
-- Access to a **TurboTwin platform account**, and its server URL: the `STDB_URI` of a service's **Connection Details** (**Organization → Services**) with `https://` in place of `wss://`, e.g. `https://your-instance.turbotwin.cloud`. It is not the address you sign in at.
-- An **authentication token** -- either from interactive `turbotwin login`, or a token supplied via the `TT_TOKEN` environment variable (see Authentication below)
+- Python 3.10 or later.
+- [Access to a TurboTwin project](../getting-access.md).
+- Your instance's HTTP address. In **Organization → Services → Connection Details**, take `STDB_URI` and replace `wss://` with `https://`. The sign-in page can have a different address.
 
 ## Installation
 
 <!-- registry: python-install -->
-Install the package from PyPI:
+Install the package from PyPI.
 
 ```bash
 pip install turbotwin
 ```
 
-Add the optional `pandas` extra for `Rows.to_pandas()`:
+If you plan to use `Rows.to_pandas()`, include the optional `pandas` extra.
 
 ```bash
 pip install "turbotwin[pandas]"
@@ -36,149 +37,125 @@ pip install "turbotwin[pandas]"
 
 ### Interactive login
 
+Ask your TurboTwin contact for the Python SDK's WorkOS public client ID. Its redirect URI must include `http://127.0.0.1:9878/callback`. Replace the example ID below, or pass it directly with `turbotwin login --client-id`.
+
 ```bash
+export TT_PY_CLIENT_ID=client_your_python_client
 turbotwin login
 ```
 
-This runs a browser PKCE flow and saves credentials to `~/.turbotwin/python-credentials.json`, the package's own file. It never reads or writes the MCP server's login profiles, since WorkOS refresh tokens are single-use and a second consumer would fork/kill the other client's session.
+Complete sign-in in your browser. The SDK stores credentials in `~/.turbotwin/python-credentials.json`. Keep this file separate from MCP login profiles. WorkOS refresh tokens are single-use, so sharing one can interrupt the other client's session.
 
 ### The `TT_TOKEN` machine lane
 
-For scripts, notebooks, and CI, set a bearer token directly and skip the browser entirely:
-
-```bash
-export TT_TOKEN=eyJhbGciOi...   # any valid SpacetimeDB bearer JWT
-```
-
-With `TT_TOKEN` set, `connect()` never touches disk or the network for auth -- no WorkOS client id needed. This is the only auth lane some environments (CI, headless service scripts) support; see `turbotwin.auth.resolve_token`'s ladder (`TT_TOKEN` env -> cached credentials -> refresh -> `None`) for the full resolution order used when `TT_TOKEN` is *not* set.
+For a headless script or CI job, supply a valid bearer token through the `TT_TOKEN` environment variable. This option works without a WorkOS client ID. Use your secret manager to set it. While it's set, the SDK skips the local credential cache and browser login. Unset it when you want to use your interactive login again.
 
 ## Quick Start
 
-A three-line round trip -- connect, call a reducer, run SQL into a DataFrame. The server is required: pass `server=`, or set the `TT_SERVER` environment variable and omit it. There is no default server.
+Replace the organization, project and server with your own values. You can also set `TT_SERVER` and omit `server=`. The SDK requires one of the two.
 
 ```python
 import turbotwin
 
-conn = turbotwin.connect(org="acme", project="mine-a", server="https://your-instance.turbotwin.cloud")
-conn.reducers.add_twin(twin_data={"twin_id": "sensor-001", "dtmi": "dtmi:com:example:TemperatureSensor;1"})
-conn.sql("SELECT * FROM digital_twin").to_pandas()
+server = "https://your-instance.turbotwin.cloud"
+conn = turbotwin.connect(org="acme", project="mine-a", server=server)
+print(conn.database)
+help(conn.reducers.add_twin)
 ```
 
-`connect()` also accepts a database name directly, skipping org/project resolution:
+You should see your Core database name and the signature of `add_twin`. This checks your connection without changing the project. If you already know the database name, you can skip project lookup.
 
 ```python
-conn = turbotwin.connect(database="acme-mine-a-core", server="https://your-instance.turbotwin.cloud")
+conn = turbotwin.connect(database="acme-mine-a-core", server=server)
 ```
 
 ### Reducer and procedure calls use keyword arguments
 
-Like the other SpacetimeDB 2.x SDKs, every reducer/procedure parameter is passed by name, synthesized from the live schema:
+To create a twin, choose a project where you have write access. Replace the example model ID with one that exists in that project and choose an unused twin ID.
 
 ```python
-# Correct -- kwargs, validated against the schema before the wire. `add_twin`
-# declares a single struct parameter (`TwinCreationData`), so its fields are
-# passed as a plain dict, keyed by their snake_case schema names.
-conn.reducers.add_twin(twin_data={"twin_id": "sensor-001", "dtmi": "dtmi:com:example:TemperatureSensor;1"})
-
-# Wrong -- positional args are not accepted
-conn.reducers.add_twin({"twin_id": "sensor-001", "dtmi": "dtmi:com:example:TemperatureSensor;1"})
-
-# A missing or unexpected kwarg raises a plain Python TypeError naming it,
-# before any network request is made:
-conn.reducers.add_twin()
-# TypeError: missing a required argument: 'twin_data'
-
-# A missing *field* of a struct argument is caught by the SATS codec instead,
-# as a turbotwin.TurbotwinError naming the path:
-conn.reducers.add_twin(twin_data={"twin_id": "sensor-001"})
-# turbotwin.sats.SatsCodecError: args[0]: missing required field(s): dtmi
+data = {
+    "twin_id": "sensor-001",
+    "dtmi": "dtmi:com:example:TemperatureSensor;1",
+}
+conn.reducers.add_twin(twin_data=data)
 ```
 
-`help(conn.reducers.add_twin)` shows the full schema-derived signature, including each parameter's type.
+`add_twin` takes one argument, `twin_data`. Pass a dictionary with the schema's snake_case field names. The SDK checks argument names and required fields before it sends the request.
 
 ### Temporal queries
 
-Temporal SQL (`AS OF`, `BETWEEN ... SAMPLE`, `EVERY`, ...) passes straight through `sql()` -- the HTTP `/sql` endpoint has no special framing requirement for temporal queries (unlike the WebSocket SDKs' separate `sqlTemporal()` call). The endpoint needs the database owner or a scoped `temporal:read` token -- an **External reader** token as `TT_TOKEN`, or a `scoped_token_fn` passed to `connect()`; your own SSO token is refused with `HTTP 403`:
+Use `conn.sql()` for both current and historical data. The cloud SQL endpoint requires the database owner or a token with `temporal:read`. A regular SSO token alone returns HTTP 403.
+
+With an interactive login, use `mint_via_http` to request short-lived tokens if your role allows it. Replace `acme-org` with your organization's database name and choose a time within your project's recorded history.
 
 ```python
+from turbotwin.auth import get_access_token
+from turbotwin.resolve import mint_via_http
+
+conn = turbotwin.connect(
+    database="acme-mine-a-core",
+    server=server,
+    scoped_token_fn=mint_via_http(server, "acme-org", get_access_token),
+)
 rows = conn.sql("SELECT * FROM digital_twin AS OF '2026-07-01T00:00:00Z'")
+for row in rows:
+    print(row["twin_id"])
 ```
+
+The SDK calls `scoped_token_fn(database, scope)` for schema and SQL reads. The scoped identity can read public tables. Your personal `my_*` views depend on your original identity, which the SDK still uses for reducer and procedure calls. You can also supply an **External reader** token as `TT_TOKEN` for SQL reads.
 
 ### `watch()` is polling, not a subscription
 
+Use `watch()` on an append-only table with a steadily increasing cursor. Replace `sensor_data` with a table in your database. The default cursor is a single auto-incrementing primary key. For other tables, pass a suitable column with `cursor=`.
+
 ```python
-for change in conn.watch("sensor_data", poll=2.0):
-    print(change)
+for row in conn.watch("sensor_data", poll=2.0):
+    print(row)
 ```
 
-`watch()` is a **cursor-polling generator over `/sql`**, not a WebSocket subscription -- there is no push transport in this SDK (HTTP only, by design). Each poll runs `WHERE <cursor> > <last_seen>` against a high-water-mark column (by default the table's single auto_inc primary key; pass `cursor=` explicitly for tables without one, e.g. a monotonic `event_time` column).
+The first poll returns **every existing row**, oldest first. Later polls fetch rows whose cursor exceeds the last value you saw. You won't see deletes, edits that leave the cursor unchanged or late arrivals with an older cursor.
 
-This has real, stated costs:
-
-- **The default interval is 2 seconds, with a hard floor of 1 second** -- `watch(poll=0.1)` still polls at 1s, not 0.1s. This floor is enforced unconditionally, independent of what `poll=` asks for.
-- **Per-org databases meter compute against a Credits allowance**, and a tight polling loop is a real budget cost, not merely a rate limit the server enforces on your behalf -- there is no server-side guardrail here, only this client's own default. A `watch()` left running in a notebook or long-lived script keeps spending Credits for as long as it iterates. When they are used up, writes fail with HTTP `402` "Module energy budget exhausted." (the server's wording for "the database's owner used its Credits").
-- On a `/sql` error, `watch()` backs off exponentially (doubling, capped) and keeps retrying indefinitely rather than raising -- a permanent error (e.g. a typo'd table/column name) shows up as ever-slower retries in your logs, not a clean exception.
+- **Cost.** Each query uses Credits. Stop the loop when you're done, especially in notebooks. If the organization runs out of Credits, writes fail with HTTP 402, `Module energy budget exhausted.`
+- **Frequency.** The default interval is two seconds. The shortest interval is one second.
+- **Failures.** SQL errors trigger repeated retries with exponential backoff, capped at 60 seconds by default. Try the query once with `conn.sql()` first. A misspelled column can otherwise leave the loop retrying indefinitely.
 
 ## Error Model
 
-Every error the package raises deliberately is a `turbotwin.TurbotwinError`, so `except turbotwin.TurbotwinError` catches all of them if you don't need to distinguish. The three you'll see most:
+| Exception | What to check |
+|---|---|
+| `TypeError` | A positional, missing or unexpected argument. Use `help(conn.reducers.add_twin)` to see the signature. |
+| `SatsCodecError` | A nested field is missing or has the wrong type. The message includes the field path. |
+| `ReducerError` | The reducer aborted (HTTP 530). Read `e.body` for the server message. |
+| `ProcedureError` | The procedure reported failure. Check its response for details. |
+| `OutcomeUnknown` | The client timed out or the server returned HTTP 504. The write may have succeeded. |
+
+Catch `turbotwin.TurbotwinError` for SDK errors as a group. Handle Python argument errors separately.
+
+**Check the result before repeating a write.** HTTP 200 alone doesn't confirm that a row changed. If the outcome is uncertain, use a read with the same twin ID, provided you have SQL access. For the example above, you can check with this query.
 
 ```python
-import turbotwin
-from turbotwin.http import ReducerError, ProcedureError
-
-try:
-    conn.reducers.delete_twin(twin_id="does-not-exist")
-except ReducerError as e:
-    # HTTP 530 -- SpacetimeDB's non-standard "reducer aborted" status, not a
-    # 4xx/5xx convention. `e.body` is the reducer's error message, verbatim.
-    print(f"reducer aborted: {e}")
-except ProcedureError as e:
-    # A procedure's (possibly double-decoded) envelope carried `success: false`.
-    print(f"procedure reported failure: {e}")
+rows = conn.sql("SELECT * FROM digital_twin WHERE twin_id = 'sensor-001'")
+for row in rows:
+    print(row)
 ```
 
-```python
-# A pre-wire TypeError -- never reaches the network. Missing/unexpected
-# kwargs are checked against the schema before any HTTP request is sent.
-try:
-    conn.reducers.add_twin()  # missing `twin_data`
-except TypeError as e:
-    print(e)  # missing a required argument: 'twin_data'
-```
-
-```python
-# The call may or may not have run: HTTP 504 (the server could not confirm the
-# write in time) or no answer before the client timeout. It is not retried,
-# because a second call can apply a non-idempotent reducer twice.
-from turbotwin.http import OutcomeUnknown
-
-try:
-    conn.reducers.add_twin(twin_data=data)
-except OutcomeUnknown:
-    rows = conn.sql("SELECT twin_id FROM digital_twin WHERE twin_id = 'pump-1'")
-    if not rows:
-        conn.reducers.add_twin(twin_data=data)  # the effect is missing: call again
-```
-
-Reducer calls retry only answers that mean the call did not run (429, 502, 503). `sql()` and schema reads are safe to repeat and retry any 5xx except 530.
-
-**A `200` response from a reducer call does not by itself prove the reducer had an effect.** Read back with `conn.sql(...)` to confirm a write actually happened -- this is a documented SpacetimeDB HTTP API gotcha, not a Python SDK quirk, and it has caused real CI false-greens in this codebase before.
+A timed-out operation may still be running. Repeating it can apply a change twice. The SDK retries reducer calls only on HTTP 429, 502 and 503. SQL and schema reads can retry other 5xx responses except 530.
 
 ## Database Naming Convention
 
-`connect(org=..., project=...)` resolves database names the same way every other TurboTwin client does:
+Use this table to check the database name printed by `conn.database`.
 
 | Level | Pattern | Example |
 |-------|---------|---------|
-| Global | `turbotwin-platform`, `turbotwin-launcher` | -- |
+| Platform account | `{account}-platform`, `{account}-launcher` (the `platform_db` you connect with) | `turbotwin-platform` |
 | Org-level | `{org}-org`, `{org}-mp`, `{org}-assets`, `{org}-agents` | `acme-org`, `acme-mp` |
 | Project-level | `{org}-{project}-core`, `-telemetry`, `-simulator`, `-connector` | `acme-mine-a-core` |
 
-Omitting `project=` resolves to the org's own `{org}-org` module instead of a project's `-core` database.
+With `org=` alone you connect to `{org}-org`. Add `project=` to open Core or specify a module such as `module="telemetry"` to select another project database. A new project has only Core: `module="telemetry"` works once an org admin deploys Telemetry.
 
 ## Next Steps
 
-- [Core Concepts](../concepts.md) -- key terms and definitions
-- [Temporal Queries](../typescript/temporal-queries.md) -- the full time-travel SQL syntax (`AS OF`, `BETWEEN ... SAMPLE`, `EVERY`), shared across every TurboTwin client
-- [TypeScript SDK](../typescript/getting-started.md) -- the Node.js client, for comparison
+- [Core Concepts](../concepts.md) explains how models, twins and telemetry fit together.
+- [Temporal Queries](../typescript/temporal-queries.md) covers the SQL syntax shared across clients.
+- [TypeScript SDK](../typescript/getting-started.md) supports live WebSocket subscriptions.

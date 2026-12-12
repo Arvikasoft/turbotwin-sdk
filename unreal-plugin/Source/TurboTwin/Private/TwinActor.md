@@ -9,7 +9,7 @@ Core actor class representing a digital twin in the Unreal Engine scene.
 ## Key Features
 
 - Universal actor class for all digital twin models
-- Real-time property and telemetry updates via SpacetimeDB
+- Real-time property and telemetry updates via Spacetime
 - Relationship management (incoming/outgoing)
 - Geospatial positioning via GeoJSON and Cesium
 - Visual actor spawning and mesh linking

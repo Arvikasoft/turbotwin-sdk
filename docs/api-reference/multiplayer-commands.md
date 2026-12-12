@@ -1,12 +1,12 @@
 # Multiplayer Commands
 
-Multiplayer commands let agents, admins, and other players drive the camera, highlights, and selection on remote clients within a multiplayer session. They live on the **multiplayer module** (`{org}-mp`), are session-scoped, and are delivered through the public `player_command_event` event table. Use them for guided tours, presentations, cinematic agent narration, or any "show this to that user" workflow.
+Guide another participant through a scene. You can move the camera, highlight equipment and select twins for inspection. Use the organization's Multiplayer database (`{org}-mp`) and a session you've joined.
 
-This page is the canonical reference for every command reducer. For TypeScript SDK call sites the same reducers are exposed in camelCase (e.g. `cmd_fly_to_twin` becomes `cmdFlyToTwin`). For Unreal, callers should go through `USTDBMultiplayerSubsystem` rather than the raw `Tmp` bindings.
+In TypeScript, call the generated camelCase reducers on `connections.multiplayer`. In Unreal, use `USTDBMultiplayerSubsystem`. See the [command list](#command-reference) or [try a short tour](#example-agent-guided-mini-tour).
 
 ## How Commands Work
 
-Every command reducer inserts a row into `player_command_event`, which is broadcast to subscribers and then immediately deleted (event tables never retain rows — though the transaction is still journaled to the commitlog on disk like any other). Connected webclients and Unreal clients subscribe with a `WHERE session_id = ...` filter and react in `on_insert`.
+A command creates a temporary row in `player_command_event`. Subscribe before sending the command. Clients that connect later won't receive past commands. Filter the subscription by session and check the target in your handler.
 
 ```
 caller  ──►  cmd_*  reducer  ──►  player_command_event row
@@ -16,7 +16,7 @@ caller  ──►  cmd_*  reducer  ──►  player_command_event row
                                           └──►  ...
 ```
 
-The receiving client resolves all visual specifics locally (highlight color from the source presence, default flight duration, default orbit pitch, etc.), so commands stay small and intent-focused.
+Each client chooses how to render the command, including the highlight color, flight duration and orbit angle when the caller provides no override.
 
 ### Authorization
 
@@ -35,20 +35,19 @@ Every command takes an optional `target_presence_id`:
 | `None` (omitted) | Broadcast to every participant of the session. Use for presentations or shared cinematic moments. |
 | `Some(presence_id)` | Deliver to a single player. Other participants drop the event in their handler. Use for one-on-one agent guidance, onboarding, or manager-to-trainee direction. |
 
-Resolve `presence_id` from the `presence_state` table for that user. The receiving client filters by comparing `target_presence_id` to its own presence id.
+Use the recipient’s current presence ID. A target controls which clients act on the event. Other session participants can still receive the event, so keep private information out of it.
 
 ### Resolving `session_id`
 
-For most agents in a default project session:
+Use the session you joined. If the caller has several memberships, check the session ID against the invitation. After subscribing to `my_sessions`, you can look up the current presence like this.
 
 ```typescript
-const defaultSession = Session
-  .filterByProjectId(projectId)
-  .find(s => s.sessionType === SessionType.Default);
-const sessionId = defaultSession.sessionId;
+const conn = connections.multiplayer;
+const active = [...conn.db.mySessions.iter()]
+  .find(row => row.isActive && row.presenceId === myPresenceId);
+if (!active) throw new Error('Join the session first');
+const sessionId = active.sessionId;
 ```
-
-For session-scoped flows (onboarding, breakout rooms), use the session the agent was invited to, typically resolved from `SessionParticipant` filtered by the agent's identity, or from `PresenceState.activeSessionId`.
 
 ## Command Reference
 
@@ -91,11 +90,8 @@ Optional:
   message: Option<String>
 ```
 
-**Use case**: guided tours, demo narration, "let me show you this".
-
-**Example (TypeScript SDK):**
 ```typescript
-conn.reducers.cmdFlyToTwin({
+await conn.reducers.cmdFlyToTwin({
   sessionId,
   targetPresenceId: userPresenceId,
   twinId: 'pump-07',
@@ -122,8 +118,6 @@ Optional:
   duration_ms: Option<u32>      // client default 5000ms
   message: Option<String>
 ```
-
-**Use case**: pointing at an installation site, a survey waypoint, or any geo location that is not yet a twin.
 
 This command sets a position only. It sets no look direction, so the receiving client chooses the final orientation. To set a full viewpoint, use [`cmd_fly_and_look_at`](#cmd_fly_and_look_at) with a `Location` fly target and a `Twin` or `Location` look-at target.
 
@@ -156,12 +150,11 @@ Optional:
 
 The blend uses ease-in interpolation (subtle at the start, accelerating).
 
-**Use case**: cinematic establishing shots. Fly past one asset to frame another, e.g. fly to a vantage point and look at a building.
-
-**Example:**
 ```typescript
-conn.reducers.cmdFlyAndLookAt({
+await conn.reducers.cmdFlyAndLookAt({
   sessionId,
+  targetPresenceId: userPresenceId,
+  message: undefined,
   flyTarget: { tag: 'Twin', value: 'observation-deck' },
   lookAtTarget: { tag: 'Twin', value: 'pump-07' },
   durationMs: 5000,
@@ -188,8 +181,6 @@ Optional:
   message: Option<String>
 ```
 
-**Use case**: direct attention without disturbing the user's vantage point. Pair with `cmd_highlight_twin` for a "look at this" beat during agent narration.
-
 ---
 
 ## cmd_look_at_location
@@ -208,8 +199,6 @@ Optional:
   duration_ms: Option<u32>      // client default 500ms
   message: Option<String>
 ```
-
-**Use case**: turn the viewer's attention toward a geo point (e.g. a planned construction area or an off-twin event location).
 
 ---
 
@@ -230,8 +219,6 @@ Optional:
   duration_ms: Option<u32>      // 0 / omitted = indefinite; end with cmd_stop_camera
   message: Option<String>
 ```
-
-**Use case**: showcase a building, vehicle, or asset from every angle. Ideal for opening shots in a demo.
 
 ---
 
@@ -267,8 +254,6 @@ Optional:
   target_presence_id: Option<u64>
 ```
 
-**Use case**: end an indefinite orbit, release a follow, or hand control back after a guided sequence.
-
 ---
 
 ## cmd_highlight_twin
@@ -285,8 +270,6 @@ Optional:
   duration_ms: Option<u32>      // client default 5000ms; 0 = no auto-fade
   message: Option<String>
 ```
-
-**Use case**: emphasize twins referenced by chat or narration. The order in which highlights are issued is the order the user perceives, so an agent can pulse twins one at a time to pace a script.
 
 ---
 
@@ -306,8 +289,6 @@ Optional:
   message: Option<String>
 ```
 
-**Use case**: emphasize a boundary, a route, an evacuation corridor, or any subset of a twin's geospatial features without touching its base icon highlight.
-
 ---
 
 ## cmd_select_twins
@@ -324,8 +305,6 @@ Optional:
   message: Option<String>
 ```
 
-**Use case**: drive a viewer's inspector panel to a specific set of assets for review. Common pattern: highlight twins for attention, then select them so the inspector shows their properties.
-
 ---
 
 ## cmd_clear_selection
@@ -340,8 +319,6 @@ Optional:
   target_presence_id: Option<u64>
 ```
 
-**Use case**: reset the inspector after a guided beat ends, or clear stale selection before issuing a fresh `cmd_select_twins`.
-
 ---
 
 ## cmd_set_transparency
@@ -352,6 +329,8 @@ Fades one or more twins to a given opacity by swapping their visual-model materi
 Required:
   session_id: u64
   twin_ids: Vec<String>         // at least one
+  durationMs: undefined,
+  message: undefined,
   opacity: f32                  // clamped 0.0 (fully transparent) to 1.0 (fully opaque)
 
 Optional:
@@ -369,23 +348,24 @@ Optional:
 
 If `duration_ms` is omitted, the fade persists until an explicit `opacity >= 1.0` call. Re-issuing with a lower opacity re-applies cleanly at the new value.
 
-**Use case**: agent narration that fades a building/enclosure to show internal flow, X-ray-style reveals, "see-through" beats during a guided tour.
-
-**Example (TypeScript SDK):**
 ```typescript
 // Fade the plant building to 25% so the internal ore-flow equipment is visible
-conn.reducers.cmdSetTransparency({
+await conn.reducers.cmdSetTransparency({
   sessionId,
   targetPresenceId: traineePresenceId,
-  twinIds: ['MZ-INF-BLD-PLANT'],
+  twinIds: ['building-a'],
+  durationMs: undefined,
+  message: undefined,
   opacity: 0.25,
 });
 
 // ...later, restore it
-conn.reducers.cmdSetTransparency({
+await conn.reducers.cmdSetTransparency({
   sessionId,
   targetPresenceId: traineePresenceId,
-  twinIds: ['MZ-INF-BLD-PLANT'],
+  twinIds: ['building-a'],
+  durationMs: undefined,
+  message: undefined,
   opacity: 1.0,
 });
 ```
@@ -416,7 +396,7 @@ pub enum CommandTarget {
 ```typescript
 type CommandTarget =
   | { tag: 'Twin';     value: string }
-  | { tag: 'Location'; value: { latitude: number; longitude: number; altitude?: number } };
+  | { tag: 'Location'; value: { latitude: number; longitude: number; altitude: number | undefined } };
 ```
 
 **HTTP `/call` (JSON)**: the two target arguments of a `cmd_fly_and_look_at` body.
@@ -430,9 +410,16 @@ type CommandTarget =
 
 ## Reading the Camera Pose
 
-Commands are one way: they tell a client where to go, not where its user looks. To read the view a user has framed, read the geodetic camera pose through the `my_session_camera_poses` view. It returns the `avatar_state` row of every presence that shares a session with you, and only rows that carry a pose. You do not need an active session, so an agent or a script on HTTP `/call` or `/sql` can read it (`SELECT * FROM my_session_camera_poses`). The columns are `geo_lat`, `geo_lon` (WGS84 degrees), `geo_elev` (metres above the WGS84 ellipsoid), `heading_deg` (0 = north, clockwise), `pitch_deg` (positive up), `vfov_deg` and `aspect` (width / height). A 3D client writes them from its live render camera. A user whose client has not written a pose yet has no row.
+To find out where a participant is looking, read `my_session_camera_poses`. It includes only people who share a session with you and whose 3D client has reported a camera pose. You can read it without making the session active. For example, with SQL access, run `SELECT * FROM my_session_camera_poses`.
 
-Do not use `my_avatar_states` for this. It is for avatar rendering and returns only the avatars of your active session, so it returns no rows for a caller that has not called `enter_session`.
+| Columns | Meaning |
+|---|---|
+| `geo_lat`, `geo_lon` | WGS84 latitude and longitude in degrees |
+| `geo_elev` | Metres above the WGS84 ellipsoid |
+| `heading_deg`, `pitch_deg` | Heading clockwise from north and pitch positive upward |
+| `vfov_deg`, `aspect` | Vertical field of view and width divided by height |
+
+For rendering avatars in an active session, use `my_avatar_states`. That view is empty until you call `enter_session`.
 
 ## Reducer Name Mapping
 
@@ -467,7 +454,7 @@ const sub = conn.subscriptionBuilder()
     `SELECT * FROM player_command_event WHERE session_id = ${sessionId}`,
   ]);
 
-PlayerCommandEvent.onInsert((ctx, event) => {
+conn.db.playerCommandEvent.onInsert((ctx, event) => {
   if (event.targetPresenceId !== undefined && event.targetPresenceId !== myPresenceId) return;
   handleCommand(event);
 });
@@ -490,17 +477,13 @@ MultiplayerConn->Db->PlayerCommandEvent->OnInsert.AddDynamic(
     this, &UCommandHandler::HandleCommandEvent);
 ```
 
-The `target_presence_id` check belongs in the client handler. Skipping it makes broadcast commands feel correct but turns targeted commands into broadcast-to-self, which is rarely what you want.
+Check `target_presence_id` in the receiver. Otherwise every subscribed client acts on a targeted command.
 
 ## Example: Agent-Guided Mini Tour
 
-A single interleaved sequence (chat + camera + highlight + selection) targeted at one trainee.
+This example sends camera commands to a single trainee. The chat messages go to the session. `Caption` lets supported clients show subtitles. `Standard` suppresses subtitles. Neither tag controls voice playback.
 
-Agents send chat through `sendAgentChatMessage`, which takes a presentation
-`tag`: `Caption` marks the message eligible for an on-screen subtitle on
-clients that support captions; `Standard` (the default for all other send
-paths, including human `sendChatMessage`) is never subtitled. The tag only
-controls subtitle display, not whether the message is voiced.
+Replace the sample twin IDs and supply your own session, agent and trainee presence IDs. Awaiting a reducer confirms the server call. To pace the tour, allow time for the receiving client to finish each camera movement.
 
 ```typescript
 // Narrate the moment (Caption = subtitle-eligible)
@@ -515,16 +498,20 @@ await conn.reducers.sendAgentChatMessage({
 await conn.reducers.cmdFlyAndLookAt({
   sessionId,
   targetPresenceId: traineePresenceId,
+  message: undefined,
   flyTarget:     { tag: 'Twin', value: 'observation-deck' },
   lookAtTarget:  { tag: 'Twin', value: 'pump-07' },
   durationMs: 5000,
   lookAtBlendStart: 0.3,
 });
 
+await new Promise(resolve => setTimeout(resolve, 5000));
+
 // Emphasize the subject and put it in the inspector
 await conn.reducers.cmdHighlightTwin({
   sessionId,
   targetPresenceId: traineePresenceId,
+  message: undefined,
   twinIds: ['pump-07'],
   durationMs: 4000,
 });
@@ -532,6 +519,7 @@ await conn.reducers.cmdHighlightTwin({
 await conn.reducers.cmdSelectTwins({
   sessionId,
   targetPresenceId: traineePresenceId,
+  message: undefined,
   twinIds: ['pump-07'],
 });
 
@@ -548,11 +536,14 @@ await conn.reducers.cmdOrbitTwin({
   sessionId,
   targetPresenceId: traineePresenceId,
   twinId: 'pump-07',
+  message: undefined,
   distance: 2000,
   pitch: 30,
   rotateSpeed: 15,
   durationMs: 12000,
 });
+
+await new Promise(resolve => setTimeout(resolve, 12000));
 
 // Hand control back
 await conn.reducers.cmdStopCamera({

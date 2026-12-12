@@ -1,55 +1,42 @@
-# Update a CAD Drawing
+# Update a CAD drawing
 
-When the drawing changes, do not make a new asset. Replace the file instead.
-Then the new version goes to exactly the same place. Keep the same layer names
-in your CAD software (for a zip of STL files, the same file names), because
-each asset finds its layer by its name.
+Replace the source file to keep a revised drawing aligned with the previous
+version. TurboTwin matches each asset to a layer by name. Keep the same layer
+names in your CAD software, or the same filenames for a ZIP of STL files.
 
-To import a drawing for the first time, see [CAD & Survey
-Import](cad-survey-import.md).
+If this is the first version, [import the drawing](cad-survey-import.md) instead.
 
 ## Replace the file
 
-1. In **Assets**, click the name of one of the assets of the drawing. The
-   asset's page opens.
-2. Find the **Renditions (N)** tab in the lower part of the page. If you see
-   only a small bar **Renditions (N) · Attributes · Metadata · Links** at the
-   bottom right, click it to open the panel.
-3. Find the row with the tag `zip` (or `dxf`). This is your source file. The
-   `glb` row under it is the converted 3D model.
+1. In **Assets**, open one asset from the drawing.
+2. Open **Renditions** near the bottom of the page. If the panel is collapsed,
+   select the bar that lists **Renditions**, **Attributes**, **Metadata** and **Links**.
+3. Find the source row (`zip` or `dxf`). The indented `glb` row is the converted
+   model. On the source row, select the upload icon just left of the gear.
+   Its tooltip reads **Upload a new file as the next version of this rendition**.
 
-    ![The Renditions panel](images/cad-import/4-renditions-panel.png)
+    ![Renditions shows a ZIP source above its GLB model, with the upload icon beside the gear on the ZIP row](images/cad-import/4-renditions-panel.png)
 
-4. On the `zip` row (not the `glb` row), click the upload icon (a page with
-   an arrow up). It is the icon just left of the gear. Its tooltip says
-   "Upload a new file as the next version of this rendition". The window
-   **Replace zip rendition of …** opens.
-5. Click **Choose file…** and select the revised file. It must have the same
-   file type: a zip for a zip, a DXF for a DXF.
-6. Keep **Also replace it in the N other asset(s) from this file** ticked.
-   Then all layers of the drawing update together.
+4. Select **Choose file…** and choose the revised file. Keep the original file
+   type, such as ZIP for ZIP or DXF for DXF.
+5. To update the entire drawing, keep **Also replace it in the … other assets
+   from this file** selected. Check the list of affected assets.
+6. Select **Upload new version**.
 
-    ![The Replace window](images/cad-import/5-replace-window.png)
-
-7. Click **Upload new version**.
+![Replacing example-site.zip on Example site – A also updates Example site – B while the checkbox is selected](images/cad-import/5-replace-window.png)
 
 ## Wait for the new version
 
-A message such as "Replaced the zip file. 2 assets re-convert." shows. The
-`glb` row shows a status (for example **Converting**, **Downloading…**,
-**Baking LODs**, **Uploading…**). When the status goes away and the version
-number goes up (for example `v2`), the new model is ready. This takes about
-one minute for a small drawing.
+Watch the `glb` row during conversion. When the status clears and the version
+number increases, for example from `v1` to `v2`, the model is ready. Allow
+about a minute for a small drawing.
 
-Each asset converts again with its stored coordinate system, unit and layer.
-The origin is stored too (see [The origin is
-fixed](cad-placement.md#the-origin-is-fixed)), so the revised model lands in
-the same place, even when its extent changed. If the outline changed, the
-asset's page shows "Position out of date.": click **Update** to give the
-project layer the new outline.
+TurboTwin reuses the saved coordinate system, unit, layer and
+[origin](cad-placement.md#the-origin-is-fixed). If the revised drawing has
+different bounds, check the asset page for **Position out of date**. Select
+**Update** to refresh the project layer's outline.
 
 ## Related
 
-- [Change a CAD Drawing's Coordinate System](cad-change-coordinate-system.md)
-  — when the model is in the wrong place
-- [CAD Import Troubleshooting](cad-troubleshooting.md)
+- [Correct a drawing's position](cad-change-coordinate-system.md)
+- [Troubleshoot a CAD import](cad-troubleshooting.md)

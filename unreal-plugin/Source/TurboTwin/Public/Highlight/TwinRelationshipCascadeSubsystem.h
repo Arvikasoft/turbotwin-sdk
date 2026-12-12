@@ -14,7 +14,7 @@ class UTurboTwinToolsFrameworkSubsystem;
 class ATwinActor;
 
 /**
- * @brief Runtime cascade rule, marshalled from the SpacetimeDB
+ * @brief Runtime cascade rule, marshalled from the Spacetime
  * relationship_cascade_rule table. Replaces the former ini-backed
  * FRelationshipCascadeRule struct that lived in TurboTwinSettings.h.
  */
@@ -193,7 +193,7 @@ struct FCascadeGroup
  * @brief World subsystem that cascades visual effects to related twins
  * when a twin is highlighted or selected.
  *
- * Rules are loaded from the SpacetimeDB core module's relationship_cascade_rule
+ * Rules are loaded from the Spacetime core module's relationship_cascade_rule
  * table at session-ready time and kept in sync via OnInsert/OnUpdate/OnDelete
  * table event callbacks.
  *
@@ -243,7 +243,7 @@ private:
 	void OnHighlightCleared(int32 Handle, const FString& TwinId);
 	void OnSelectionModified(UTurboTwinToolsFrameworkSubsystem* ToolsSub);
 
-	// --- STDB Table Subscription ---
+	// --- Spacetime Table Subscription ---
 
 	/** Called when TurboTwin session is ready — loads initial rules and binds table events. */
 	UFUNCTION()
@@ -259,10 +259,10 @@ private:
 	UFUNCTION()
 	void HandleCascadeRuleDelete(const FTTcEventContext& Context, const FTTcRelationshipCascadeRuleType& DeletedRow);
 
-	/** Rebuild ActiveRules by iterating the STDB table cache. */
+	/** Rebuild ActiveRules by iterating the Spacetime table cache. */
 	void RebuildActiveRules();
 
-	/** Marshal a generated STDB row type into our internal FCascadeRule. */
+	/** Marshal a generated Spacetime row type into our internal FCascadeRule. */
 	static FCascadeRule MarshalCascadeRule(const FTTcRelationshipCascadeRuleType& Row);
 
 	// --- Core Logic ---
@@ -366,7 +366,7 @@ private:
 
 	// --- State ---
 
-	/** Active cascade rules loaded from STDB. */
+	/** Active cascade rules loaded from Spacetime. */
 	TArray<FCascadeRule> ActiveRules;
 
 	/** The core connection whose RelationshipCascadeRule events are bound; rebind when it changes. */

@@ -184,11 +184,11 @@ public:
 	// Twin Change Tracking
 	// ============================================
 
-	/** Enable twin change tracking (subscribes to STDB twin events) */
+	/** Enable twin change tracking (subscribes to Spacetime twin events) */
 	UFUNCTION(BlueprintCallable, Category = "TwinManagerCore|ChangeTracking")
 	void EnableTwinChangeTracking();
 
-	/** Disable twin change tracking (unsubscribes from STDB twin events) */
+	/** Disable twin change tracking (unsubscribes from Spacetime twin events) */
 	UFUNCTION(BlueprintCallable, Category = "TwinManagerCore|ChangeTracking")
 	void DisableTwinChangeTracking();
 
@@ -277,7 +277,7 @@ private:
 	UPROPERTY()
 	TWeakObjectPtr<ATwinActor> SpawnedTempTwinActor;
 
-	/** Spawn a temporary twin actor in the scene (not in STDB) */
+	/** Spawn a temporary twin actor in the scene (not in Spacetime) */
 	ATwinActor* SpawnTemporaryTwinActor(const FString& ModelId);
 
 	/** Destroy the temporary twin actor (called on cancel) */
@@ -402,21 +402,21 @@ private:
 	/** Set of twin IDs that have been modified since tracking started */
 	TSet<FString> ModifiedTwinIds;
 
-	/** Set of twin IDs that existed at initial load (to filter out false "new" events from STDB subscription) */
+	/** Set of twin IDs that existed at initial load (to filter out false "new" events from Spacetime subscription) */
 	TSet<FString> InitialTwinIds;
 
 	/** Whether change tracking is currently enabled */
 	bool bChangeTrackingEnabled = false;
 
-	/** Handler for twin added events from STDB */
+	/** Handler for twin added events from Spacetime */
 	UFUNCTION()
 	void HandleTwinAdded(const FTTcDigitalTwinType& NewTwin);
 
-	/** Handler for twin updated events from STDB */
+	/** Handler for twin updated events from Spacetime */
 	UFUNCTION()
 	void HandleTwinUpdated(const FTTcDigitalTwinType& OldTwin, const FTTcDigitalTwinType& NewTwin);
 
-	/** Handler for twin deleted events from STDB */
+	/** Handler for twin deleted events from Spacetime */
 	UFUNCTION()
 	void HandleTwinDeleted(const FTTcDigitalTwinType& DeletedTwin);
 };

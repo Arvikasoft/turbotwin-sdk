@@ -38,7 +38,7 @@ test('a long string that is not a row array is clipped without the collected-row
 });
 
 test('an Identity serializes to a string, so a row with an actor survives JSON.stringify', () => {
-  // A stdb 2.x Identity keeps __identity__ as a bigint; returning it raw threw
+  // A SpacetimeDB 2.x Identity keeps __identity__ as a bigint; returning it raw threw
   // "Do not know how to serialize a BigInt" in search_tables on an edit_journal hit.
   const out = serializeForTool({ actor: new Identity(0x1234n) }) as Record<string, unknown>;
   assert.equal(out.actor, 0x1234n.toString());

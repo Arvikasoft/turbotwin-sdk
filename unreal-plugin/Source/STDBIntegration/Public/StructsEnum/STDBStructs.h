@@ -7,8 +7,8 @@
 #include "STDBStructs.generated.h"
 
 /**
- * Structure representing SpacetimeDB connection configuration.
- * Contains information needed to connect to a SpacetimeDB instance.
+ * Structure representing Spacetime connection configuration.
+ * Contains information needed to connect to a Spacetime instance.
  */
 USTRUCT(BlueprintType)
 struct FSTDBAuthInfo
@@ -18,17 +18,17 @@ struct FSTDBAuthInfo
 public:
 
 	/**
-	 * The host (endpoint) for the SpacetimeDB server.
+	 * The host (endpoint) for the Spacetime server.
 	 * Used to build the WebSocket connection URL.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default", meta = (ToolTip = "The SpacetimeDB server host URL."))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default", meta = (ToolTip = "The Spacetime server host URL."))
 	FString Host;
 
 	/**
-	 * The SpacetimeDB module (database) name.
+	 * The Spacetime module (database) name.
 	 * Identifies which module to connect to on the server.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default", meta = (ToolTip = "The SpacetimeDB module name to connect to."))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Default", meta = (ToolTip = "The Spacetime module name to connect to."))
 	FString ModuleName;
 
 };

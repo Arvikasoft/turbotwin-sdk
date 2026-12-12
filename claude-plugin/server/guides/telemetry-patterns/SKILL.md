@@ -7,6 +7,8 @@ description: Telemetry stream creation, data ingestion, and querying patterns fo
 
 Telemetry in TurboTwin is time-series data flowing through named streams. Streams are typed and linked to twins.
 
+A project may have no telemetry database: a new project has only Core. If telemetry tools fail with no telemetry connection, an org admin deploys Telemetry first (web console: Projects → ⋮ → Deploy Modules).
+
 ## Stream Types
 
 The `TelemetryStreamType` enum (passed to `create_new_stream`) has these
@@ -181,7 +183,7 @@ The timestamp is in microseconds since Unix epoch as a string (BigInt serializat
 > `complex_telemetry`, `twin_transform`) holds **one row per stream** —
 > `create_new_stream` inserts that row and each `send_*` UPDATES it in
 > place with the new value + `event_time`. Historical values are not
-> stored inline; they are reconstructed from the SpacetimeDB commit log
+> stored inline; they are reconstructed from the Spacetime commit log
 > via temporal SQL. Twin ↔ stream linkage lives in **core**'s
 > `twin_telemetry_link` (the telemetry module has no `twin_id`).
 

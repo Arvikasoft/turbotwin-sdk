@@ -62,7 +62,7 @@ const PRESENCE = 1n;
 const SESSION = 42n;
 const MESSAGE_ID = 777n;
 
-/** Stubs the chat primitives and the token source — no SpacetimeDB, no network. */
+/** Stubs the chat primitives and the token source — no Spacetime, no network. */
 class StreamingTestAgent extends BaseAgent {
   readonly sent: string[] = [];
   readonly edits: string[] = [];
@@ -186,7 +186,7 @@ describe('streamChatReply delivery contract', () => {
 
 describe('callReducer on a dropped socket', () => {
   it('returns false instead of hanging when the reducer never answers', async () => {
-    // The STDB SDK neither answers nor rejects a reducer call whose socket
+    // The Spacetime SDK neither answers nor rejects a reducer call whose socket
     // closes. An unbounded await here (placeholder, edits, reply) wedged the
     // chat turn and every later message queued behind it in that session.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

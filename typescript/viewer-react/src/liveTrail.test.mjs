@@ -1,4 +1,4 @@
-// Unit tests for liveTrail.ts (the History panel's live trail, #720).
+// Unit tests for liveTrail.ts (the History panel's live trail).
 // Run: `npm test` (Vitest).
 import { test } from 'vite-plus/test';
 import assert from 'node:assert/strict';

@@ -15,7 +15,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnSpacetimeDBConnected, UDbConne
 /** Delegate fired when connection fails */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSpacetimeDBConnectionError, FString, ErrorMessage);
 
-// A UObject class to manage the SpacetimeDB connection.
+// A UObject class to manage the Spacetime connection.
 // This could be your GameInstance, a custom Subsystem, or an Actor Component.
 UCLASS()
 class STDBINTEGRATION_API USTDBConnection : public UObject

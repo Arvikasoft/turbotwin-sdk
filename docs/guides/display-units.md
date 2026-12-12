@@ -1,9 +1,7 @@
-# Display Units
+# Switch between metric and imperial units
 
-TurboTwin stores every length in metres and every speed in metres per
-second. How those values are *shown* is your choice: metric (m, km, m/s,
-m², ha) or imperial (ft, mi, mph, ft², ac). The setting is per browser and
-applies to the web client pages and the 3D viewer embedded in them.
+Choose the units for the web client and its 3D viewer. Your preference applies
+only in this browser. Other users, devices and private windows start in metric.
 
 ## Choosing a system
 
@@ -11,20 +9,14 @@ applies to the web client pages and the 3D viewer embedded in them.
 2. Open the **Units** tab.
 3. Pick **Metric (m, km)** or **Imperial (ft, mi)**.
 
-The change applies at once, on every page and in the 3D viewer. The
-viewer's measure tool also has an m / ft switch on its readout strip, which
-flips the same setting.
-
-The default is metric for everyone, whatever the browser's language. The
-choice is saved in the browser you made it in: another browser, another
-device or a private window starts at metric again, and other people in your
-organization are not affected.
+The change takes effect immediately. The **m / ft** switch in the
+[measurement tool](measuring.md) controls the same preference.
 
 ## What changes
 
-Only displayed text and the unit of input fields. Nothing stored in your
-project changes, nothing sent to connectors, agents or SDKs changes, and
-exports stay metric.
+Labels and input fields follow your preference. TurboTwin stores lengths in
+metres and speeds in metres per second. Connectors, agents, SDKs and exports
+keep their original metric values.
 
 | Where | Metric | Imperial |
 |---|---|---|
@@ -36,10 +28,8 @@ exports stay metric.
 | 3D viewer Sightline speed field | km/h | mph |
 | 3D viewer labels (gizmo moves, path vertices, control point and alignment panels) | m | ft, mi |
 
-Input fields that take a length, such as a twin's altitude or a simulator
-route distance, edit in the display unit: with imperial on, an altitude
-field is labelled **Altitude (ft)** and the value you type is converted to
-metres when you save.
+For example, with imperial units enabled, type the altitude in feet in
+**Altitude (ft)**. TurboTwin converts the value to metres when you save.
 
 ## What does not change
 

@@ -1,56 +1,35 @@
 # Install the Plugin from Fab
 
-This page takes you from the Fab listing to your twins on screen in the Unreal editor. It is for a
-first install. To add the plugin from source instead, with git, see
-[Plugin Installation](integration-guide.md#plugin-installation) in the Integration Guide.
+Use the plugin’s **Startup** level to see your twins in Unreal before you build a level of your own.
 
 ## What you need
 
-- **Unreal Engine 5.8 on Windows.** The plugin on Fab is built for this engine version and for
-  Win64 only. See [Limits of the Fab Build](limits.md).
-- **A TurboTwin account.** The plugin is free, but it shows nothing without an account: your twins
-  come from a project in your organization.
-- **Your instance URL.** This is the address of your TurboTwin web console, the page where you
-  sign in, for example `https://your-instance.turbotwin.cloud`.
+- **Unreal Engine 5.8 on Windows (Win64).** The Fab build includes the Spacetime SDK. If you need Cesium, 3D Tiles or LiDAR point clouds, [build from source](integration-guide.md#plugin-installation). Check the [Fab build limits](limits.md) before you choose.
+- **A TurboTwin account and access to a project.** Choose a project with at least one placed twin so you can check the result. A project with only Core connects. Live readings need its Telemetry database: deploy it under **Projects → ⋮ → Deploy Modules**.
+- **Your instance URL.** This is the address where you sign in to the web console, such as `https://your-instance.turbotwin.cloud`.
 
 ## 1. Install the plugin
 
-Add the TurboTwin plugin to your Fab library, then install it to your Unreal Engine 5.8.
-
-The plugin on Fab already holds the SpacetimeDB SDK it uses. You do not install a second plugin.
+If you have access to TurboTwin on Fab, add it to your library and install it for Unreal Engine 5.8. For a source checkout, follow the [integration guide](integration-guide.md#plugin-installation) instead.
 
 ## 2. Enable the plugin
 
 1. Open your project in the Unreal editor.
-2. Open **Edit > Plugins**, search for "TurboTwin" and tick it.
-3. Restart the editor when it asks.
+2. Go to **Edit > Plugins**, search for **TurboTwin** and enable it.
+3. Restart the editor. Look for **TurboTwin** next to **Help**.
 
-Enabling the plugin also enables some engine plugins and adds a few settings to your project.
-[What the Plugin Adds to Your Project](project-additions.md) lists them.
-
-After the restart the editor has a **TurboTwin** menu next to **Help**. **TurboTwin > Open TurboTwin
-Editor** opens the TurboTwin Editor tab.
+Enabling TurboTwin adds [engine plugins and configuration settings](project-additions.md). If your project already uses the first custom trace channel, check for a collision settings conflict.
 
 ## 3. Connect the project to your instance
 
-The plugin has no built-in instance. It needs the server URL, your organization, your project and
-the sign-in settings of your instance. The simple way is a connection profile from the web console,
-which holds all of them.
-
-**With a connection profile (recommended):**
+A connection profile gives Unreal the server address, organization, project and sign-in settings in one file.
 
 1. In the web console, open **Project Config > Unreal Client**.
-2. Press **Download** in the **Connection profile** row.
-3. Put the downloaded `.ini` file in the `Config/TurboTwinProfiles/` folder of your Unreal project.
-   Create the folder if it does not exist.
-4. In the editor, open **TurboTwin > Open TurboTwin Editor**. In its Auth panel, press **Apply**
-   next to the profile.
+2. In the **Connection profile** row, select **Download**.
+3. Save the `.ini` file in `Config/TurboTwinProfiles/` in your Unreal project. Create the folder if needed. If your browser blocks the download, select **Copy** and paste the text into a new `.ini` file there.
+4. In Unreal, open **TurboTwin > Open TurboTwin Editor**. In the **Auth** panel, select **Apply** next to your profile.
 
-If your browser blocks the `.ini` download, press **Copy** on the same row and paste the text into
-a new `.ini` file in that folder.
-
-**By hand:** open **Project Settings > Plugins > TurboTwin Project** and fill in, under
-**Connection**:
+To enter the settings manually, copy these values from the same web console page into **Project Settings > Plugins > TurboTwin Project > Connection**.
 
 | Setting | What goes there |
 |---|---|
@@ -60,71 +39,36 @@ a new `.ini` file in that folder.
 | **Project Name** | The project to open. Leave it empty to pick a project after you sign in |
 | **WorkOS Org ID** | The id of your organization for sign-in. Without it, a member of more than one organization can sign in to the wrong one |
 
-The web console shows the right values on the same **Project Config > Unreal Client** page. The
-plugin accepts only `https` addresses under `turbotwin.cloud` (the server URL may also be `wss`). If you write the values in an ini
-file yourself, put each URL in double quotes. See
-[Connect the editor to your instance](integration-guide.md#connect-the-editor-to-your-instance) for
-the details.
-
-You can also pass the instance URL at launch with `-TurboTwinInstanceURL=` and the server URL with
-`-TurboTwinServerURL=`. A launch argument wins over the setting.
+Use HTTPS for the instance URL and HTTPS or WSS for the server URL. Hosted addresses must be under `turbotwin.cloud`. In an `.ini` file, put each URL in double quotes. Launch arguments `-TurboTwinInstanceURL=` and `-TurboTwinServerURL=` override the saved values. See [connection settings](integration-guide.md#connect-the-editor-to-your-instance).
 
 ## 4. Sign in
 
-You sign in in your browser, with your TurboTwin account. The sign-in starts when you press
-**Play** in a level that uses the plugin's game mode, such as the plugin's Startup level (next step). In the editor you can also sign
-in from the Auth panel of the TurboTwin Editor tab.
+Sign in from the **Auth** panel or wait until you press **Play** in the next step. Complete sign-in in your browser and return to Unreal.
 
-When a value is missing, the plugin opens no browser. It shows a message that starts with
-`Cannot sign in:` and names each setting that is not set. The other messages and what to do about
-them are in [Sign-in and your instance URL](integration-guide.md#sign-in-and-your-instance-url).
+If the browser stays closed, look for `Cannot sign in:` in Unreal. Fill in the missing settings and try again. For other messages, see [sign-in troubleshooting](integration-guide.md#sign-in-and-your-instance-url).
 
 ## First run
 
-No code, no level and no project setting is needed to see your twins in the editor.
+1. In the Content Browser settings, enable **Show Plugin Content**.
+2. Open **Plugins > TurboTwin Content > Maps > Startup** and press **Play**.
+3. Sign in if prompted and select your project.
 
-1. Connect the project to your instance, as in step 3 above.
-2. Open the plugin's **Startup** level: in the Content Browser, turn on **Show Plugin Content** in
-   the settings menu, then open **Plugins > TurboTwin Content > Maps > Startup**.
-3. Press **Play**, sign in and pick a project.
+Look for the connection panel, followed by your twins and a session strip in the upper left with your role and **Disconnect**. If the project has no startup map, you’ll see your twins in [BlankWorld](levels.md).
 
-The app opens the level the project names as its startup map. For a project that names none it
-opens the plugin's empty level, BlankWorld, and shows the twins there. See
-[The Plugin's Levels](levels.md) for both levels and for how to build your own from BlankWorld.
+**If the connection fails**, search the Output Log for `[TurboTwin] Connection settings resolved:`. Compare the organization, project, server and sign-in settings with your profile.
 
-To press **Play** in a level of your own instead, set the Game Mode to `TurboTwinGameMode`: in
-**World Settings > GameMode Override** for the level, or in
-**Project Settings > Maps & Modes > Default GameMode** for the project. It brings its own camera,
-controller and HUD, and starts the sign-in. The same project-wide setting as text, in
-`Config/DefaultEngine.ini`:
+**To use your own level**, set **World Settings > GameMode Override** to `TurboTwinGameMode`. For a project-wide default, use **Project Settings > Maps & Modes > Default GameMode** or add this entry under the exact section shown in `Config/DefaultEngine.ini`.
 
 ```ini
 [/Script/EngineSettings.GameMapsSettings]
 GlobalDefaultGameMode=/Script/TurboTwin.TurboTwinGameMode
 ```
 
-The line works only under that section. Under another section it is ignored without a message.
+The game mode supplies the camera, controller, HUD and sign-in flow. If the level has no georeferencing actor, the plugin can [create one at runtime](georeferencing.md) using the project origin.
 
-Twins spawn as `TTwinActor`, the plugin's own twin actor, unless you choose another class. The two
-defaults are under **Project Settings > Plugins > TurboTwin > Spawning** (default static and
-default dynamic twin class), and the organization can set a class for one twin or one model. Clear
-a default to spawn no twins of that kind.
+**If twins are missing**, check **Project Settings > Plugins > TurboTwin > Spawning**. Static and dynamic twins default to `TTwinActor`. Clearing a default disables spawning for that kind unless a class override applies. Your organization can set overrides by twin or model.
 
-A level of your own needs no georeferencing actor. When a level has neither Unreal's `GeoReferencingSystem`
-actor nor a Cesium georeference, the plugin adds a `GeoReferencingSystem` while the game runs and
-sets its origin from the project's location, so twins land at their own coordinates. The added
-actor is not saved with the level. A level that has its own actor keeps it. See
-[Georeferencing](georeferencing.md).
-
-What you see: your browser opens for sign-in, a connect panel shows in the viewport, the twins of
-the project spawn, and a strip with the session, your role and **Disconnect** shows in the upper
-left.
-
-If nothing connects, find the line `[TurboTwin] Connection settings resolved:` in the Output Log.
-It prints the organization, project, server and sign-in values the plugin used.
-
-With twins on screen, continue with
-[After the first run](integration-guide.md#after-the-first-run).
+Next, [customize your project](integration-guide.md#after-the-first-run).
 
 ## Related
 

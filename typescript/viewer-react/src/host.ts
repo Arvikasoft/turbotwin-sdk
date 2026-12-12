@@ -12,8 +12,8 @@
  * this incrementally (start with `coreConn`, add the asset catalogue later).
  */
 import { createContext, useContext } from 'react';
-import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/src/generated/core';
-import type { DbConnection as AssetDbConnection } from '@turbotwin/sdk/src/generated/asset';
+import type { DbConnection as CoreDbConnection } from '@turbotwin/sdk/generated/core';
+import type { DbConnection as AssetDbConnection } from '@turbotwin/sdk/generated/asset';
 import type { CatalogRowLike } from './layerCatalog';
 
 /** Anything the panels iterate. The catalogue tables live on modules the
