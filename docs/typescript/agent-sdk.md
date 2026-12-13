@@ -82,7 +82,7 @@ Create a local `turbotwin-agent.json` and exclude it from version control before
 }
 ```
 
-The runner derives database names from `org` and the first entry in `connection.projects`. When you deploy from **Organization → Services**, the platform provides `SERVICE_CONFIG_JSON` in this format. Set `OPENAI_API_KEY` in the service's **Secrets** tab.
+Without a module map, the runner derives database names from `org` and the first entry in `connection.projects`. When you deploy from **Organization → Services**, the platform provides `SERVICE_CONFIG_JSON` in this format. Set `OPENAI_API_KEY` in the service's **Secrets** tab.
 
 ### Step 3: Create the Agent
 
@@ -191,7 +191,7 @@ If you supply an [external ConnectionManager](#external-connectionmanager), hand
 
 ### Config File Schema
 
-The `turbotwin-agent.json` file uses V2 schema (validated with zod). Module names are auto-derived from `org` + `projects[0]`:
+The runner validates `turbotwin-agent.json` against the V2 schema. When you supply `connection.modules`, list every built-in database the agent needs. For example, an agent that reads twins and takes part in chat needs both `core` and `multiplayer`. Org stays available for heartbeats unless you set `"org": ""`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -202,7 +202,7 @@ The `turbotwin-agent.json` file uses V2 schema (validated with zod). Module name
 | `service.id` | `number` | No | RegisteredService ID (enables health/log reporting) |
 | `connection.uri` | `string` | Yes | WebSocket URI (e.g., `wss://your-instance.turbotwin.cloud`) |
 | `connection.projects` | `string[]` | Yes | Project names (first one is used) |
-| `connection.modules` | `object` | No | Override auto-derived module names (e.g., `{"core": "custom-db"}`) |
+| `connection.modules` | `object` | No | Target databases, e.g. `{"core": "custom-db", "multiplayer": "my-org-mp"}` |
 | `connection.moduleTables` | `object` | No | Override the subscription table list per module (e.g., `{"core": ["digital_twin", "twin_property"]}`). Omit a module to keep its default subscriptions. `[]` means subscribe to nothing. See [Narrowing a subscription](#narrowing-a-subscription) |
 | `agent.displayName` | `string` | Yes | Display name in multiplayer |
 | `agent.avatarColor` | `string` | No | Hex color (default: `#6366F1`) |

@@ -69,7 +69,7 @@ Every module lists Win64 as its only platform in the descriptor. The plugin supp
 
 ## Related
 
-- [Install the Plugin from Fab](install.md)
+- [Install the Plugin](install.md)
 - [Integration Guide](integration-guide.md)
 - [Georeferencing](georeferencing.md)
 - [Asset Formats](asset-formats.md)

@@ -318,16 +318,17 @@ test('(s10) no store and no env: the gate answers with the /tt-login --url hint 
   assert.equal(calls, 0);
 });
 
-test('(s11) STDB_TOKEN with the Admin > Services .env block: STDB_ORG + STDB_PROJECT name the databases, no platform lookup', { timeout: 60_000 }, async () => {
+async function serviceStatus(modules) {
   // The real index.ts over stdio. A token with no org_id, and a server where a platform lookup cannot succeed.
   const env = {
     ...process.env,
     STDB_TOKEN: jwt({ sub: 'svc_1', exp: now() + 3600 }),
     STDB_URI: 'ws://127.0.0.1:9',
-    STDB_ORG: 'acme',
-    STDB_PROJECT: 'Plant Demo',
+    ...modules,
   };
-  for (const k of ['TT_PROFILE', 'STDB_PLATFORM_MODULE', 'STDB_CORE_MODULE', 'STDB_TELEMETRY_MODULE']) delete env[k];
+  for (const k of ['TT_PROFILE', 'STDB_PLATFORM_MODULE', 'STDB_CORE_MODULE', 'STDB_TELEMETRY_MODULE', 'STDB_ORG', 'STDB_PROJECT']) {
+    if (!(k in modules)) delete env[k];
+  }
   const srv = spawn(process.execPath, ['--import', 'tsx', new URL('../src/index.ts', import.meta.url).pathname], { env, stdio: ['pipe', 'pipe', 'ignore'] });
   const waiting = new Map();
   let buf = '';
@@ -351,18 +352,29 @@ test('(s11) STDB_TOKEN with the Admin > Services .env block: STDB_ORG + STDB_PRO
     await call('list_projects'); // a gated tool: answers once the connect chain has settled
     const st = JSON.parse(await call('get_connection_status'));
     assert.equal(st.auth, 'ok');
-    const db = (m) => st.modules[m]?.database;
-    // An optional project module opens only when the org lists it as deployed. This server is unreachable,
-    // so the org's module_deployment rows never arrive: the project opens its core, and telemetry stays closed ('').
-    assert.deepEqual(['core', 'telemetry', 'org', 'multiplayer', 'memory', 'asset'].map(db), [
-      'acme-plant-demo-core',
-      '',
-      'acme-org',
-      'acme-mp',
-      'acme-agents',
-      'acme-assets',
-    ]);
+    return st;
   } finally {
     srv.kill();
   }
+}
+
+test('(s11) STDB_TOKEN with the Admin > Services .env block: STDB_ORG + STDB_PROJECT name the databases, no platform lookup', { timeout: 60_000 }, async () => {
+  const st = await serviceStatus({ STDB_ORG: 'acme', STDB_PROJECT: 'Plant Demo' });
+  const db = (m) => st.modules[m]?.database;
+  // An optional project module opens only when the org lists it as deployed. This server is unreachable,
+  // so the org's module_deployment rows never arrive: the project opens its core, and telemetry stays closed ('').
+  assert.deepEqual(['core', 'telemetry', 'org', 'multiplayer', 'memory', 'asset'].map(db), [
+    'acme-plant-demo-core',
+    '',
+    'acme-org',
+    'acme-mp',
+    'acme-agents',
+    'acme-assets',
+  ]);
+});
+
+test('explicit Core needs no telemetry database or org lookup', { timeout: 60_000 }, async () => {
+  const st = await serviceStatus({ STDB_CORE_MODULE: 'custom-core' });
+  assert.equal(st.modules.core.database, 'custom-core');
+  assert.equal(st.modules.telemetry.database, '');
 });

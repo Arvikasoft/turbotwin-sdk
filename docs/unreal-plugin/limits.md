@@ -1,5 +1,7 @@
 # Limits of the Fab Build
 
+The plugin is not on Fab yet: today you [install it from GitHub](install.md) and build it with your project, with every feature available. This page describes the prebuilt Fab build that is planned.
+
 Use the Fab build for a Windows project that needs standard meshes and Unreal georeferencing. For Cesium terrain, 3D Tiles or LiDAR point clouds, [build the plugin from source](integration-guide.md#plugin-installation).
 
 ## Engine and platform
@@ -49,7 +51,7 @@ them and says what can conflict with your own setup.
 
 ## Related
 
-- [Install the Plugin from Fab](install.md)
+- [Install the Plugin](install.md)
 - [The Plugin's Levels](levels.md)
 - [Asset Formats](asset-formats.md)
 - [Georeferencing](georeferencing.md)

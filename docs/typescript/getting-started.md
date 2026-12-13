@@ -62,6 +62,7 @@ const config: SdkConfig = {
 const manager = new ConnectionManager(config);
 try {
   const connections = await manager.connect();
+  if (!connections.core) throw new Error('Core is unavailable');
   const status = manager.getStatus().core;
   if (status.subscriptionError) throw new Error(status.subscriptionError);
 
@@ -107,6 +108,7 @@ const twinData = {
   twinId: 'sensor-001',
   dtmi: 'dtmi:com:example:TemperatureSensor;1',
 };
+if (!connections.core) throw new Error('Core is unavailable');
 await connections.core.reducers.addTwin({ twinData });
 ```
 
@@ -145,6 +147,7 @@ Before connecting, set `stdbTelemetryModule` to the project's Telemetry database
 
 ```typescript
 const { core, telemetry } = connections;
+if (!core || !telemetry) throw new Error('Connect to Core and Telemetry first');
 const twinId = 'sensor-001';
 const streamName = 'sensor-001_temperature';
 const twin = core.db.digitalTwin.twinId.find(twinId);

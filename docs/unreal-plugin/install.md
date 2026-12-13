@@ -1,22 +1,53 @@
-# Install the Plugin from Fab
+# Install the Plugin
+
+Starting from scratch? [Build TwinLab and connect a Blueprint](first-project.md).
 
 Use the plugin’s **Startup** level to see your twins in Unreal before you build a level of your own.
 
+The plugin comes as source from GitHub and is compiled with your project. It is not on Fab yet: see [From Fab](#from-fab).
+
 ## What you need
 
-- **Unreal Engine 5.8 on Windows (Win64).** The Fab build includes the Spacetime SDK. If you need Cesium, 3D Tiles or LiDAR point clouds, [build from source](integration-guide.md#plugin-installation). Check the [Fab build limits](limits.md) before you choose.
+- **Unreal Engine 5.8 on Windows (Win64).**
+- **A C++ project and Visual Studio.** See the [prerequisites](integration-guide.md#prerequisites) for the compiler and for turning a Blueprint-only project into a C++ project.
+- **Git with [Git LFS](https://git-lfs.com/).** A clone without Git LFS contains pointer files in place of the plugin’s assets.
 - **A TurboTwin account and access to a project.** Choose a project with at least one placed twin so you can check the result. A project with only Core connects. Live readings need its Telemetry database: deploy it under **Projects → ⋮ → Deploy Modules**.
 - **Your instance URL.** This is the address where you sign in to the web console, such as `https://your-instance.turbotwin.cloud`.
 
-## 1. Install the plugin
+## 1. Get the plugin from GitHub
 
-If you have access to TurboTwin on Fab, add it to your library and install it for Unreal Engine 5.8. For a source checkout, follow the [integration guide](integration-guide.md#plugin-installation) instead.
+The plugin is the `unreal-plugin` folder of the TurboTwin SDK repository. The Spacetime SDK plugin it needs is next to it, in `unreal-spacetimedb-sdk`.
 
-## 2. Enable the plugin
+Run these commands in the folder of your `.uproject` file. This gets the latest public release. To pin a version, [choose a release tag](integration-guide.md#method-1-git-submodule-recommended).
 
-1. Open your project in the Unreal editor.
-2. Go to **Edit > Plugins**, search for **TurboTwin** and enable it.
-3. Restart the editor. Look for **TurboTwin** next to **Help**.
+```bash
+git lfs install
+git clone --filter=blob:none --sparse https://github.com/Arvikasoft/TurboTwin-SDK.git SDK/TurboTwin-SDK
+git -C SDK/TurboTwin-SDK sparse-checkout set --cone unreal-plugin unreal-spacetimedb-sdk
+```
+
+To pin the SDK as a git submodule of your own repository, or to copy the two folders into `Plugins/`, follow the [integration guide](integration-guide.md#plugin-installation).
+
+## 2. Enable the plugin and build
+
+1. Add the plugin folder and the two plugins to your `.uproject` file. Keep the entries that are already there.
+
+    ```json
+    {
+        "AdditionalPluginDirectories": [
+            "SDK/TurboTwin-SDK"
+        ],
+        "Plugins": [
+            { "Name": "TurboTwin", "Enabled": true },
+            { "Name": "SpacetimeDbSdk", "Enabled": true }
+        ]
+    }
+    ```
+
+2. Right-click the `.uproject` file and select **Generate Visual Studio project files**. Build the project in Visual Studio, then open it in the Unreal editor.
+3. Look for **TurboTwin** next to **Help**.
+
+For Cesium terrain, 3D Tiles or LiDAR point clouds, add the [optional plugins](integration-guide.md#optional-plugins) before you build.
 
 Enabling TurboTwin adds [engine plugins and configuration settings](project-additions.md). If your project already uses the first custom trace channel, check for a collision settings conflict.
 
@@ -69,6 +100,10 @@ The game mode supplies the camera, controller, HUD and sign-in flow. If the leve
 **If twins are missing**, check **Project Settings > Plugins > TurboTwin > Spawning**. Static and dynamic twins default to `TTwinActor`. Clearing a default disables spawning for that kind unless a class override applies. Your organization can set overrides by twin or model.
 
 Next, [customize your project](integration-guide.md#after-the-first-run).
+
+## From Fab
+
+A prebuilt build of the plugin on Fab is planned and is not available yet. Until it is listed, install from GitHub as described above. The Fab build will leave out the Cesium and point cloud integrations: see the [limits of the Fab build](limits.md).
 
 ## Related
 

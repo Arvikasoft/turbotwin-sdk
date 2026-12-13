@@ -161,6 +161,13 @@ function baseConfig(): SdkConfig {
   };
 }
 
+test('no databases selected is not an active connection', async () => {
+  const cm = new ConnectionManager(baseConfig(), silentLogger);
+  await cm.connect();
+  assert.equal(cm.isFullyConnected(), false);
+  cm.disconnect();
+});
+
 test('registerExternalModule before connect: connects, subscribes, surfaces on connections', async () => {
   const rec = { queries: [] as string[], disconnects: 0 };
   const cm = new ConnectionManager(baseConfig(), silentLogger);
@@ -175,6 +182,7 @@ test('registerExternalModule before connect: connects, subscribes, surfaces on c
   const connections = await cm.connect();
   assert.ok(connections.external, 'external connection surfaced on connections.external');
   assert.equal(cm.isModuleConnected('external'), true);
+  assert.equal(cm.isFullyConnected(), true);
   assert.equal(cm.getStatus().external.isConnected, true);
   // subscription queries derived from the table refs (no sourceName on these fakes, so their keys)
   assert.deepEqual(rec.queries.sort(), ['SELECT * FROM agent_assignments', 'SELECT * FROM agent_users']);
@@ -623,8 +631,12 @@ test('switchModules: a refused switch leaves no stale connection under the modul
   (cm as unknown as { moduleConfigs: Array<{ name: string; DbConnectionClass: unknown }> }).moduleConfigs.find(
     (c) => c.name === 'core',
   )!.DbConnectionClass = Fake;
-  await cm.connect();
+  assert.equal(cm.isFullyConnected(), false);
+  const connections = await cm.connect();
+  assert.equal(connections.telemetry, null);
+  assert.equal(cm.isFullyConnected(), true, 'Core is the only requested database');
   await cm.switchModules({ core: 'b-core' });
+  assert.equal(cm.isFullyConnected(), false, 'a requested database failed to connect');
   const core = cm.getConnections()!.core;
   cm.disconnect();
   assert.equal(core, undefined, 'the closed project-A connection is still exposed as core');

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "turbotwin"
-version = "0.15.0"
+version = "0.16.0"
 description = "Runtime-dynamic Python client for TurboTwin over the Spacetime HTTP API (no WebSocket, no codegen)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,10 +28,8 @@ classifiers = [
 ]
 
 [project.urls]
-# Repository: the SDK repo (this package is its python/sdk folder), public
-# from the release.
-# No Documentation link until the public docs host exists.
 Homepage = "https://www.turbotwin.cloud"
+Documentation = "https://www.turbotwin.cloud/docs/python/getting-started/"
 Repository = "https://github.com/Arvikasoft/turbotwin-sdk"
 
 [project.optional-dependencies]

@@ -35,7 +35,7 @@ Show the user a concise overview of what they can do with the TurboTwin plugin.
    - `/tt-watch <stream name>`, `/tt-unwatch [name]`: telemetry sparklines
    - `/tt-ui-setup`: the allow rules the UI needs to refresh
 
-3. **Summarize the MCP tool surface** in one short paragraph — tools in groups: discovery, read, write (`call_reducer`), twins, connection/org, multiplayer, sessions, handoff, agent memory (`agent_memory`: the notes Turbot keeps, not Claude's own memory), chat, event monitoring. Point the user at `/tt-status` for the running version and connections, and at the tools reference: https://app.dev.turbotwin.cloud/docs/mcp-server/setup/
+3. **Summarize the MCP tool surface** in one short paragraph — tools in groups: discovery, read, write (`call_reducer`), twins, connection/org, multiplayer, sessions, handoff, agent memory (`agent_memory`: the notes Turbot keeps, not Claude's own memory), chat, event monitoring. Point the user at `/tt-status` for the running version and connections, and at the tools reference: https://www.turbotwin.cloud/docs/mcp-server/setup/
 
 4. **End with a tips section:**
 

@@ -37,12 +37,15 @@ class NamingFunctionTests(unittest.TestCase):
         self.assertEqual(names.org, "acme-org")
         self.assertEqual(names.simulator, "acme-mine-a-simulator")
         self.assertEqual(names.connector, "acme-mine-a-connector")
+        self.assertEqual(names.asset, "acme-assets")
 
     def test_resolve_org_only_modules(self):
         names = resolve_org_only_modules("acme")
         self.assertEqual(names.org, "acme-org")
         self.assertEqual(names.multiplayer, "acme-mp")
         self.assertEqual(names.asset, "acme-assets")
+        self.assertEqual(names.memory, "acme-agents")
+        self.assertIsNone(names.core)
 
     def test_looks_like_workos_org_id(self):
         self.assertTrue(looks_like_workos_org_id("org_01EXAMPLE0RG1D"))

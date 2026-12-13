@@ -5,7 +5,7 @@
 import { test } from 'vite-plus/test';
 import assert from 'node:assert/strict';
 import { deployedOptionalModules, orgModuleNames, projectIdOfDatabase, projectModuleNames } from './naming';
-import { deriveModuleNames } from './service/config';
+import { deriveModuleNames, normalizeServiceConfig, resolveServiceConfig, ServiceConfigSchema } from './service/config';
 import type { SpacetimeConnections } from './types';
 
 test('org databases, memory and asset included (org-scoped)', () => {
@@ -35,7 +35,7 @@ test('the org is the platform org_name verbatim: no slugging, no -org stripping'
   assert.equal(orgModuleNames('acme-org').org, 'acme-org-org');
 });
 
-test('deriveModuleNames: every module, config overrides win', () => {
+test('a service with a module map opens only its targets and Org', () => {
   assert.deepEqual(deriveModuleNames('acme', 'site-a'), {
     ...orgModuleNames('acme'),
     ...projectModuleNames('acme', 'site-a'),
@@ -43,11 +43,40 @@ test('deriveModuleNames: every module, config overrides win', () => {
   const m = deriveModuleNames('acme', 'site-a', { core: 'custom-core', memory: 'shared-agents' });
   assert.equal(m.core, 'custom-core');
   assert.equal(m.memory, 'shared-agents');
-  assert.equal(m.telemetry, 'acme-site-a-telemetry');
-  assert.equal(m.asset, 'acme-assets');
-  // An absent key normalized to undefined keeps the default (the old `??` behaviour).
-  const u = deriveModuleNames('acme', 'site-a', { core: 'custom-core', memory: undefined as unknown as string });
-  assert.equal(u.memory, 'acme-agents');
+  assert.equal(m.telemetry, '');
+  assert.equal(m.multiplayer, '');
+  assert.equal(m.org, 'acme-org');
+  assert.equal(deriveModuleNames('acme', 'site-a', { telemetry: 'readings' }).core, '');
+});
+
+test('Core-only service configs do not dial untargeted databases', () => {
+  const connection = { uri: 'ws://localhost', projects: ['site-a'] };
+  const common = { service: { name: 'worker', token: 't' }, org: 'acme' };
+  const base = { version: 2, ...common };
+  const modules = { core: 'acme-site-a-core' };
+  const cases = [
+    { ...base, connection },
+    { ...base, connection: { ...connection, modules: { ...modules, org: 'acme-org' } } },
+    { ...common, version: 1, connection: { ...connection, modules } },
+    { version: 2, org_name: 'acme', token: 't', connection_uri: connection.uri, target_modules: { Core: modules.core } },
+  ];
+  for (const raw of cases) {
+    const { sdkConfig } = resolveServiceConfig(ServiceConfigSchema.parse(normalizeServiceConfig(raw)));
+    assert.equal(sdkConfig.stdbCoreModule, modules.core);
+    assert.equal(sdkConfig.stdbOrgModule, 'acme-org');
+    assert.equal(sdkConfig.stdbTelemetryModule, '');
+    assert.equal(sdkConfig.stdbMemoryModule, '');
+    assert.equal(sdkConfig.stdbMultiplayerModule, '');
+  }
+  const enabled = resolveServiceConfig(
+    ServiceConfigSchema.parse({
+      ...base,
+      connection: { ...connection, modules: { ...modules, telemetry: 'readings', multiplayer: 'chat', org: '' } },
+    }),
+  ).sdkConfig;
+  assert.equal(enabled.stdbTelemetryModule, 'readings');
+  assert.equal(enabled.stdbMultiplayerModule, 'chat');
+  assert.equal(enabled.stdbOrgModule, '');
 });
 
 test('which databases a project has: its Active rows in the org module_deployment, its id from any row of its own', () => {

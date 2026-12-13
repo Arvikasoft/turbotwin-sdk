@@ -20,6 +20,6 @@ upload / download / processing) and `turbotwin.twins` (typed twin writes).
 from .client import Connection, connect
 from .exceptions import TurbotwinError
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
 
 __all__ = ["TurbotwinError", "Connection", "connect", "__version__"]

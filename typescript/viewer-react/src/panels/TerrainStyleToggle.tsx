@@ -5,8 +5,8 @@
  * (hypsometric shading, computed in the viewer), or Satellite (basemap imagery
  * draped onto the ground at runtime — nothing is baked into assets).
  * Positionless — the host page's tool-rail flyout container places it. The
- * show/hide toggles (grid, tag markers, relationship lines) live in their own
- * Visibility flyout (`ViewerVisibilityPanel`).
+ * show/hide settings (markers, geospatial shapes, relationship lines, grid)
+ * live in their own Display flyout (`ViewerVisibilityPanel`).
  *
  * Host-owned (no UI inside the viewer canvas); the choice reaches the
  * viewer over the postMessage bridge (`setTerrainStyle`, protocol v2) and is

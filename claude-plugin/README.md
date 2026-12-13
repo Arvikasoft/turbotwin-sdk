@@ -5,7 +5,7 @@ TurboTwin MCP server, plus slash commands, skills and agents for digital twin
 work. The MCP server ships inside the plugin, prebuilt: no npm install, no
 build step.
 
-Full guide: [Claude Code plugin installation](https://app.dev.turbotwin.cloud/docs/claude-plugin/installation/).
+Full guide: [Claude Code plugin installation](https://www.turbotwin.cloud/docs/claude-plugin/installation/).
 
 ## What it does
 
@@ -19,9 +19,8 @@ Full guide: [Claude Code plugin installation](https://app.dev.turbotwin.cloud/do
 
 ## Install
 
-Prerequisites: Claude Code, Node.js 22+ on `PATH`, read access to the
-SDK repository, and a git credential for github.com that doesn't
-prompt (background updates need it).
+Prerequisites: Claude Code and Node.js 22+ on `PATH`. The SDK repository
+is public, so the install and background updates need no GitHub login.
 
 ```bash
 claude plugin marketplace add Arvikasoft/TurboTwin-SDK
@@ -123,7 +122,7 @@ up new logins within seconds and refresh them on their own.
 - Refresh tokens live only in `~/.turbotwin/profiles.json`: never copy or share
   it.
 
-More: [Authentication](https://app.dev.turbotwin.cloud/docs/authentication/#login-profiles).
+More: [Authentication](https://www.turbotwin.cloud/docs/authentication/#login-profiles).
 
 ## Headless mode
 
@@ -137,7 +136,7 @@ instance in the process environment. The server reads no `.env` file.
 | `STDB_ORG`, `STDB_PROJECT` | Your org and project, which name the databases. With the two above, this is the `.env` block **Admin > Services** shows for a service token (for a service with no project, `STDB_PROJECT` is empty). Or name the databases with `STDB_CORE_MODULE`, `STDB_TELEMETRY_MODULE` and the other `STDB_*_MODULE` variables |
 | `TT_PROFILE` | With a login instead of `STDB_TOKEN`: pin this server to one saved profile |
 
-See [MCP server configuration](https://app.dev.turbotwin.cloud/docs/mcp-server/setup/#configuration).
+See [MCP server configuration](https://www.turbotwin.cloud/docs/mcp-server/setup/#configuration).
 
 ## Examples
 

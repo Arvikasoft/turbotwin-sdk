@@ -7,12 +7,12 @@ description: Use when the user wants to build an app, script, dashboard, service
 
 ## Access comes first: invite-only
 
-TurboTwin is in a private beta. Access is **invite-only**.
+The [documentation](https://www.turbotwin.cloud/docs/) is public. Connecting to a development project requires an invitation.
 
 - There is no self-serve sign-up, no API-key page and no free sandbox. Never tell the user they can create an account, an org or a token on their own.
-- Without access, the user requests it from the TurboTwin platform team (**Request Access** on www.turbotwin.cloud). The team creates the organization and invites its first admin. The org admin then invites users and adds them to projects.
+- Without access, the user requests it from the TurboTwin platform team (**Request a demo** on www.turbotwin.cloud). The team creates the organization and invites its first admin. The org admin then invites users and adds them to projects.
 <!-- registry: build-app -->
-- The TypeScript packages are on the public npm registry (`@turbotwin/sdk`, `@turbotwin/agent-sdk`). Installing them needs no token. The steps, and the `spacetimedb` line for generated bindings: [Install the SDK Packages](https://app.dev.turbotwin.cloud/docs/typescript/packages/). The Python SDK is `turbotwin` on PyPI.
+- The TypeScript packages are on the public npm registry (`@turbotwin/sdk`, `@turbotwin/agent-sdk`). Installing them needs no token. The steps, and the `spacetimedb` line for generated bindings: [Install the SDK Packages](https://www.turbotwin.cloud/docs/typescript/packages/). The Python SDK is `turbotwin` on PyPI.
 <!-- /registry -->
 - Never invent an instance URL, an org, a project or a token. Ask the user, or read `get_connection_status` when this plugin is logged in.
 
@@ -20,12 +20,12 @@ TurboTwin is in a private beta. Access is **invite-only**.
 
 | The user wants to... | Use | Doc |
 |---|---|---|
-| Explore data, make one-off changes, prototype before code | The MCP tools of this plugin | [MCP server](https://app.dev.turbotwin.cloud/docs/mcp-server/setup/) |
-| A Node.js app, a service or a web backend | TypeScript SDK `@turbotwin/sdk` | [TypeScript SDK](https://app.dev.turbotwin.cloud/docs/typescript/getting-started/) |
-| A browser app where people sign in | `@turbotwin/sdk` + WorkOS AuthKit | [Browser client](https://app.dev.turbotwin.cloud/docs/typescript/browser-client/) |
-| Scripts, notebooks, bulk imports, pandas, polling monitors | Python SDK `turbotwin` | [Python SDK](https://app.dev.turbotwin.cloud/docs/python/getting-started/) |
-| An AI agent that reads and changes twins, deployed as a container | Agent SDK `@turbotwin/agent-sdk` (LangGraph, OpenAI) | [Agent SDK](https://app.dev.turbotwin.cloud/docs/typescript/agent-sdk/) |
-| A container with no AI (simulator, connector, worker) | `@turbotwin/sdk/service` | [Service containers](https://app.dev.turbotwin.cloud/docs/guides/service-containers/) |
+| Explore data, make one-off changes, prototype before code | The MCP tools of this plugin | [MCP server](https://www.turbotwin.cloud/docs/mcp-server/setup/) |
+| A Node.js app, a service or a web backend | TypeScript SDK `@turbotwin/sdk` | [TypeScript SDK](https://www.turbotwin.cloud/docs/typescript/getting-started/) |
+| A browser app where people sign in | `@turbotwin/sdk` + WorkOS AuthKit | [Browser client](https://www.turbotwin.cloud/docs/typescript/browser-client/) |
+| Scripts, notebooks, bulk imports, pandas, polling monitors | Python SDK `turbotwin` | [Python SDK](https://www.turbotwin.cloud/docs/python/getting-started/) |
+| An AI agent that reads and changes twins, deployed as a container | Agent SDK `@turbotwin/agent-sdk` (LangGraph, OpenAI) | [Agent SDK](https://www.turbotwin.cloud/docs/typescript/agent-sdk/) |
+| A container with no AI (simulator, connector, worker) | `@turbotwin/sdk/service` | [Service containers](https://www.turbotwin.cloud/docs/guides/service-containers/) |
 
 The client SDKs are **TypeScript and Python**. There is no Rust client SDK for customers: never suggest one.
 

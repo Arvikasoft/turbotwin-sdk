@@ -82,6 +82,14 @@ export {
   default as ViewerVisibilityPanel,
   RelationshipFilter,
 } from './panels/ViewerVisibilityPanel';
+export {
+  DisplayHeader,
+  DisplayOption,
+  DisplaySection,
+  DisplaySwitchRow,
+} from './panels/DisplaySection';
+export type { DisplayOpenSections } from './panels/DisplaySection';
+export { markersSummary, geospatialSummary, relationshipsSummary } from './panels/displaySummary';
 export { CameraControl, CameraPanel, CAMERA_MODE_ICON } from './panels/CameraControl';
 export { ModelThumbnail } from './panels/ModelThumbnail';
 

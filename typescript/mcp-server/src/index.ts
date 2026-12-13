@@ -82,7 +82,7 @@ Databases: core (twins, models, relationships; every project), telemetry, simula
 
 Before any write, discover: search_reducers, then get_reducer_info, then call_reducer with object params {params:{...}}. Never guess reducer or table names.
 Reads: list_tables, get_table_info, query_table, search_tables. History: query_temporal (AS OF, BETWEEN).
-Guides: read_guide gives the how-to of a task: DTDL models, twins, telemetry and live data, history, import, 3D models, an app or script on the SDKs and its token. Read the guide before the first write of a task; with no topic it lists them.
+Use read_guide before the first write for a task. Omit the topic to list guides on DTDL, twins, telemetry, history, imports, 3D and SDKs. Docs: https://www.turbotwin.cloud/docs/
 Table names are snake_case. BigInt fields come back as strings.
 
 Login: when a tool says TurboTwin needs a login for a saved profile, or switch_org says a fresh login with --org fixes it, you may start that login yourself, once: the tool's message gives the command, it runs in the background, you show the user the Sign-in URL and Code, and they confirm in the browser (Claude Code plugin: the tt-auth skill). A first login to an instance (--url <instance URL>, or a profile that is not saved) only for an instance the user named in this conversation; otherwise ask the user to run it. It is a WorkOS device code saved as a login profile. Never read ~/.turbotwin/*.json.
@@ -126,21 +126,19 @@ async function resolveSdkConfig(
 ): Promise<{ config: SdkConfig; orgInfo: OrgInfo | null; project?: string }> {
   let orgInfo: OrgInfo | null = null;
 
-  // Check if all required env vars are set (explicit mode)
-  const hasExplicitModules = process.env.STDB_CORE_MODULE && process.env.STDB_TELEMETRY_MODULE;
-
-  if (hasExplicitModules) {
+  const core = process.env.STDB_CORE_MODULE;
+  if (core) {
     // Explicit mode: use env vars (backward compatible). They name databases of the env's instance only.
     if (platformDb !== PLATFORM_DB) {
       throw new Error(
-        `STDB_CORE_MODULE/STDB_TELEMETRY_MODULE name databases of ${PLATFORM_DB}, but login profile '${profile}' ` +
-          `is for ${platformDb}. Unset them, or pin this server to a profile of that platform account (TT_PROFILE).`,
+        `STDB_CORE_MODULE names a database of ${PLATFORM_DB}, but login profile '${profile}' ` +
+          `is for ${platformDb}. Unset it, or pin this server to a profile of that platform account (TT_PROFILE).`,
       );
     }
     const config: SdkConfig = {
       stdbUri: serverUri,
-      stdbCoreModule: process.env.STDB_CORE_MODULE!,
-      stdbTelemetryModule: process.env.STDB_TELEMETRY_MODULE!,
+      stdbCoreModule: core,
+      stdbTelemetryModule: process.env.STDB_TELEMETRY_MODULE ?? '',
       stdbMemoryModule: process.env.STDB_MEMORY_MODULE ?? '',
       stdbMultiplayerModule: process.env.STDB_MULTIPLAYER_MODULE ?? '',
       stdbToken: token,
@@ -181,7 +179,7 @@ async function resolveSdkConfig(
   } else if (!orgId) {
     throw new Error(
       `No org_id in JWT and no STDB_CORE_MODULE env var set. Either run: ${ttLogin('<profile> --org <org_id>')}, ` +
-        'or set STDB_ORG and STDB_PROJECT (the Admin > Services .env block), or the module names: STDB_CORE_MODULE, STDB_TELEMETRY_MODULE, etc.',
+        'or set STDB_ORG and STDB_PROJECT (the Admin > Services .env block), or set STDB_CORE_MODULE and any other module names you need.',
     );
   } else {
     console.log(`JWT org_id: ${orgId}, resolving org info...`);

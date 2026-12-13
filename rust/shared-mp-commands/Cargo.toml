@@ -1,6 +1,6 @@
 [package]
 name = "shared-mp-commands"
-version = "0.15.0"
+version = "0.16.0"
 edition = "2021"
 description = "Shared multiplayer command vocabulary (CommandType / CommandTarget / CommandLocation) for TurboTwin SpacetimeDB modules"
 license = "Apache-2.0"

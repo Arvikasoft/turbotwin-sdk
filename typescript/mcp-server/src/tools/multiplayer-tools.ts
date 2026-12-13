@@ -68,7 +68,7 @@ export async function ownPresenceRows(mp: any): Promise<any[]> {
 // MCP server inherits via shared identity) and for a Docker agent invited
 // to a specific session.
 async function resolveCmdScope(ctx: ToolContext, args: Record<string, unknown>): Promise<CmdScope | string> {
-  const mp = ctx.connections.multiplayer as any;
+  const mp = ctx.connections.multiplayer;
   if (!mp) return 'Multiplayer connection not available';
 
   let sessionId: bigint | null = null;
@@ -248,7 +248,9 @@ export function createMultiplayerTools(ctx: ToolContext): McpToolDef[] {
         const scope = await resolveCmdScope(ctx, args);
         if (typeof scope === 'string') return textResult(scope);
         try {
-          await (ctx.connections.multiplayer.reducers as any).cmdFlyToTwin({
+          const mp = ctx.connections.multiplayer;
+          if (!mp) return textResult('Multiplayer connection not available');
+          await mp.reducers.cmdFlyToTwin({
             sessionId: scope.sessionId,
             targetPresenceId: scope.targetPresenceId,
             twinId: args.twinId as string,
@@ -452,7 +454,9 @@ export function createMultiplayerTools(ctx: ToolContext): McpToolDef[] {
         if (typeof scope === 'string') return textResult(scope);
         try {
           const twinIds = args.twinIds as string[];
-          await (ctx.connections.multiplayer.reducers as any).cmdHighlightTwin({
+          const mp = ctx.connections.multiplayer;
+          if (!mp) return textResult('Multiplayer connection not available');
+          await mp.reducers.cmdHighlightTwin({
             sessionId: scope.sessionId,
             targetPresenceId: scope.targetPresenceId,
             twinIds,

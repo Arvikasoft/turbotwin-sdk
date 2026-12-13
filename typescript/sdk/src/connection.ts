@@ -6,6 +6,7 @@
  */
 
 import {
+  MODULE_NAMES,
   CoreDbConnection,
   TelemetryDbConnection,
   MemoryDbConnection,
@@ -27,6 +28,8 @@ import type { ScopedTokenFn } from './scopedToken.js';
 
 // Re-export types for convenience
 export type { SpacetimeConnections } from './types.js';
+
+const builtinNames = new Set<ModuleKey>(MODULE_NAMES);
 
 /**
  * SDK configuration - all values are explicit, no env reads
@@ -612,7 +615,7 @@ export class ConnectionManager {
    */
   registerExternalModule(binding: ExternalModuleBinding): boolean {
     const name = binding.name;
-    const isBuiltin = (['core', 'telemetry', 'memory', 'multiplayer'] as string[]).includes(name);
+    const isBuiltin = builtinNames.has(name);
     const isOptional = OPTIONAL_MODULE_MAP.some((m) => m.name === name);
     if (isBuiltin || isOptional || this.moduleConfigs.some((c) => c.name === name)) {
       this.logger.warn(`registerExternalModule: name "${name}" collides with an existing module — skipping`);
@@ -807,15 +810,15 @@ export class ConnectionManager {
     return this.moduleStates.get(moduleName)?.isConnected ?? false;
   }
 
-  /**
-   * Check if all configured modules are connected. A skipped built-in (empty
-   * database name) counts as not connected, so a Core-only setup returns false.
-   */
+  /** At least one database is selected and every selected database is connected. */
   isFullyConnected(): boolean {
-    for (const moduleConfig of this.moduleConfigs) {
-      if (!this.moduleStates.get(moduleConfig.name)?.isConnected) return false;
+    let selected = false;
+    for (const { name, moduleName } of this.moduleConfigs) {
+      if (!moduleName) continue;
+      if (!this.isModuleConnected(name)) return false;
+      selected = true;
     }
-    return true;
+    return selected;
   }
 
   private clearViewRetries(state: ModuleState): void {
@@ -969,7 +972,6 @@ export class ConnectionManager {
     // connection in later (scheduleReconnect), and getConnections() must not stay null.
     // A failed module is left out, unless a retry has already connected it. Builtins
     // always have a key (null when skipped); other modules only with a connection.
-    const builtinNames = new Set<ModuleKey>(['core', 'telemetry', 'memory', 'multiplayer']);
     const connections: Record<string, unknown> = {};
     configs.forEach((c, i) => {
       const state = this.moduleStates.get(c.name)!;

@@ -1,22 +1,24 @@
 /**
- * Visibility flyout for the 3D viewer — the show/hide switches for scene
- * overlays: the metric ground grid, the tag markers (billboards over located
- * twins), and the all-relationship lines (harmonizing with the Graph page).
- * Future show/hide toggles belong here, not in the map-type control.
+ * The Display panel of the 3D viewer: what the scene draws over the twins,
+ * one section per layer (Markers, Geospatial shapes, Relationships, Ground
+ * grid), built from `DisplaySection` like the twin map's Display flyout.
+ * Future show/hide settings belong here, not in the map-type control.
  *
- * Positionless — the host page's tool-rail flyout container places it.
- * Host-owned (no UI inside the viewer canvas); each switch reaches the
+ * Positionless: the host page's tool-rail flyout container places it.
+ * Host-owned (no UI inside the viewer canvas); each control reaches the
  * viewer over the postMessage bridge (`setGridVisible` / `setTagMarkersVisible`
- * / `setTagMarkerOcclusion` / `setRelationshipLinesVisible`). Persistence is the host page's business.
+ * / `setTagMarkerOcclusion` / `setTagMarkerLabelsVisible` /
+ * `setTagMarkerDistanceScale` / `setGeoPropertiesVisible` /
+ * `setRelationshipLinesVisible`). Persistence, Reset and the fold state are
+ * the host page's business.
  */
 
+import { useState } from 'react';
 import {
   Box,
   Button,
   Checkbox,
-  Divider,
   FormControl,
-  FormControlLabel,
   IconButton,
   ListItemText,
   MenuItem,
@@ -24,7 +26,6 @@ import {
   Select,
   Slider,
   Stack,
-  Switch,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
@@ -33,29 +34,14 @@ import {
 
 import type { TagOcclusionMode } from '../protocol';
 import { ActionIcon, ContentIcon } from '../contentIcons';
-
-function Row({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  /** Hover description. */
-  hint: string;
-  checked: boolean;
-  onChange: (visible: boolean) => void;
-}) {
-  return (
-    <Tooltip title={hint} placement="right">
-      <FormControlLabel
-        control={<Switch size="small" checked={checked} onChange={(_e, v) => onChange(v)} />}
-        label={<Typography variant="body2">{label}</Typography>}
-        sx={{ mx: 0 }}
-      />
-    </Tooltip>
-  );
-}
+import {
+  DisplayHeader,
+  DisplayOption,
+  DisplaySection,
+  DisplaySwitchRow,
+  type DisplayOpenSections,
+} from './DisplaySection';
+import { geospatialSummary, markersSummary, relationshipsSummary } from './displaySummary';
 
 export default function ViewerVisibilityPanel({
   gridVisible,
@@ -77,6 +63,9 @@ export default function ViewerVisibilityPanel({
   customRelationshipTwins,
   onRemoveCustomRelationship,
   nameOf,
+  onReset,
+  openSections,
+  onOpenSectionsChange,
 }: {
   gridVisible: boolean;
   onGridChange: (visible: boolean) => void;
@@ -87,10 +76,10 @@ export default function ViewerVisibilityPanel({
   onGeoPropertiesChange: (visible: boolean) => void;
   tagOcclusion: TagOcclusionMode;
   onTagOcclusionChange: (mode: TagOcclusionMode) => void;
-  /** Label pills on the markers (icons stay). The Unreal marker panel's "Labels". */
+  /** Name pills on the markers (icons stay): "Name labels". */
   tagMarkerLabelsVisible: boolean;
   onTagMarkerLabelsChange: (visible: boolean) => void;
-  /** Far/Close band multiplier, 0.1..5 (1 = default). The Unreal panel's "Distance Scale". */
+  /** Far/Close band multiplier, 0.1..5 (1 = default): "Fade distance". */
   tagMarkerDistanceScale: number;
   onTagMarkerDistanceScaleChange: (scale: number) => void;
   /** Relationship filter list. `relationshipTypes` = every type in the project;
@@ -103,99 +92,114 @@ export default function ViewerVisibilityPanel({
   customRelationshipTwins: string[];
   onRemoveCustomRelationship: (twinId: string) => void;
   nameOf: (twinId: string) => string;
+  /** Header "Reset": the host puts every section except Relationships back
+   *  to its defaults (and forgets the stored values). No Reset without it. */
+  onReset?: () => void;
+  /** Which sections are folded open (keys `markers`, `relationships`). The
+   *  host keeps it, since the flyout unmounts on close; without it the panel
+   *  keeps its own, folded on every open. */
+  openSections?: DisplayOpenSections;
+  onOpenSectionsChange?: (open: DisplayOpenSections) => void;
 }) {
+  const [ownOpen, setOwnOpen] = useState<DisplayOpenSections>({});
+  const open = openSections ?? ownOpen;
+  const fold = (key: string) => ({
+    open: !!open[key],
+    onOpenChange: (o: boolean) => (onOpenSectionsChange ?? setOwnOpen)({ ...open, [key]: o }),
+  });
+
   return (
-    <Paper elevation={3} sx={{ borderRadius: 2, px: 1.5, py: 1 }}>
-      <Stack spacing={0.25}>
-        <Row
-          label="Ground grid"
-          hint="Reference grid on the ground plane around the project origin"
-          checked={gridVisible}
-          onChange={onGridChange}
+    <Paper
+      elevation={3}
+      sx={{ borderRadius: 2, px: 1.5, py: 0.5, width: 320, maxHeight: '100%', overflowY: 'auto' }}
+    >
+      <DisplayHeader onReset={onReset} />
+      <DisplaySection
+        icon={<ContentIcon.location fontSize="small" />}
+        title="Markers"
+        summary={markersSummary({
+          visible: tagMarkersVisible,
+          labels: tagMarkerLabelsVisible,
+          occlusion: tagOcclusion,
+        })}
+        checked={tagMarkersVisible}
+        onCheckedChange={onTagMarkersChange}
+        hint="Floating icons that mark where each twin is"
+        {...fold('markers')}
+      >
+        <DisplaySwitchRow
+          label="Name labels"
+          hint="Name pills under the marker icons"
+          checked={tagMarkerLabelsVisible}
+          onChange={onTagMarkerLabelsChange}
         />
-        <Row
-          label="Geospatial"
-          hint="Roads, areas and points stored as twin geospatial properties"
-          checked={geoPropertiesVisible}
-          onChange={onGeoPropertiesChange}
-        />
-        <Row
-          label="Tag markers"
-          hint="Floating icons that mark where each twin is"
-          checked={tagMarkersVisible}
-          onChange={onTagMarkersChange}
-        />
-        {/* Occlusion is a property OF the markers, so it sits under them and
-            greys out with them. "Terrain" is the default: on a mine site a
-            marker floating over the hillside above its twin reads as a twin
-            that is on the surface. */}
-        <Stack sx={{ pl: 1.5, pb: 0.5, opacity: tagMarkersVisible ? 1 : 0.5 }} spacing={0.5}>
-          <Tooltip title="Name pills under the marker icons" placement="right">
-            <FormControlLabel
-              control={
-                <Switch
-                  size="small"
-                  disabled={!tagMarkersVisible}
-                  checked={tagMarkerLabelsVisible}
-                  onChange={(_e, v) => onTagMarkerLabelsChange(v)}
-                />
-              }
-              label={<Typography variant="body2">Labels</Typography>}
-              sx={{ mx: 0 }}
-            />
-          </Tooltip>
-          <Tooltip
-            title="Scales the distance at which markers shrink and fade out. 1 is the default"
-            placement="right"
-          >
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ pr: 1 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-                Distance scale
-              </Typography>
-              <Slider
-                size="small"
-                disabled={!tagMarkersVisible}
-                min={0.1}
-                max={5}
-                step={0.1}
-                value={tagMarkerDistanceScale}
-                onChange={(_e, v) => onTagMarkerDistanceScaleChange(Array.isArray(v) ? v[0] : v)}
-                aria-label="Tag marker distance scale"
-              />
-              <Typography variant="caption" sx={{ minWidth: 28, textAlign: 'right' }}>
-                {tagMarkerDistanceScale.toFixed(1)}
-              </Typography>
-            </Stack>
-          </Tooltip>
-          <Typography variant="caption" color="text.secondary">
-            Hide markers behind
-          </Typography>
+        {/* "Terrain" is the default: on a mine site a marker floating over
+            the hillside above its twin reads as a twin on the surface. */}
+        <DisplayOption label="Hidden behind">
           <ToggleButtonGroup
-            size="small"
             exclusive
-            disabled={!tagMarkersVisible}
+            fullWidth
             value={tagOcclusion}
             onChange={(_e, v: TagOcclusionMode | null) => v && onTagOcclusionChange(v)}
-            aria-label="Tag marker occlusion"
+            aria-label="Markers hidden behind"
           >
-            <ToggleButton value="none" sx={{ textTransform: 'none', px: 1 }}>
+            <ToggleButton value="none" sx={{ textTransform: 'none' }}>
               <Tooltip title="Markers always draw on top">
                 <span>Nothing</span>
               </Tooltip>
             </ToggleButton>
-            <ToggleButton value="terrain" sx={{ textTransform: 'none', px: 1 }}>
+            <ToggleButton value="terrain" sx={{ textTransform: 'none' }}>
               <Tooltip title="The terrain hides markers behind it; buildings and twins do not">
                 <span>Terrain</span>
               </Tooltip>
             </ToggleButton>
-            <ToggleButton value="all" sx={{ textTransform: 'none', px: 1 }}>
+            <ToggleButton value="all" sx={{ textTransform: 'none' }}>
               <Tooltip title="Anything in front of a marker hides it">
                 <span>Everything</span>
               </Tooltip>
             </ToggleButton>
           </ToggleButtonGroup>
-        </Stack>
-        <Divider sx={{ my: 0.5 }} />
+        </DisplayOption>
+        <DisplayOption label="Fade distance">
+          <Tooltip
+            title="Scales the distance at which markers shrink and fade out. 1 is the default"
+            placement="right"
+          >
+            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ pl: 1, minHeight: 44 }}>
+              <Slider
+                size="small"
+                min={0.1}
+                max={5}
+                step={0.1}
+                value={tagMarkerDistanceScale}
+                onChange={(_e, v) => onTagMarkerDistanceScaleChange(Array.isArray(v) ? v[0] : v)}
+                aria-label="Marker fade distance"
+              />
+              <Typography variant="caption" sx={{ minWidth: 32, textAlign: 'right' }}>
+                {tagMarkerDistanceScale.toFixed(1)}x
+              </Typography>
+            </Stack>
+          </Tooltip>
+        </DisplayOption>
+      </DisplaySection>
+      <DisplaySection
+        icon={<ContentIcon.geospatialShape fontSize="small" />}
+        title="Geospatial shapes"
+        summary={geospatialSummary(geoPropertiesVisible)}
+        checked={geoPropertiesVisible}
+        onCheckedChange={onGeoPropertiesChange}
+        hint="Roads, areas and points stored as twin geospatial properties"
+      />
+      <DisplaySection
+        icon={<ContentIcon.relationship fontSize="small" />}
+        title="Relationships"
+        summary={relationshipsSummary({
+          enabledTypes: relationshipTypes.filter((t) => enabledRelationshipTypes.has(t)).length,
+          totalTypes: relationshipTypes.length,
+          customTwins: customRelationshipTwins.length,
+        })}
+        {...fold('relationships')}
+      >
         <RelationshipFilter
           relationshipTypes={relationshipTypes}
           enabledRelationshipTypes={enabledRelationshipTypes}
@@ -205,15 +209,24 @@ export default function ViewerVisibilityPanel({
           onRemoveCustomRelationship={onRemoveCustomRelationship}
           nameOf={nameOf}
         />
-      </Stack>
+      </DisplaySection>
+      <DisplaySection
+        icon={<ContentIcon.groundGrid fontSize="small" />}
+        title="Ground grid"
+        checked={gridVisible}
+        onCheckedChange={onGridChange}
+        hint="Reference grid on the ground plane around the project origin"
+      />
     </Paper>
   );
 }
 
-/** The Relationships section: filter lines by type, and any per-twin "Show
- * relationships" from the context menu appears below as a custom filter. An
- * edge shows if ANY ticked filter (type or custom) matches it. Exported for
- * hosts with their own visibility panel (the twin map). */
+/** The body of the Relationships section: filter lines by type, and any
+ * per-twin "Show relationships" from the context menu appears below as a
+ * custom filter. An edge shows if ANY ticked filter (type or custom) matches
+ * it. It draws no icon or title of its own: the `DisplaySection` header
+ * around it does. Exported for hosts with their own Display panel (the twin
+ * map). */
 export function RelationshipFilter({
   relationshipTypes,
   enabledRelationshipTypes,
@@ -237,20 +250,15 @@ export function RelationshipFilter({
   return (
     <Stack spacing={0.25}>
       <Stack direction="row" alignItems="center" justifyContent="space-between">
-        <Typography
-          variant="body2"
-          fontWeight={600}
-          sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
-        >
-          <ContentIcon.relationship fontSize="small" color="action" />
-          Relationships
+        <Typography variant="caption" color="text.secondary" fontWeight={500}>
+          Types
         </Typography>
         <Box>
           <Tooltip title="Draw lines for every relationship type">
             <span>
               <Button
                 size="small"
-                sx={{ minWidth: 0, px: 0.75, textTransform: 'none' }}
+                sx={{ minWidth: 44, minHeight: 44, px: 0.75, textTransform: 'none' }}
                 // Primary (orange) only while it IS the state; otherwise
                 // plain, so the pair reads as a toggle and not a CTA.
                 color={
@@ -271,7 +279,7 @@ export function RelationshipFilter({
               <Button
                 size="small"
                 color="inherit"
-                sx={{ minWidth: 0, px: 0.75, textTransform: 'none' }}
+                sx={{ minWidth: 44, minHeight: 44, px: 0.75, textTransform: 'none' }}
                 // Active whenever ANY relationship filter is on — type OR custom;
                 // clears them all. Inactive only when nothing is filtered.
                 disabled={

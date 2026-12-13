@@ -10,7 +10,7 @@ export interface AgentConfig {
   /** Core module database name */
   stdbCoreModule: string;
   /** Telemetry module database name; '' skips it (a project has Telemetry only once an org admin deploys it) */
-  stdbTelemetryModule: string;
+  stdbTelemetryModule?: string;
   /** Memory module database name */
   stdbMemoryModule?: string;
   /** Multiplayer module database name */

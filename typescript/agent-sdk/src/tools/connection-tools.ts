@@ -93,8 +93,15 @@ export function createConnectionTools(connections: SpacetimeConnections, options
   const { connectionManager, projectId, agentName = 'Agent', moduleConfig, resolveReadConnections } = options;
   // Org-scoped (no core module configured): core/telemetry are read per request
   // as the asking user, so the agent's own missing connections are NOT a fault.
-  const orgScoped = !moduleConfig?.stdbCoreModule;
-  const isPerUser = (m: string) => orgScoped && PER_USER_MODULES.has(m);
+  const selected = () =>
+    connectionManager?.getModuleNames() ?? {
+      core: moduleConfig?.stdbCoreModule,
+      telemetry: moduleConfig?.stdbTelemetryModule,
+      memory: moduleConfig?.stdbMemoryModule,
+      multiplayer: moduleConfig?.stdbMultiplayerModule,
+    };
+  const orgScoped = (names = selected()) => !(names.core || connections.core);
+  const isPerUser = (m: string, names = selected()) => orgScoped(names) && !names[m] && PER_USER_MODULES.has(m);
 
   /** What the asking user's project caches hold (org-scoped agents only). */
   const askerProject = async (): Promise<unknown> => {
@@ -117,24 +124,27 @@ export function createConnectionTools(connections: SpacetimeConnections, options
   const getConnectionStatus = tool(
     async () => {
       const managerStatus = connectionManager?.getStatus() ?? {};
+      const names = selected();
+      const summary = { connected: 0, disconnected: 0, allConnected: false };
       const status: Record<string, unknown> = {
         projectId,
         fullyConnected: connectionManager?.isFullyConnected() ?? null,
         autoReconnectEnabled: true,
         modules: {} as Record<string, unknown>,
-        summary: {
-          connected: 0,
-          disconnected: 0,
-        },
+        summary,
       };
 
       for (const moduleName of MODULE_NAMES) {
-        if (isPerUser(moduleName)) {
+        if (isPerUser(moduleName, names)) {
           // Not counted in summary: the agent holds no project connection by design.
           (status.modules as Record<string, unknown>)[moduleName] = PER_USER_STATUS;
           continue;
         }
         const conn = connections[moduleName];
+        if (!names[moduleName] && !conn) {
+          (status.modules as Record<string, unknown>)[moduleName] = { configured: false, connected: false };
+          continue;
+        }
         const moduleStatus = managerStatus[moduleName];
         const hasDb = !!conn?.db;
         const { tableCount, rowCount } = cacheStats(conn);
@@ -150,20 +160,19 @@ export function createConnectionTools(connections: SpacetimeConnections, options
         };
 
         if (isConnected) {
-          (status.summary as { connected: number; disconnected: number }).connected++;
+          summary.connected++;
         } else {
-          (status.summary as { connected: number; disconnected: number }).disconnected++;
+          summary.disconnected++;
         }
       }
 
-      const allConnected = (status.summary as { connected: number; disconnected: number }).disconnected === 0;
-      (status.summary as any).allConnected = allConnected;
+      summary.allConnected = summary.connected > 0 && summary.disconnected === 0;
       if (!connectionManager) {
-        status.fullyConnected = allConnected;
+        status.fullyConnected = summary.allConnected;
         status.note =
           'Status derived from live module connections; no ConnectionManager is wired into this agent, so reconnect attempt/backoff details are unavailable.';
       }
-      if (orgScoped && resolveReadConnections) status.askerProject = await askerProject();
+      if (orgScoped(names) && resolveReadConnections) status.askerProject = await askerProject();
 
       return safeJson(status);
     },
@@ -233,6 +242,7 @@ export function createConnectionTools(connections: SpacetimeConnections, options
 
   const verifyDataFlow = tool(
     async () => {
+      const names = selected();
       const results: Record<string, unknown> = {
         dataFlowing: false,
         modules: {} as Record<string, Record<string, number>>,
@@ -248,7 +258,7 @@ export function createConnectionTools(connections: SpacetimeConnections, options
       let totalRows = 0;
 
       for (const moduleName of MODULE_NAMES) {
-        if (isPerUser(moduleName)) {
+        if (isPerUser(moduleName, names)) {
           (results.modules as Record<string, unknown>)[moduleName] = PER_USER_STATUS;
           continue;
         }
@@ -277,7 +287,7 @@ export function createConnectionTools(connections: SpacetimeConnections, options
 
       results.dataFlowing = totalRows > 0;
       results.totalRows = totalRows;
-      if (orgScoped && resolveReadConnections) results.askerProject = await askerProject();
+      if (orgScoped(names) && resolveReadConnections) results.askerProject = await askerProject();
 
       if (!results.dataFlowing) {
         results.suggestion =
@@ -300,17 +310,14 @@ export function createConnectionTools(connections: SpacetimeConnections, options
       // placeholder from provisioning. Echoing it as a real project has
       // repeatedly misled the model into telling users they are "in project
       // turbotwin-dev-_" — never surface it.
+      const names = selected();
+      const shared = orgScoped(names);
       return safeJson({
-        scope: orgScoped ? 'organization' : 'project',
-        projectId: orgScoped ? null : projectId,
+        scope: shared ? 'organization' : 'project',
+        projectId: shared ? null : projectId,
         stdbUri: moduleConfig?.stdbUri,
-        modules: {
-          core: moduleConfig?.stdbCoreModule,
-          telemetry: moduleConfig?.stdbTelemetryModule,
-          memory: moduleConfig?.stdbMemoryModule,
-          multiplayer: moduleConfig?.stdbMultiplayerModule,
-        },
-        note: orgScoped
+        modules: Object.fromEntries(MODULE_NAMES.map((key) => [key, names[key]])),
+        note: shared
           ? `${agentName} is an org-scoped agent, not bound to any project. This is NOT the user's project — ` +
             `for "which project is the user in", read the NUMERIC id from the Asker Live Context route ` +
             `(/project/<id>/...), then list_org_projects to name it.`

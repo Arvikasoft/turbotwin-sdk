@@ -4,8 +4,9 @@ The TypeScript client library for TurboTwin. It bundles the generated bindings
 for each TurboTwin module plus the connection, query and temporal helpers that
 build on the Spacetime database.
 
-TurboTwin is invite-only. To connect you need a TurboTwin platform account
-(request access) and its instance URL.
+[Install the SDK](https://www.turbotwin.cloud/docs/typescript/packages/) and
+[run your first query](https://www.turbotwin.cloud/docs/typescript/getting-started/).
+To connect, you need an invitation to a TurboTwin project and its instance URL.
 
 ## Spacetime dependency
 

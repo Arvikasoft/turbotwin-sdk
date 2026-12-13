@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "0.15.0",
+	"VersionName": "0.16.0",
 	"FriendlyName": "TurboTwin",
 	"Description": "Connects Unreal Engine to TurboTwin digital twins: live twin state, telemetry, multiplayer presence and 3D assets streamed from a TurboTwin instance, plus editor tools to import and package models. Needs a TurboTwin account.",
 	"Category": "Simulation",

@@ -66,6 +66,10 @@ export const ICON_VOCABULARY = {
     question: 'Help',
     /** Feedback kind: general feedback. */
     feedback: 'Feedback',
+    /** Twins' geospatial shapes (roads, areas, points): the Display panel's "Geospatial shapes" layer. Not Map: that is the map view. */
+    geospatialShape: 'ShapeLine',
+    /** The metric ground grid of the 3D scene: the Display panel's "Ground grid" layer. */
+    groundGrid: 'Grid4x4',
   },
   /** One icon per view: a page, sidebar entry, dashboard widget or viewer rail. */
   view: {

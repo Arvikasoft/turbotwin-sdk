@@ -1,6 +1,6 @@
 {
   "name": "@turbotwin/import-core",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "license": "Apache-2.0",
   "description": "Tabular import engine for TurboTwin: source adapters, MappingSpec, validation, rows->graph-JSON transform, chunked apply",
   "type": "module",

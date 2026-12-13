@@ -2,9 +2,9 @@
 
 Connect Codex, Claude Code or another MCP client to TurboTwin. Ask your agent to trace a sensor reading, inspect a twin’s history or update a model. The agent has the permissions of your login or service token.
 
-## Access is invite-only
+## Project access
 
-The development instance requires an invitation. Use [Request a demo](https://www.turbotwin.cloud) to contact the team. You can start the server and ask the agent to call `read_guide` without an account.
+You can read the [MCP guide](https://www.turbotwin.cloud/docs/mcp-server/setup/), start the server and ask your agent to call `read_guide` without signing in. To connect to a development project, you need an invitation. [Request a demo](https://www.turbotwin.cloud/) to contact the team.
 
 ## Add it to your MCP client
 
@@ -28,7 +28,7 @@ Restart Codex in that folder. Try `$turbotwin Find the latest reading for pump-1
 
 ### Claude Code
 
-The [Claude Code plugin](https://app.dev.turbotwin.cloud/docs/claude-plugin/installation/) bundles the server. If you use the plugin, sign in with `/tt-login` and skip the commands below. To add just the server, run this command.
+The [Claude Code plugin](https://www.turbotwin.cloud/docs/claude-plugin/installation/) bundles the server. If you use the plugin, sign in with `/tt-login` and skip the commands below. To add just the server, run this command.
 
 ```bash
 claude mcp add turbotwin -- npx -y -p @turbotwin/mcp-server@0.14.0 turbotwin-mcp

@@ -83,7 +83,7 @@ GameDefaultMap=/TurboTwin/Maps/Startup.Startup
 
 ## Related
 
-- [Install the Plugin from Fab](install.md)
+- [Install the Plugin](install.md)
 - [Limits of the Fab Build](limits.md)
 - [Level Paks](level-paks.md)
 - [Georeferencing](georeferencing.md)

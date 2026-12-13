@@ -970,8 +970,9 @@ const LayersWidget: React.FC<{
                 Background layers
               </Typography>
               <Typography variant="caption" color="text.secondary" component="div">
-                Web viewer only. Imagery, terrain and Google tiles show one at a time, so turning
-                one on turns the others of its kind off.
+                Shown in the web viewer and in Unreal clients (Unreal shows no terrain layers).
+                Imagery, terrain and Google tiles show one at a time, so turning one on turns the
+                others of its kind off.
               </Typography>
               <Table size="small" sx={{ mb: 2 }}>
                 <TableHead>

@@ -55,6 +55,10 @@ public class GeoreferencingHelper : ModuleRules
 			// bit packaged builds. CesiumRuntime.Build.cs sets the same flag.
 			bEnableExceptions = true;
         }
+        else
+        {
+            PublicDefinitions.Add("CESIUM_PRESENT=0");
+        }
 
         if (IsCesiumInstalled)
 		{

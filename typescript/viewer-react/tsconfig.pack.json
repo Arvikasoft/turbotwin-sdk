@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  // Build with the installed packages' export maps, independent of the web client's type aliases.
+  "compilerOptions": { "paths": {} }
+}

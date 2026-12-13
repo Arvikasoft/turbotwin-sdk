@@ -43,18 +43,8 @@ export function projectModuleNames(org: string, project: string) {
   };
 }
 
-/** The fields read here of an org module `module_deployment` row. */
-type DeploymentLike = {
-  projectId: { toString(): string };
-  moduleType: { tag: string };
-  status: { tag: string };
-  databaseName: string;
-};
-
-/** The org module's `module_deployment` rows. The org connection is untyped (`org?: any`): the cast keeps the reads type-checked. */
-function moduleDeployments(orgConnections: SpacetimeConnections): DeploymentLike[] {
-  const rows = orgConnections.org?.db?.module_deployment?.iter?.();
-  return rows ? (Array.from(rows) as DeploymentLike[]) : [];
+function moduleDeployments(orgConnections: SpacetimeConnections) {
+  return Array.from(orgConnections.org?.db?.module_deployment?.iter?.() ?? []);
 }
 
 /**

@@ -20,6 +20,7 @@ const config: SdkConfig = {
 
 const manager = new ConnectionManager(config);
 const connections = await manager.connect();
+if (!connections.core) throw new Error('Core is unavailable');
 ```
 
 ## SdkConfig
@@ -78,7 +79,7 @@ import { onDemandTables } from '@turbotwin/sdk';
 
 const tables = onDemandTables((module) => connections[module]);
 const [twins] = await tables.ensure({ core: ['digital_twin'] });
-if (twins.result === 'ready') {
+if (twins.result === 'ready' && connections.core) {
   console.log(connections.core.db.digitalTwin.count());
 } else {
   console.warn(twins.result);
@@ -103,11 +104,11 @@ After a rejection, `getConnections()` exposes any successful connections. Failed
 ### Checking Status
 
 ```typescript
-// Check if all modules are connected
+// Check every database you selected
 if (manager.isFullyConnected()) {
-  console.log('All modules online');
+  console.log('All selected databases are online');
 }
-// A skipped built-in counts as not connected, so a Core-only setup reports false here.
+// Selecting only Core works. With no databases selected, this returns false.
 
 // Check individual modules
 if (manager.isModuleConnected('core')) {
@@ -191,32 +192,19 @@ The server checks a token only when a connection opens, so an open connection ke
 
 ## SpacetimeConnections Interface
 
-The types include all four built-in keys, even when a connection is skipped. Check `manager.isModuleConnected('core')` before using Core and make the same check for any other module you use.
+The four built-in keys (`core`, `telemetry`, `memory` and `multiplayer`) are always present. A skipped database starts as `null`. A failed connection or a switch can leave a key `undefined`. Check the value before reading its tables. For a live connection check, call `manager.isModuleConnected(name)`.
 
-```typescript
-interface SpacetimeConnections {
-  // Built-in keys. A skipped module has no usable connection.
-  core: CoreDbConnection;
-  telemetry: TelemetryDbConnection;
-  memory: MemoryDbConnection;
-  multiplayer: MultiplayerDbConnection;
-  // Optional modules (present only once connected)
-  org?: any;
-  simulator?: any;
-  connector?: any;
-  launcher?: any;
-  asset?: any;
-  bugReport?: any;
-  // Externally-registered customer modules (see "External / Customer Modules")
-  [externalModule: string]: any;
-}
-```
+Optional modules such as `org` and `asset` have their own generated connection types. The manager adds each key when it connects. You can import the type for any built-in or optional module from its [SDK entry point](packages.md).
 
 ### Accessing Module Databases
 
 Use `db` to read subscribed rows and `reducers` to write. The following example assumes both modules are connected and that the sensor model exists.
 
 ```typescript
+if (!connections.core || !connections.telemetry) {
+  throw new Error('This example needs both Core and Telemetry');
+}
+
 // Read from the core module
 const twins = Array.from(connections.core.db.digitalTwin.iter());
 const properties = Array.from(connections.core.db.twinProperty.iter());
@@ -233,6 +221,7 @@ await connections.core.reducers.addTwin({
 ### Subscribing to Changes
 
 ```typescript
+if (!connections.core) throw new Error('Core is unavailable');
 const twins = connections.core.db.digitalTwin;
 const handleInsert: Parameters<typeof twins.onInsert>[0] = (_ctx, twin) => {
   console.log('Twin created:', twin.twinId);

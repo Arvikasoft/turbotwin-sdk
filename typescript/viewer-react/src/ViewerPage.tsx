@@ -22,17 +22,15 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import {
-  ChevronRight as ChevronRightIcon,
-  Map as MapIcon,
-  Videocam as VideocamIcon,
-  Visibility as VisibilityIcon,
-} from '@mui/icons-material';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import MapIcon from '@mui/icons-material/Map';
+import VideocamIcon from '@mui/icons-material/Videocam';
 import TwinViewerHost from './TwinViewerHost';
 import { modelDisplayName } from './map/modelLabel';
 import type { TrailConfig, TwinViewerHandle } from './TwinViewerHost';
 import TerrainStyleToggle from './panels/TerrainStyleToggle';
 import ViewerVisibilityPanel from './panels/ViewerVisibilityPanel';
+import type { DisplayOpenSections } from './panels/DisplaySection';
 import type { DefaultSlotKind, TerrainStyle, TagOcclusionMode } from './protocol';
 import { ToolRail, ToolRailButton } from './ToolRail';
 import { ActionIcon, ViewIcon } from './contentIcons';
@@ -229,6 +227,7 @@ export type ViewerBuiltInPanel =
   | 'layers'
   | 'trajectories'
   | 'ground'
+  /** The Display panel (markers, geospatial shapes, relationships, grid). */
   | 'visibility'
   | 'timeline'
   | 'camera'
@@ -373,7 +372,7 @@ export interface ViewerPageProps {
    *  with the snapped WGS84 coordinate instead of selecting a twin. */
   pickPoint?: boolean;
   onPointPicked?: (msg: PointPickedMessage) => void;
-  /** Fires with the twins whose relationship lines are shown (the Visibility
+  /** Fires with the twins whose relationship lines are shown (the Display
    *  panel's custom list) whenever it changes, so a host surface such as a
    *  twin list can offer "Hide relationships" for the ones already shown. */
   onRelationshipTwinsChange?: (twinIds: ReadonlySet<string>) => void;
@@ -419,7 +418,7 @@ export interface ViewerPageProps {
     twinId: string | null;
     onChange: (twinId: string | null) => void;
   };
-  /** The Visibility panel's relationship TYPE filter, owned by the HOST, for a
+  /** The Display panel's relationship TYPE filter, owned by the HOST, for a
    *  host whose other views draw the same types (a map). Controlled when
    *  present: the panel shows `types` (the enabled relationship names, empty =
    *  none), and its All / None / type picks call `onChange` with the new set,
@@ -617,7 +616,7 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
   const [rangeMinutes, setRangeMinutes] = useState(180);
   // Ground styling (plain/terrain/satellite) — per-browser preference.
   const [terrainStyle, setTerrainStyle] = useState<TerrainStyle>(loadTerrainStyle);
-  // Mirrors the viewer's own default (on). Not persisted: the grid is a
+  // Default off. Not persisted: the grid is a
   // per-look-around choice, unlike the map type.
   const [gridVisible, setGridVisible] = useState(false);
   // Tag markers (billboards over located asset-less twins) — per-browser
@@ -632,12 +631,33 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
   const [tagMarkerDistanceScale, setTagMarkerDistanceScale] = useState<number>(
     loadTagMarkerDistanceScale,
   );
+  // Display panel sections folded open. Kept here, not in the panel: the
+  // flyout unmounts on every close. Not stored: folded on every page load.
+  const [displayOpen, setDisplayOpen] = useState<DisplayOpenSections>({});
+  // Display panel Reset: every section but Relationships (shared with the map
+  // through the host's filter, with its own All / None) back to its default.
+  const resetDisplay = useCallback(() => {
+    for (const key of [
+      TAG_MARKERS_STORAGE_KEY,
+      TAG_OCCLUSION_STORAGE_KEY,
+      TAG_LABELS_STORAGE_KEY,
+      TAG_DISTANCE_SCALE_STORAGE_KEY,
+      GEO_PROPERTIES_STORAGE_KEY,
+    ])
+      localStorage.removeItem(key);
+    setGridVisible(false);
+    setTagMarkersVisible(loadTagMarkersVisible());
+    setGeoPropertiesVisible(loadGeoPropertiesVisible());
+    setTagOcclusion(loadTagOcclusion());
+    setTagMarkerLabelsVisible(loadTagMarkerLabelsVisible());
+    setTagMarkerDistanceScale(loadTagMarkerDistanceScale());
+  }, []);
   const viewerRef = useRef<TwinViewerHandle | null>(null);
   // Twins whose relationship lines are currently shown (per-twin toggle from the
   // menu) — the "custom" filters; the viewer holds the matching Bevy set.
   const [relationshipTwins, setRelationshipTwins] = useState<Set<string>>(() => new Set());
   // The ONE path that shows/hides a twin's relationship lines: it keeps the
-  // Visibility panel's custom list and the viewer's set in step. The context
+  // Display panel's custom list and the viewer's set in step. The context
   // menu, the panel's remove button and the host's handle all go through here.
   const setTwinRelationshipsShown = useCallback((twinId: string, shown: boolean) => {
     setRelationshipTwins((prev) => {
@@ -660,7 +680,7 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
   // needs it as a dependency and goes stale the first time the prop changes.
   // The host's copy routes `setTwinRelationships` through the page state, so a
   // host-driven "Show relationships" (the twin list's context menu) lands in
-  // the Visibility panel the same way the viewer's own menu does.
+  // the Display panel the same way the viewer's own menu does.
   const attachViewer = useCallback(
     (handle: TwinViewerHandle | null) => {
       viewerRef.current = handle;
@@ -1324,7 +1344,7 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
   // stopCamera.
   const [followingTwinId, setFollowingTwinId] = useState<string | null>(null);
   // Distinct relationship TYPE names in the project (edge kinds), for the
-  // Visibility "by type" filter list — derived live from the relationship table.
+  // Display panel "by type" filter list, derived live from the relationship table.
   const [relationshipTypes, setRelationshipTypes] = useState<string[]>([]);
   // Which types are ticked; drives the viewer's `setRelationshipTypeFilter`.
   // The host's when it passes `relationshipTypeFilter`, else the page's own.
@@ -2588,9 +2608,9 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
           )}
           {!hidden.has('visibility') && (
             <ToolRailButton
-              title="Visibility — grid, markers, relationships"
-              ariaLabel="Visibility toggles"
-              icon={<VisibilityIcon fontSize="small" />}
+              title="Display"
+              ariaLabel="Display settings"
+              icon={<ActionIcon.show fontSize="small" />}
               onClick={() => toggleTool('visibility')}
               active={activeTool === 'visibility'}
             />
@@ -2872,6 +2892,9 @@ const ViewerPage: React.FC<ViewerPageProps> = ({
               customRelationshipTwins={[...relationshipTwins]}
               onRemoveCustomRelationship={removeCustomRelationship}
               nameOf={nameOf}
+              onReset={resetDisplay}
+              openSections={displayOpen}
+              onOpenSectionsChange={setDisplayOpen}
             />
           )}
           {!hidden.has('camera') && activeTool === 'camera' && (

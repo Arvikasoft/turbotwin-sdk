@@ -4,9 +4,9 @@ Runtime-dynamic Python client for TurboTwin, over the existing Spacetime
 HTTP API. No WebSocket, no gRPC, no generated bindings: the client fetches
 `/schema` and synthesizes reducer/procedure calls at runtime.
 
-TurboTwin is invite-only. To connect you need a TurboTwin platform account
-(request access on [www.turbotwin.cloud](https://www.turbotwin.cloud)) and
-its instance URL.
+[Get started with Python](https://www.turbotwin.cloud/docs/python/getting-started/).
+To connect, you need an invitation to a TurboTwin project and its instance URL.
+[Request a demo](https://www.turbotwin.cloud/) if you need access.
 
 ## What's here
 

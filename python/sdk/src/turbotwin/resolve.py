@@ -116,12 +116,10 @@ def resolve_module_names(org_slug: str, project_name: str) -> ModuleNames:
     Names every module whether it exists or not: a new project has only core,
     and telemetry, simulator and connector exist once an org admin deploys them."""
     project = to_org_db_name(project_name)
-    return ModuleNames(
+    return dataclasses.replace(
+        resolve_org_only_modules(org_slug),
         core=f"{org_slug}-{project}-core",
         telemetry=f"{org_slug}-{project}-telemetry",
-        memory=f"{org_slug}-agents",
-        multiplayer=f"{org_slug}-mp",
-        org=f"{org_slug}-org",
         simulator=f"{org_slug}-{project}-simulator",
         connector=f"{org_slug}-{project}-connector",
     )
@@ -130,7 +128,12 @@ def resolve_module_names(org_slug: str, project_name: str) -> ModuleNames:
 def resolve_org_only_modules(org_slug: str) -> ModuleNames:
     """Database names for the org-level modules only (before a project is
     selected)."""
-    return ModuleNames(org=f"{org_slug}-org", multiplayer=f"{org_slug}-mp", asset=f"{org_slug}-assets")
+    return ModuleNames(
+        org=f"{org_slug}-org",
+        multiplayer=f"{org_slug}-mp",
+        asset=f"{org_slug}-assets",
+        memory=f"{org_slug}-agents",
+    )
 
 
 # ---------------------------------------------------------------------------

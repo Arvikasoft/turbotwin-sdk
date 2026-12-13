@@ -11,6 +11,36 @@ The release history follows [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-13
+
+- **Unreal plugin** – Fixed the UE 5.8 build without Cesium and three startup errors in the model editor. [Build TwinLab](unreal-plugin/first-project.md) to try a Blueprint with the sample building.
+
+- Billing now recognizes an enterprise admin organization whose name exactly matches its deployment ID. Previously, provisioning could finish without registering its billing account.
+
+- [Sharing a project](authentication.md#sharing-a-project) now explains who can redeem a share link and how to keep service credentials out of public apps.
+
+- **Projects** – Under **Manage people**, project and organization admins can now save a list of HTTPS sites for each publication key. This preview keeps projects private.
+
+- **Launcher** – Download links and CI upload scripts now use your deployment’s configured download endpoint.
+
+- **Website:** Open [TurboTwin Docs](https://www.turbotwin.cloud/docs/) from the home page and search the guides without signing in.
+- **Docs, Unreal plugin:** [Install the Plugin](unreal-plugin/install.md) now installs from GitHub: the clone commands for the SDK repository and the `.uproject` entries. The plugin is not on Fab yet, and the page says so.
+- **Claude Code plugin:** the SDK repository is public, so the plugin installs and updates with no GitHub login and no git credential.
+- **Website:** Explore a plant’s cooling water network, compare its two stations, then inspect one pump in the twin graph.
+- **viewer-react:** You can import the React viewer in Node.js for server-side rendering and tests without configuring a bundler to process Material UI icons.
+- **Web console:** Dashboard cards now fit narrow panels. Updated type, clearer labels and higher contrast make tables and forms easier to read. Resetting site data requires a click and explains what the browser will clear.
+- **Viewer, map:** the Visibility flyout of the 3D viewer and of the twin map is now the **Display** panel: one section per layer (Markers, Geospatial shapes, Relationships, and Ground grid in the 3D viewer), each with its icon, a one-line summary of what is on and its on/off switch, and settings that fold open under a chevron. Renamed: "Tag markers" is Markers, "Labels" is Name labels, "Hide markers behind" is Hidden behind, "Distance scale" is Fade distance, "Geospatial" is Geospatial shapes. A Reset in the header puts every section but Relationships back to its defaults. Stored settings are kept.
+- **viewer-react:** `ViewerVisibilityPanel` takes `onReset` (shows Reset) and `openSections` / `onOpenSectionsChange` (fold state kept by the host); its other props are unchanged. New exports for a host building its own Display panel: `DisplayHeader`, `DisplaySection`, `DisplaySwitchRow`, `DisplayOption`, `markersSummary`, `geospatialSummary`, `relationshipsSummary`. `RelationshipFilter` no longer draws its own icon and "Relationships" title: it is the body of a Relationships `DisplaySection`.
+- **SDK icons:** two content concepts for the Display panel's layers: `content.geospatialShape` (ShapeLine) for twins' geospatial shapes and `content.groundGrid` (Grid4x4) for the ground grid, in `@turbotwin/sdk/icons`, viewer-react's `ContentIcon` and the Unreal plugin's `TurboTwinIcons::Content`.
+- **TypeScript SDK (breaking):** Check a module's connection before accessing its tables. The types now reflect skipped and unavailable connections. Optional modules use their generated types. `isFullyConnected()` checks only selected databases and returns false when none are selected.
+- **Service containers and Agent SDK (breaking):** Include every built-in database you need in `connection.modules`. The SDK skips omitted targets. A local worker using `resolveServiceConfig` without a module map opens Core and Org. Agent configuration can omit `stdbTelemetryModule`.
+- **MCP server:** Set `STDB_CORE_MODULE` to connect to a new project without Telemetry.
+- **Python SDK:** Project and organization lookups both include the shared asset and memory database names.
+- **Web console:** Open TurboTwin guides without signing in. Bookmarks to guides in the console now take you to the same page on the public site.
+- **Turbot:** Ask for the docs in chat to get a link to the public site. Ask for a specific topic to go straight to the guide.
+- **Turbot:** Ask for the [spreadsheet import guide](guides/import-studio.md) to get the link in chat. Ask to import a spreadsheet to open Import Studio.
+- **SDKs and coding agents:** Open [the docs](https://www.turbotwin.cloud/docs/) from package guides, Claude Code or your MCP client.
+
 ## [0.15.0] - 2026-12-12
 
 - **TypeScript SDK:** `@turbotwin/sdk` exports `OrgDbConnection` and `SimulatorDbConnection` from its root, and the bindings of each shipped module from `@turbotwin/sdk/generated/<module>`: its connection class, tables, reducers and procedures, and its named row, enum and argument types, for example `CommandType`. See [Install the SDK Packages](typescript/packages.md).
@@ -56,6 +86,8 @@ The release history follows [Keep a Changelog](https://keepachangelog.com/en/1.1
   question for the batch and shows a summary.
 - **Web console:** Turbot can snap many twins' lines and areas to the ground
   in the 3D viewer in one confirmed batch.
+- **Web console:** the Layer defaults list no longer says "Web viewer only":
+  Unreal clients show the same layers, except terrain layers.
 - **Unreal plugin:** a 3D Tiles layer that a project turns on in the web
   console's Layers panel now shows in a running Unreal client, and follows the
   panel live (on, off, a changed URL). The level needs a Cesium georeference.

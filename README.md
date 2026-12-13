@@ -1,87 +1,73 @@
 # TurboTwin SDK
 
-For detailed documentation, see the **[TurboTwin SDK Documentation](https://app.dev.turbotwin.cloud/docs/)**.
-The documentation needs a TurboTwin account, and the same pages are in the [docs/](docs/) folder of this repository.
+Build 3D applications and AI agents that share a live model of a site.
+[TurboTwin](https://www.turbotwin.cloud/) connects equipment, 3D models and sensor
+readings in a twin graph. Your apps can follow changes as they happen or replay
+an earlier shift.
 
-Build real-time digital twin applications on the [TurboTwin](https://www.turbotwin.cloud/) platform.
+For example, an operator can select a cooling tank in 3D, an engineer can plot
+its level over time, and an agent can trace the pipes back to the pumps that
+supply it. All three use the same equipment IDs and relationships.
 
-TurboTwin uses [DTDL v4](https://github.com/Azure/opendigitaltwins-dtdl) (Digital Twins Definition Language) for schema definitions and [SpacetimeDB](https://spacetimedb.com) as the real-time database backend.
+[Documentation](https://www.turbotwin.cloud/docs/) · [Get project access](docs/getting-access.md) · [Changelog](docs/changelog.md)
 
-## Getting Started
+## Read your first twins
 
-| SDK | Guide | Description |
-|-----|-------|-------------|
-| **Packages** | [Install the SDK Packages](https://app.dev.turbotwin.cloud/docs/typescript/packages/) | Install the TypeScript packages from npm, in the `@turbotwin` scope; the install needs no token |
-| **TypeScript SDK** | [Getting Started](https://app.dev.turbotwin.cloud/docs/typescript/getting-started/) | Connection manager, reducer/table registries, temporal queries |
-| **Agent SDK** | [Agent SDK Guide](https://app.dev.turbotwin.cloud/docs/typescript/agent-sdk/) | LangGraph tools for building AI agents (~50 tools across 8 categories) |
-| **Claude Code Plugin** | [Installation](https://app.dev.turbotwin.cloud/docs/claude-plugin/installation/) | The TurboTwin MCP server (bundled) plus commands, skills and agents — install below |
-| **Unreal Plugin** | [Integration Guide](https://app.dev.turbotwin.cloud/docs/unreal-plugin/integration-guide/) | C++ plugin for Unreal Engine 5.8: live twins, multiplayer, geospatial placement, built-in sign-in |
-| **Server Modules (Rust)** | [shared-org-auth README](rust/shared-org-auth/) | `shared-org-auth` crate + vendored SpacetimeDB bindings for writing your own WASM modules |
+You can install the SDK and check the import without signing in.
 
-### Claude Code
+**TypeScript** · In a Node.js project, use a current patch release of Node.js 22 or 24.
 
-Needs Node.js 22 or later. In a terminal:
-
-```bash
-claude plugin marketplace add Arvikasoft/TurboTwin-SDK
-claude plugin install turbotwin@turbotwin
+```sh
+npm install --save-exact @turbotwin/sdk
+node --input-type=module -e "import { ConnectionManager } from '@turbotwin/sdk'; console.log(typeof ConnectionManager)"
 ```
 
-Then, in Claude Code: `/tt-login --url <your instance URL>`.
+The check prints `function`. The [TypeScript quick start](docs/typescript/getting-started.md)
+connects to Core, prints up to ten twins and exits without changing the project.
 
-The TypeScript SDK, Agent SDK, viewer-react, import-core, the Python SDK, the
-`rust/shared-*` crates, the MCP server and the Claude Code plugin share one
-release version, tagged `v<version>` here; see [the changelog](docs/changelog.md).
-Each tag also holds the Unreal plugin of that release: pin your project to a tag.
-The vendored SpacetimeDB SDKs keep their own versions.
+**Python** · In a virtual environment with Python 3.10 or later, run:
 
-## Repository Layout
-
-```
-typescript/
-├── sdk/                  # TurboTwin TypeScript SDK
-├── agent-sdk/            # AI Agent SDK (LangGraph tools)
-├── mcp-server/           # MCP Server for Claude Code
-└── spacetimedb-sdk/      # SpacetimeDB TypeScript SDK (Clockwork Labs)
-
-rust/
-├── shared-org-auth/      # Drop-in crate: set_workos_org_id reducer +
-│                         #   verify_org_membership() connection gate
-└── stdb/                 # Vendored SpacetimeDB Rust bindings subset
-    └── crates/           #   (bindings, bindings-macro, bindings-sys,
-                          #    lib, primitives, query-builder, sats)
-
-.claude-plugin/           # Claude Code plugin marketplace (marketplace.json)
-claude-plugin/            # Claude Code plugin (commands, skills, agents)
-└── server/               #   Bundled MCP server (index.js, login.js, logout.js, token.js)
-unreal-plugin/           # Unreal Engine 5 plugin
-unreal-spacetimedb-sdk/   # SpacetimeDB Unreal SDK (Clockwork Labs)
-docs/                     # Documentation and guides
+```sh
+python -m pip install turbotwin
+python -c "import turbotwin; print(callable(turbotwin.connect))"
 ```
 
-## Documentation
+The check prints `True`. Follow the [Python guide](docs/python/getting-started.md)
+to sign in and query the project over HTTP.
 
-- [TypeScript SDK — Connection Manager](https://app.dev.turbotwin.cloud/docs/typescript/connection-manager/)
-- [TypeScript SDK — Temporal Queries](https://app.dev.turbotwin.cloud/docs/typescript/temporal-queries/)
-- [Unreal Plugin — Module Reference](https://app.dev.turbotwin.cloud/docs/unreal-plugin/modules/)
-- [Full Documentation Index](https://app.dev.turbotwin.cloud/docs/)
+**Connecting to a project** requires [access](docs/getting-access.md).
+Use the connection details for your project. The server address can differ
+from the URL you use to sign in. Start with Core for models, twins and
+relationships. Add a Telemetry connection only if the project has it.
 
-## Databases
+## Choose a guide
 
-Each project has its Core database. An org admin adds Telemetry, Simulator or Connector to a project when it needs them. Every organization shares Org, Multiplayer, Assets and Memory. Connect only to the databases your app uses.
+| What you want to do | Where to start |
+| --- | --- |
+| Build a web app | [Browser client](docs/typescript/browser-client.md) and [React viewer](typescript/viewer-react/README.md). Check the [hosting requirements](docs/typescript/packages.md) before embedding the viewer. |
+| Explore a past shift | [Replay changes](docs/typescript/replay.md) through the same callbacks as live updates, or [query history](docs/typescript/temporal-queries.md) for a snapshot. |
+| Give a coding agent access | Set up [Codex, Antigravity or another MCP client](docs/mcp-server/setup.md). For Claude Code, use the [plugin](docs/claude-plugin/installation.md), which bundles the MCP server. |
+| Build your own agent | Use the [Agent SDK](docs/typescript/agent-sdk.md) to give a LangGraph agent tools to read the graph and respond to sensor changes. |
+| **Unreal Plugin** | [Start with TwinLab and a Blueprint](docs/unreal-plugin/first-project.md) or [connect an existing UE 5.8 project](docs/unreal-plugin/install.md) on Windows. |
+| Add server logic | [Write a server module in Rust](docs/guides/server-modules.md) with the included bindings and [organization access checks](rust/shared-org-auth/README.md). |
 
-| Module | Database | Purpose | Exists |
-|--------|----------|---------|--------|
-| **core** | `{org}-{project}-core` | Twins, models, relationships, properties | Every project |
-| **telemetry** | `{org}-{project}-telemetry` | Streams, readings, temporal queries | Once an org admin deploys it |
-| **simulator** | `{org}-{project}-simulator` | Device telemetry simulation | Once an org admin deploys it |
-| **connector** | `{org}-{project}-connector` | MQTT, OPC UA and Modbus ingest | Once an org admin deploys it |
-| **org** | `{org}-org` | Projects, members, which modules each project has | Every organization |
-| **multiplayer** | `{org}-mp` | Presence, chat, sessions, annotations | Every organization |
-| **asset** | `{org}-assets` | 3D models and files | Every organization |
-| **memory** | `{org}-agents` | Agent notes and handoff (only agent features use it) | Every organization |
-| **launcher** | set by your platform account | App download, launch, versions | One per platform account |
-| **bug-report** | set by your platform account | In-app bug reports and feedback | Where your platform account offers it |
+**Try the MCP server before signing in.** Once your client is configured, ask it
+to list the available guides with `read_guide`. Reading project data requires a
+login or service token. Confirm the organization and project before making edits.
+
+## Working with the graph
+
+Define asset types, properties and relationships with Digital Twins Definition
+Language (DTDL). For a worked example, [open the sample building](docs/quickstart.md)
+and follow a room to its thermostat. Use the [connection manager](docs/typescript/connection-manager.md)
+to subscribe to just the tables your application needs.
+
+## Versions
+
+Pin the [TypeScript SDK, Agent SDK and React viewer](docs/typescript/packages.md)
+to the same exact release when you use them together. For source builds, check
+out the matching release tag. The SpacetimeDB client has its own version.
+Use the build specified by the SDK.
 
 ## License
 

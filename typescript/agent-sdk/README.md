@@ -8,8 +8,8 @@ Built on [LangGraph](https://github.com/langchain-ai/langgraphjs) and [Spacetime
 > LangChain/OpenAI stack. A simulator, connector, or worker wants the same runtime
 > *without* it: `SERVICE_CONFIG_JSON` parsing, `ServiceRuntime` (heartbeat + log
 > shipping), and `HealthServer` all live in **`@turbotwin/sdk/service`**, which has no
-> heavy dependencies. `AgentRunner` is built on that runtime. The TurboTwin
-> documentation has a guide to service containers.
+> heavy dependencies. `AgentRunner` is built on that runtime. See the
+> [service container guide](https://www.turbotwin.cloud/docs/guides/service-containers/).
 
 ---
 
@@ -52,7 +52,7 @@ Built on [LangGraph](https://github.com/langchain-ai/langgraphjs) and [Spacetime
 ### 1. Install dependencies
 
 Add `@turbotwin/agent-sdk` and `@turbotwin/sdk`, both at one version.
-[Install the SDK Packages](https://app.dev.turbotwin.cloud/docs/typescript/packages/)
+[Install the SDK Packages](https://www.turbotwin.cloud/docs/typescript/packages/)
 says where the packages come from and which version to use.
 
 > Note: TurboTwin is invite-only. An agent connects to a TurboTwin platform
@@ -139,7 +139,7 @@ Create a config file (or let the platform inject one via `SERVICE_CONFIG_JSON`):
 }
 ```
 
-Module names are auto-derived from `org` + `projects[0]` (e.g., `my-org-my-project-core`). Override specific modules via `connection.modules` if needed.
+Without a module map, the runner derives database names from `org` and the first project. To select specific databases, list them in `connection.modules`.
 
 When deploying via the Admin UI, the platform injects `SERVICE_CONFIG_JSON` with this same format. The entrypoint writes it to `turbotwin-agent.json` automatically.
 
@@ -181,7 +181,7 @@ Falls back to `SERVICE_CONFIG_JSON` env var if the file doesn't exist (used by p
 | `service.id` | `number` | No | RegisteredService ID (enables health/log reporting) |
 | `connection.uri` | `string` | Yes | WebSocket URI (e.g., `wss://<your-instance>`) |
 | `connection.projects` | `string[]` | Yes | Project names (first one is used) |
-| `connection.modules` | `object` | No | Override auto-derived module names |
+| `connection.modules` | `object` | No | Target databases for this agent |
 | `agent.displayName` | `string` | Yes | Display name in multiplayer |
 | `agent.avatarColor` | `string` | No | Hex color (default: `#6366F1`) |
 | `agent.agentType` | `string` | No | Agent type identifier |
@@ -202,7 +202,7 @@ Falls back to `SERVICE_CONFIG_JSON` env var if the file doesn't exist (used by p
 
 telemetry is opened only when the org's `module_deployment` lists it Active for the project (a new project has Core only). memory is the org's shared `{org}-agents`.
 
-Override any module via `connection.modules`: `{ "core": "custom-db-name" }`.
+When you supply `connection.modules`, include every built-in database your agent needs. For example, use `{ "core": "custom-db-name", "multiplayer": "my-org-mp" }` to read twins and chat. Org stays available for heartbeats unless you set `"org": ""`.
 
 **Example:**
 

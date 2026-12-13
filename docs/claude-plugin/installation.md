@@ -9,8 +9,6 @@ The plugin includes a prebuilt MCP server, commands, skills and agents. If you u
 - **Claude Code**
 - **Node.js 22+** on your `PATH` (the bundled MCP server runs on it)
 - **On Windows: [Git for Windows](https://git-scm.com/download/win)**. Claude Code's Bash tool runs in its Git Bash, and `/tt-login`, `/tt-status` and `/tt-logout` run shell steps through that tool.
-- **Read access to the [SDK repository](https://github.com/Arvikasoft/TurboTwin-SDK)**, which hosts the plugin marketplace
-- **A git credential for github.com that doesn't prompt**, so background updates can fetch the marketplace. For example `gh auth login` followed by `gh auth setup-git`, or any credential helper that already holds a github.com login.
 
 ## Install
 
@@ -58,7 +56,7 @@ After sign-in, read the first line to confirm the server and profile. Each extra
 | Action line about | What to do |
 |-------------------|------------|
 | Auto-update is off | Enable it (step 2 above), or update by hand (below). |
-| The plugin catalog has not refreshed for a while | Update by hand, and check your git credential for github.com: without one, background updates fail silently. |
+| The plugin catalog has not refreshed for a while | Update by hand. Background updates fail silently when git cannot reach github.com (no network, a proxy). |
 | A newer release exists | Update by hand, or wait for auto-update and run `/reload-plugins`. |
 | Schema drift on a module | The plugin and server disagree about a table. Refresh the catalog and update the plugin, or pull your source checkout. If you're up to date, check with your admin for a pending module update. If the server is ahead, you'll need the next plugin release. |
 
@@ -232,11 +230,11 @@ The MCP server does not start, and `/mcp` shows `turbotwin` as failed. Install N
 
 ### Updates never arrive
 
-Background updates fetch the marketplace with git. Without a stored github.com credential they fail silently and keep the old copy; `/tt-status` then reports that the catalog has not refreshed. Set up a credential (`gh auth login`, then `gh auth setup-git`) and update by hand once.
+Background updates fetch the marketplace with git. The repository is public, so they need no login, but when git cannot reach github.com (no network, a proxy, a credential helper that prompts) they fail silently and keep the old copy; `/tt-status` then reports that the catalog has not refreshed. Fix the connection and update by hand once.
 
 ### The marketplace is not found
 
-`claude plugin marketplace update turbotwin` cannot find the repository, or finds no marketplace in it, although you have read access. Your marketplace entry names an address that the repository no longer has. Remove the entry, add it again, and install the plugin again:
+`claude plugin marketplace update turbotwin` cannot find the repository, or finds no marketplace in it, although the repository is public. Your marketplace entry names an address that the repository no longer has. Remove the entry, add it again, and install the plugin again:
 
 ```bash
 claude plugin marketplace remove turbotwin

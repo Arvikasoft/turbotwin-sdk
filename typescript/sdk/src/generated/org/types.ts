@@ -606,6 +606,17 @@ export const ProjectUserRole = __t.enum("ProjectUserRole", {
 });
 export type ProjectUserRole = __Infer<typeof ProjectUserRole>;
 
+export const PublicationKey = __t.object("PublicationKey", {
+  key: __t.string(),
+  projectId: __t.u32(),
+  label: __t.string(),
+  origins: __t.array(__t.string()),
+  revision: __t.u32(),
+  paused: __t.bool(),
+  revoked: __t.bool(),
+});
+export type PublicationKey = __Infer<typeof PublicationKey>;
+
 export const RegisteredService = __t.object("RegisteredService", {
   id: __t.u32(),
   name: __t.string(),

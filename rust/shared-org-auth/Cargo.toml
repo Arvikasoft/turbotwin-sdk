@@ -1,6 +1,6 @@
 [package]
 name = "shared-org-auth"
-version = "0.15.0"
+version = "0.16.0"
 edition = "2021"
 description = "Shared org-level JWT verification for TurboTwin SpacetimeDB modules"
 license = "Apache-2.0"

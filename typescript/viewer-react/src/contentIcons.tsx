@@ -4,7 +4,7 @@
  * The glyphs, the reserved meanings and the action rules live in the SDK table,
  * packages/turbotwin-sdk/src/icons/vocabulary.ts: change an icon there.
  */
-import { createSvgIcon } from '@mui/material/utils';
+import { createSvgIcon } from '@mui/material';
 import { Icons, type IconConcept, type IconGroup, type IconSpec } from '@turbotwin/sdk/icons';
 
 type MuiIcon = ReturnType<typeof createSvgIcon>;

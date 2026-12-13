@@ -47,7 +47,8 @@ module names to database names built from the service's `target_modules`.
   "service": { "id": 42, "name": "my-service", "token": "eyJ..." },
   "connection": {
     "uri": "wss://your-instance.turbotwin.cloud",
-    "projects": ["my-project"]
+    "projects": ["my-project"],
+    "modules": { "core": "my-org-my-project-core", "org": "my-org-org" }
   }
 }
 ```
@@ -66,14 +67,14 @@ does a renewal that couldn't retain the old identity. For persistent
 state keyed by service name, see [rebinding a bot](players-and-identities.md#rebind-a-bot-after-a-new-identity)
 and [token renewal](../authentication.md#token-lifetimes-and-renewal).
 
-`resolveServiceConfig` derives names such as `{org}-{project}-core`
-from `org` and `projects[0]`. It names every module, also those the
-project does not have: a new project has only Core, and a name for a
-database that does not exist makes `connect()` fail and retry. Set
-`stdbTelemetryModule: ''` unless the project has Telemetry (read
-`deployedOptionalModules` on the `{org}-org` connection), and empty the
-other modules your worker does not use, as the example in step 3 does.
-Override individual databases in `connection.modules` if necessary.
+`resolveServiceConfig` uses the built-in databases listed in
+`connection.modules`. The example opens Core and Org. If you also need
+readings, deploy Telemetry and add it to the service's targets. The
+worker can then use the database name the platform provides.
+
+For a local worker without a module map, the SDK derives Core and Org
+from `org` and `projects[0]`. Org handles heartbeats and logs. To skip
+it, set `"org": ""` in the map.
 
 ## 2. Subscribe only to the tables you read
 
@@ -115,7 +116,6 @@ Use an empty array for a connection that only calls reducers.
 ```typescript
 const cm = new ConnectionManager({
   ...resolveServiceConfig(loadServiceConfig()).sdkConfig,
-  stdbTelemetryModule: '', // only when the project has Telemetry deployed
   stdbOrgTables: [], // reducer-only: skip all table subscriptions
 });
 ```

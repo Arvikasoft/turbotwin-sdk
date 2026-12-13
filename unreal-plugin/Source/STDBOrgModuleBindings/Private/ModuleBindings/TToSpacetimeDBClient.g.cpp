@@ -1002,6 +1002,52 @@ bool UTToRemoteReducers::InvokeCreateProjectWithArgs(const FTToReducerEventConte
     return true;
 }
 
+void UTToRemoteReducers::CreatePublicationKey(const uint32 ProjectId, const FString& Label, const TArray<FString>& Origins)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+	FTToCreatePublicationKeyArgs ReducerArgs(ProjectId, Label, Origins);
+	const uint32 ReducerRequestId_ = Conn->CallReducerTyped(TEXT("create_publication_key"), ReducerArgs);
+	if (ReducerRequestId_ != 0) { Conn->RegisterPendingTypedReducer(ReducerRequestId_, FTToReducer::CreatePublicationKey(ReducerArgs)); }
+}
+
+bool UTToRemoteReducers::InvokeCreatePublicationKey(const FTToReducerEventContext& Context, const UTToCreatePublicationKeyReducer* Args)
+{
+    if (!OnCreatePublicationKey.IsBound())
+    {
+        // Handle unhandled reducer error
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            // TODO: Check Context.Event.Status for Failed/OutOfEnergy cases
+            // For now, just broadcast any error
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for CreatePublicationKey"));
+        }
+        return false;
+    }
+
+    OnCreatePublicationKey.Broadcast(Context, Args->ProjectId, Args->Label, Args->Origins);
+    return true;
+}
+
+bool UTToRemoteReducers::InvokeCreatePublicationKeyWithArgs(const FTToReducerEventContext& Context, const FTToCreatePublicationKeyArgs& Args)
+{
+    if (!OnCreatePublicationKey.IsBound())
+    {
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for CreatePublicationKey"));
+        }
+        return false;
+    }
+
+    OnCreatePublicationKey.Broadcast(Context, Args.ProjectId, Args.Label, Args.Origins);
+    return true;
+}
+
 void UTToRemoteReducers::CreateShareLink(const uint32 ProjectId, const ETToProjectUserRoleType& Role, const int64 ExpiresAtMicros, const uint32 MaxUses)
 {
     if (!Conn)
@@ -3118,6 +3164,52 @@ bool UTToRemoteReducers::InvokeResyncProjectRolesWithArgs(const FTToReducerEvent
     return true;
 }
 
+void UTToRemoteReducers::RevokePublicationKey(const uint32 ProjectId, const FString& Key, const uint32 ExpectedRevision)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+	FTToRevokePublicationKeyArgs ReducerArgs(ProjectId, Key, ExpectedRevision);
+	const uint32 ReducerRequestId_ = Conn->CallReducerTyped(TEXT("revoke_publication_key"), ReducerArgs);
+	if (ReducerRequestId_ != 0) { Conn->RegisterPendingTypedReducer(ReducerRequestId_, FTToReducer::RevokePublicationKey(ReducerArgs)); }
+}
+
+bool UTToRemoteReducers::InvokeRevokePublicationKey(const FTToReducerEventContext& Context, const UTToRevokePublicationKeyReducer* Args)
+{
+    if (!OnRevokePublicationKey.IsBound())
+    {
+        // Handle unhandled reducer error
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            // TODO: Check Context.Event.Status for Failed/OutOfEnergy cases
+            // For now, just broadcast any error
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for RevokePublicationKey"));
+        }
+        return false;
+    }
+
+    OnRevokePublicationKey.Broadcast(Context, Args->ProjectId, Args->Key, Args->ExpectedRevision);
+    return true;
+}
+
+bool UTToRemoteReducers::InvokeRevokePublicationKeyWithArgs(const FTToReducerEventContext& Context, const FTToRevokePublicationKeyArgs& Args)
+{
+    if (!OnRevokePublicationKey.IsBound())
+    {
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for RevokePublicationKey"));
+        }
+        return false;
+    }
+
+    OnRevokePublicationKey.Broadcast(Context, Args.ProjectId, Args.Key, Args.ExpectedRevision);
+    return true;
+}
+
 void UTToRemoteReducers::RevokeServerModule(const uint32 ServerModuleId)
 {
     if (!Conn)
@@ -5155,6 +5247,52 @@ bool UTToRemoteReducers::InvokeUpdateProjectUserRoleWithArgs(const FTToReducerEv
     return true;
 }
 
+void UTToRemoteReducers::UpdatePublicationKey(const uint32 ProjectId, const FString& Key, const uint32 ExpectedRevision, const FString& Label, const TArray<FString>& Origins, const bool Paused)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+	FTToUpdatePublicationKeyArgs ReducerArgs(ProjectId, Key, ExpectedRevision, Label, Origins, Paused);
+	const uint32 ReducerRequestId_ = Conn->CallReducerTyped(TEXT("update_publication_key"), ReducerArgs);
+	if (ReducerRequestId_ != 0) { Conn->RegisterPendingTypedReducer(ReducerRequestId_, FTToReducer::UpdatePublicationKey(ReducerArgs)); }
+}
+
+bool UTToRemoteReducers::InvokeUpdatePublicationKey(const FTToReducerEventContext& Context, const UTToUpdatePublicationKeyReducer* Args)
+{
+    if (!OnUpdatePublicationKey.IsBound())
+    {
+        // Handle unhandled reducer error
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            // TODO: Check Context.Event.Status for Failed/OutOfEnergy cases
+            // For now, just broadcast any error
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for UpdatePublicationKey"));
+        }
+        return false;
+    }
+
+    OnUpdatePublicationKey.Broadcast(Context, Args->ProjectId, Args->Key, Args->ExpectedRevision, Args->Label, Args->Origins, Args->Paused);
+    return true;
+}
+
+bool UTToRemoteReducers::InvokeUpdatePublicationKeyWithArgs(const FTToReducerEventContext& Context, const FTToUpdatePublicationKeyArgs& Args)
+{
+    if (!OnUpdatePublicationKey.IsBound())
+    {
+        if (InternalOnUnhandledReducerError.IsBound())
+        {
+            InternalOnUnhandledReducerError.Broadcast(Context, TEXT("No handler registered for UpdatePublicationKey"));
+        }
+        return false;
+    }
+
+    OnUpdatePublicationKey.Broadcast(Context, Args.ProjectId, Args.Key, Args.ExpectedRevision, Args.Label, Args.Origins, Args.Paused);
+    return true;
+}
+
 void UTToRemoteReducers::UpdateServiceDisplayName(const uint32 ServiceId, const FString& DisplayName)
 {
     if (!Conn)
@@ -5873,6 +6011,35 @@ void UTToRemoteProcedures::ListProjectShareLinks(const uint32 ProjectId, FTToOnL
 	Conn->CallProcedureTyped(TEXT("list_project_share_links"), FTToListProjectShareLinksArgs(ProjectId), Wrapper);
 }
 
+void UTToRemoteProcedures::ListPublicationKeys(const uint32 ProjectId, FTToOnListPublicationKeysComplete Callback)
+{
+    if (!Conn)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SpacetimeDB connection is null"));
+        return;
+    }
+
+    FOnProcedureCompleteDelegate Wrapper;
+    Wrapper.BindLambda(
+        [Callback = MoveTemp(Callback), Conn = this->Conn]
+        (const FSpacetimeDBEvent& Event,
+            const TArray<uint8>& ResultData,
+            bool bSuccess) mutable
+        {
+            FString ResultValue{};
+
+            if (bSuccess) {
+                ResultValue = UE::SpacetimeDB::Deserialize<FString>(ResultData);
+            }
+
+            FStdbOrgModuleBindingsProcedureEvent ProcedureEvent = FStdbOrgModuleBindingsProcedureEvent(Event.GetAsProcedure());
+            FTToProcedureEventContext Context = FTToProcedureEventContext(Conn, ProcedureEvent);
+            // Fire the user's typed delegate
+            Callback.ExecuteIfBound(Context, ResultValue, bSuccess);
+        });
+	Conn->CallProcedureTyped(TEXT("list_publication_keys"), FTToListPublicationKeysArgs(ProjectId), Wrapper);
+}
+
 void UTToRemoteProcedures::MintDbToken(const FString& DbName, const FString& Scope, FTToOnMintDbTokenComplete Callback)
 {
     if (!Conn)
@@ -6272,6 +6439,12 @@ void UTToDbConnection::ReducerEvent(const FReducerEvent& Event)
         Reducers->InvokeCreateProjectWithArgs(Context, Args);
         return;
     }
+    if (ReducerName == TEXT("create_publication_key"))
+    {
+        FTToCreatePublicationKeyArgs Args = ReducerEvent.Reducer.GetAsCreatePublicationKey();
+        Reducers->InvokeCreatePublicationKeyWithArgs(Context, Args);
+        return;
+    }
     if (ReducerName == TEXT("create_share_link"))
     {
         FTToCreateShareLinkArgs Args = ReducerEvent.Reducer.GetAsCreateShareLink();
@@ -6548,6 +6721,12 @@ void UTToDbConnection::ReducerEvent(const FReducerEvent& Event)
         Reducers->InvokeResyncProjectRolesWithArgs(Context, Args);
         return;
     }
+    if (ReducerName == TEXT("revoke_publication_key"))
+    {
+        FTToRevokePublicationKeyArgs Args = ReducerEvent.Reducer.GetAsRevokePublicationKey();
+        Reducers->InvokeRevokePublicationKeyWithArgs(Context, Args);
+        return;
+    }
     if (ReducerName == TEXT("revoke_server_module"))
     {
         FTToRevokeServerModuleArgs Args = ReducerEvent.Reducer.GetAsRevokeServerModule();
@@ -6810,6 +6989,12 @@ void UTToDbConnection::ReducerEvent(const FReducerEvent& Event)
     {
         FTToUpdateProjectUserRoleArgs Args = ReducerEvent.Reducer.GetAsUpdateProjectUserRole();
         Reducers->InvokeUpdateProjectUserRoleWithArgs(Context, Args);
+        return;
+    }
+    if (ReducerName == TEXT("update_publication_key"))
+    {
+        FTToUpdatePublicationKeyArgs Args = ReducerEvent.Reducer.GetAsUpdatePublicationKey();
+        Reducers->InvokeUpdatePublicationKeyWithArgs(Context, Args);
         return;
     }
     if (ReducerName == TEXT("update_service_display_name"))

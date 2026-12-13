@@ -27,7 +27,7 @@
  *   const connections = await cm.connect();
  *   runtime.start();                             // heartbeat + log shipping
  *
- * Guide: https://app.dev.turbotwin.cloud/docs/guides/service-containers/
+ * Guide: https://www.turbotwin.cloud/docs/guides/service-containers/
  */
 
 export { ServiceRuntime, type ServiceRuntimeOptions, type ServiceReducersLike } from './runtime.js';

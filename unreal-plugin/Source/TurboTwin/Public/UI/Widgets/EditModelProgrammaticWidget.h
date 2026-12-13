@@ -77,15 +77,15 @@ struct TURBOTWIN_API FModelContentItem
 
     /** Which tab/list this item belongs to (Properties, Relationships, Components, Telemetry, Geospatial, or their Inherited variants). */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
-    EModelContentType ContentType;
+    EModelContentType ContentType = EModelContentType::Properties;
 
     /** Position of this item in its backing Spacetime array, used to address it on edit/delete. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
-    int32 Index;
+    int32 Index = INDEX_NONE;
 
     /** True when the item comes from a parent model; inherited items are shown read-only. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")
-    bool bIsInherited;
+    bool bIsInherited = false;
 
     /** Populated when ContentType is Properties, PropertiesInherited, Geospatial, or GeospatialInherited. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "EditModel")

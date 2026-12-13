@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Modules": [
+    { "Name": "TwinLab", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "AdditionalPluginDirectories": ["SDK/TurboTwin-SDK"],
+  "Plugins": [
+    { "Name": "TurboTwin", "Enabled": true },
+    { "Name": "SpacetimeDbSdk", "Enabled": true }
+  ]
+}

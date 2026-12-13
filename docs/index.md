@@ -46,7 +46,7 @@ Connect an existing coding assistant through [MCP](mcp-server/setup.md). To buil
 
 ### Unreal Engine plugin
 
-[Install the plugin](unreal-plugin/install.md) for Unreal Engine 5.8, check [build limits](unreal-plugin/limits.md) and [connect your project](unreal-plugin/integration-guide.md). For a browser app, see the [3D viewer protocol](typescript/viewer-protocol.md).
+[Build your first Unreal project](unreal-plugin/first-project.md) with the TwinLab starter and a Blueprint, or [install the plugin](unreal-plugin/install.md) in an existing Unreal Engine 5.8 project. For a browser app, see the [3D viewer protocol](typescript/viewer-protocol.md).
 
 ## Components
 
@@ -72,7 +72,7 @@ Use the [TurboTwin extension](dtdl/turbotwin-extension.md) to add positions, ori
 
 ## License
 
-The TurboTwin SDK and the Unreal plugin in the SDK repository use the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The copy distributed on Fab uses the Fab Standard License. The plugin’s `NOTICE` lists third-party material, including Google Material Icons and the SpacetimeDB Unreal SDK.
+The TurboTwin SDK and the Unreal plugin in the SDK repository use the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The plugin’s `NOTICE` lists third-party material, including Google Material Icons and the SpacetimeDB Unreal SDK.
 
 The SDK includes SpacetimeDB clients and module crates from Clockwork Labs, with changes by Arvikasoft. Both use Apache 2.0. See each component’s `LICENSE` or `LICENSE.txt` and `NOTICE` for details.
 

@@ -28,7 +28,7 @@ export const ServiceConfigSchema = z
     connection: z.object({
       uri: z.string(),
       projects: z.array(z.string()).min(1),
-      /** Db-name overrides, keyed by module name (builtin or external). */
+      /** Target databases, keyed by module name (builtin or external). */
       modules: z.record(z.string(), z.string()).optional(),
       /**
        * Subscription table-list overrides, keyed by module name. Omit a module to
@@ -88,15 +88,13 @@ export function normalizeServiceConfig(json: Record<string, unknown>): Record<st
       connection: {
         uri: json.connection_uri,
         projects: [project],
-        modules: targetModules
-          ? {
-              core: targetModules['Core'],
-              telemetry: targetModules['Telemetry'],
-              memory: targetModules['AgentMemory'],
-              multiplayer: targetModules['Multiplayer'],
-              ...(targetModules['Org'] ? { org: targetModules['Org'] } : {}),
-            }
-          : undefined,
+        modules: targetModules && {
+          core: targetModules.Core ?? '',
+          telemetry: targetModules.Telemetry ?? '',
+          memory: targetModules.AgentMemory ?? '',
+          multiplayer: targetModules.Multiplayer ?? '',
+          ...(targetModules.Org != null && { org: targetModules.Org }),
+        },
       },
       agent: {
         displayName: json.service_name ?? 'Agent',
@@ -130,14 +128,7 @@ export function normalizeServiceConfig(json: Record<string, unknown>): Record<st
       connection: {
         uri: conn?.uri,
         projects: [project],
-        modules: modules
-          ? {
-              core: modules.core,
-              telemetry: modules.telemetry,
-              memory: modules.memory,
-              multiplayer: modules.multiplayer,
-            }
-          : undefined,
+        modules,
       },
       agent: {
         displayName: agent?.displayName ?? service?.name,
@@ -171,16 +162,25 @@ export function readServiceConfigJson(path = './turbotwin-agent.json'): Record<s
 }
 
 /**
- * Module database names for an org/project (see ../naming.ts), with per-module
- * overrides from the config. Never hardcode these — they differ per instance
- * and per org. It names every module whether the project has it or not: a new
- * project has only Core, so a database it lacks needs an empty override.
+ * When the platform supplies targets, omitted built-ins stay off. Org remains
+ * available for service heartbeats unless explicitly disabled. Without a map,
+ * return conventional names for callers such as the local agent runner, which
+ * checks deployment before opening Telemetry.
  */
-export function deriveModuleNames(org: string, project: string, overrides?: Record<string, string>) {
-  // Only set keys override (`??` semantics): legacy-config normalization passes
-  // `{ memory: modules.memory }` even when the key is absent.
-  const set = Object.fromEntries(Object.entries(overrides ?? {}).filter(([, v]) => v != null));
-  return { ...orgModuleNames(org), ...projectModuleNames(org, project), ...set };
+export function deriveModuleNames(org: string, project: string, targets?: Record<string, string>) {
+  const shared = orgModuleNames(org);
+  if (!targets) return { ...shared, ...projectModuleNames(org, project) };
+  return {
+    ...targets,
+    org: targets.org ?? shared.org,
+    core: targets.core ?? '',
+    telemetry: targets.telemetry ?? '',
+    memory: targets.memory ?? '',
+    multiplayer: targets.multiplayer ?? '',
+    simulator: targets.simulator ?? '',
+    connector: targets.connector ?? '',
+    asset: targets.asset ?? '',
+  };
 }
 
 /** Load + normalize + validate the service config. Throws if no config source exists. */
@@ -217,7 +217,9 @@ export interface ResolvedServiceConfig {
  */
 export function resolveServiceConfig(cfg: ServiceConfig): ResolvedServiceConfig {
   const project = cfg.connection.projects[0];
-  const modules = deriveModuleNames(cfg.org, project, cfg.connection.modules);
+  // Local workers without a target map can rely only on Core and Org.
+  const targets = cfg.connection.modules ?? { core: projectModuleNames(cfg.org, project).core };
+  const modules = deriveModuleNames(cfg.org, project, targets);
 
   return {
     org: cfg.org,

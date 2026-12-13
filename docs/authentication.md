@@ -5,11 +5,22 @@ Choose who will connect before you create credentials. People sign in through [W
 | I want to… | Start here |
 | --- | --- |
 | Open a project in the web app | [Sign in with an invitation](getting-access.md) |
+| Let someone read a project | [Choose how to share access](#sharing-a-project) |
 | Sign people in to my own app | [Register a browser client](typescript/browser-client.md) |
 | Use a coding assistant as myself | [Create a login profile](#login-profiles) |
 | Run a worker without a browser | [Register a service](#service-tokens-headless-apps-and-agents) |
 | Replace a token that may have leaked | [Rotate or revoke it](#revocation) |
 | Restore a connection | [Troubleshooting](#troubleshooting) |
+
+## Sharing a project
+
+**For a colleague**, give them [Project Reader](typescript/org-module.md#project-level-roles) access. A project share link works for someone who already belongs to your organization. They sign in to redeem it. The link's expiry and use limit control who can redeem it. To remove an existing reader, change their project access.
+
+**For a partner**, invite them to your organization first. If you only want them to see one project, check their organization role as well. An organization-wide role can give them access to other projects.
+
+**For a public website**, anyone who can open the page can copy the data it receives. The hosted project viewer requires sign-in. To show a few public values in your own app, have your backend read them with a dedicated service identity and return only the data you intend to publish. For example, a lobby display can show a temperature and a timestamp. It has no reason to receive the building's entire database.
+
+Keep the service token on your server. Anyone who copies it from a web bundle, a downloadable app or a URL can use its permissions outside your app. Even a read-only token can expose more than the page shows. Limit requests and response sizes, set a spending limit on your backend and provide a way to stop public reads. If you accidentally publish a token, [revoke it](#revocation) and replace it. Removing it from the page leaves copies in circulation.
 
 ## Browser Login (Interactive Apps)
 

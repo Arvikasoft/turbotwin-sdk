@@ -1,6 +1,6 @@
 {
   "name": "@turbotwin/mcp-server",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "TurboTwin MCP server: AI assistants read and change the twins of your TurboTwin platform account",
   "mcpName": "cloud.turbotwin/mcp-server",
   "homepage": "https://www.turbotwin.cloud",

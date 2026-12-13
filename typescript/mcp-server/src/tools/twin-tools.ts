@@ -155,7 +155,7 @@ export function createTwinTools(ctx: ToolContext): McpToolDef[] {
     if (module === 'simulator' || module === 'connector') {
       const s = ctx.connections[module];
       if (!s) throw new Error(`${module === 'simulator' ? 'Simulator' : 'Connector'} module not connected`);
-      return s as TwinCoreConnectionLike;
+      return s as unknown as TwinCoreConnectionLike;
     }
     if (module !== 'telemetry') return requireCore();
     const t = telemetry();

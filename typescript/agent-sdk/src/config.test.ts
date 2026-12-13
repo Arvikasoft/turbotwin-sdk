@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig } from './config.js';
+import { type AgentConfig, loadConfig } from './config.js';
 
 describe('loadConfig', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -7,6 +7,12 @@ describe('loadConfig', () => {
   it('has no default host: throws when STDB_URI and stdbUri are unset', () => {
     vi.stubEnv('STDB_URI', '');
     expect(() => loadConfig()).toThrow(/STDB_URI/);
+  });
+
+  it('accepts a Core-only agent without a telemetry field', () => {
+    vi.stubEnv('STDB_TELEMETRY_MODULE', undefined);
+    const config: AgentConfig = { stdbUri: 'ws://localhost', stdbCoreModule: 'test-core', stdbToken: 'test' };
+    expect(loadConfig(config).stdbTelemetryModule).toBe('');
   });
 
   it('takes the URI from the override, else STDB_URI', () => {

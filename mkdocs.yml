@@ -1,6 +1,6 @@
 site_name: TurboTwin Docs
 site_description: Build a twin, connect sensor data and develop apps with TurboTwin.
-site_url: https://app.dev.turbotwin.cloud/docs/
+site_url: https://www.turbotwin.cloud/docs/
 
 repo_name: Arvikasoft/TurboTwin-SDK
 repo_url: https://github.com/Arvikasoft/TurboTwin-SDK
@@ -160,7 +160,8 @@ nav:
   - MCP Server:
     - MCP Server Setup: mcp-server/setup.md
   - Unreal Plugin:
-    - Install the Plugin from Fab: unreal-plugin/install.md
+    - Your first Unreal project: unreal-plugin/first-project.md
+    - Install the Plugin: unreal-plugin/install.md
     - The Plugin's Levels: unreal-plugin/levels.md
     - Limits of the Fab Build: unreal-plugin/limits.md
     - TurboTwin Unreal Engine Integration Guide: unreal-plugin/integration-guide.md

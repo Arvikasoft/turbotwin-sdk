@@ -14,16 +14,16 @@ This app reads and changes live digital twins on TurboTwin.
 | Project | `<project>` |
 | Databases | `<org>-<project>-core`; `<org>-<project>-telemetry` once an org admin deploys it; org-wide `<org>-mp`, `<org>-assets` (and `<org>-agents` for agent memory) |
 
-Access is invite-only. An org admin invites users and registers service tokens (**Admin > Services**). Never tell a contributor to sign up or to create an org or a TurboTwin token on their own. A person without access requests it from the TurboTwin platform team.
+Project access is invite-only. An org admin invites users and registers service tokens (**Admin > Services**). Never tell a contributor to sign up or to create an org or a TurboTwin token on their own. A person without access requests it from the TurboTwin platform team.
 
 ## Stack
 
 - SDKs: TypeScript `@turbotwin/sdk`, Python `turbotwin`, agent SDK `@turbotwin/agent-sdk`. There is no Rust client SDK.
 <!-- registry: agents-stack -->
-- The TypeScript packages come from the public npm registry: `@turbotwin/sdk` and `@turbotwin/agent-sdk`, at one exact version. The Spacetime client is the `spacetimedb` dependency, imported as `spacetimedb`. Its value is exactly what `npm view @turbotwin/sdk@<version> dependencies.spacetimedb` prints (`npm:@turbotwin/spacetimedb@...`). Install steps: https://app.dev.turbotwin.cloud/docs/typescript/packages/
+- The TypeScript packages come from the public npm registry: `@turbotwin/sdk` and `@turbotwin/agent-sdk`, at one exact version. The Spacetime client is the `spacetimedb` dependency, imported as `spacetimedb`. Its value is exactly what `npm view @turbotwin/sdk@<version> dependencies.spacetimedb` prints (`npm:@turbotwin/spacetimedb@...`). Install steps: https://www.turbotwin.cloud/docs/typescript/packages/
 - The Python SDK is `turbotwin` on PyPI.
 <!-- /registry -->
-- Docs: https://app.dev.turbotwin.cloud/docs/
+- Docs: https://www.turbotwin.cloud/docs/
 
 ## Rules
 

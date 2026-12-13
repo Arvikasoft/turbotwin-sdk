@@ -1,6 +1,6 @@
 {
   "name": "@turbotwin/sdk",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Shared Spacetime client library for TurboTwin",
   "license": "Apache-2.0",
   "type": "module",

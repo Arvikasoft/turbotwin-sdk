@@ -26,6 +26,7 @@ import * as GetTurbotHostEnvProcedure from "../get_turbot_host_env_procedure";
 import * as GetWebAppDeployTokenProcedure from "../get_web_app_deploy_token_procedure";
 import * as JoinProjectSessionProcedure from "../join_project_session_procedure";
 import * as ListProjectShareLinksProcedure from "../list_project_share_links_procedure";
+import * as ListPublicationKeysProcedure from "../list_publication_keys_procedure";
 import * as MintDbTokenProcedure from "../mint_db_token_procedure";
 import * as RemoveWebAppDomainProcedure from "../remove_web_app_domain_procedure";
 import * as RenewServiceTokenNowProcedure from "../renew_service_token_now_procedure";
@@ -74,6 +75,8 @@ export type JoinProjectSessionArgs = __Infer<typeof JoinProjectSessionProcedure.
 export type JoinProjectSessionResult = __Infer<typeof JoinProjectSessionProcedure.returnType>;
 export type ListProjectShareLinksArgs = __Infer<typeof ListProjectShareLinksProcedure.params>;
 export type ListProjectShareLinksResult = __Infer<typeof ListProjectShareLinksProcedure.returnType>;
+export type ListPublicationKeysArgs = __Infer<typeof ListPublicationKeysProcedure.params>;
+export type ListPublicationKeysResult = __Infer<typeof ListPublicationKeysProcedure.returnType>;
 export type MintDbTokenArgs = __Infer<typeof MintDbTokenProcedure.params>;
 export type MintDbTokenResult = __Infer<typeof MintDbTokenProcedure.returnType>;
 export type RemoveWebAppDomainArgs = __Infer<typeof RemoveWebAppDomainProcedure.params>;

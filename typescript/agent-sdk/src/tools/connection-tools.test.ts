@@ -65,13 +65,15 @@ describe('connection tools, org-scoped', () => {
 
   it('trigger_reconnect on core/telemetry does nothing and explains', async () => {
     const manualReconnect = vi.fn();
-    const r = await tools(orgConnections, { connectionManager: { manualReconnect } }).reconnect('telemetry');
+    const r = await tools(orgConnections, { connectionManager: { manualReconnect, getModuleNames: () => ({}) } }).reconnect(
+      'telemetry',
+    );
     expect(r.success).toBe(false);
     expect(r.scope).toBe('per-user');
     expect(manualReconnect).not.toHaveBeenCalled();
   });
 
-  it('per-project shape is unchanged', async () => {
+  it('counts configured project databases that are down, but skips unconfigured ones', async () => {
     const s = JSON.parse(
       await createConnectionTools(orgConnections, {
         moduleConfig: { ...orgConfig, stdbCoreModule: 'o-p-core' },
@@ -80,6 +82,26 @@ describe('connection tools, org-scoped', () => {
         .invoke({}),
     );
     expect(s.modules.core).toMatchObject({ connected: false, tableCount: 0 });
-    expect(s.summary.disconnected).toBe(2);
+    expect(s.modules.telemetry).toMatchObject({ configured: false });
+    expect(s.summary.disconnected).toBe(1);
+    expect(s.fullyConnected).toBe(false);
+  });
+
+  it('reports a healthy Core-only connection even without a manager', async () => {
+    const coreOnly = { core: { db: { digital_twin: table([]) } } };
+    const s = await tools(coreOnly, { moduleConfig: { stdbCoreModule: 'o-p-core' } }).status();
+    expect(s.summary).toEqual({ connected: 1, disconnected: 0, allConnected: true });
+    expect(s.fullyConnected).toBe(true);
+    expect(s.modules.memory.configured).toBe(false);
+  });
+
+  it('uses the live selection after a project switch', async () => {
+    const connectionManager = {
+      getModuleNames: () => ({ core: 'o-p-core', telemetry: '', multiplayer: '', memory: '' }),
+      getStatus: () => ({ core: { isConnected: true } }),
+      isFullyConnected: () => true,
+    };
+    const s = await tools({}, { connectionManager }).status();
+    expect(s.summary).toEqual({ connected: 1, disconnected: 0, allConnected: true });
   });
 });

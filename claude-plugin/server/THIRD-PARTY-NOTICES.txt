@@ -1,4 +1,4 @@
-TurboTwin MCP server 0.15.0 (fc674eb926): third-party software notices
+TurboTwin MCP server 0.16.0 (8dc43024dd): third-party software notices
 
 The TurboTwin code in this bundle is Apache-2.0. The bundle also contains
 the packages below; each is listed with its version, license and notices.

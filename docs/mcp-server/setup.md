@@ -133,7 +133,7 @@ For CI or containers, copy the four values from **Organization > Services** into
 | `STDB_URI` | Your instance's server, as a WebSocket URI (`wss://…`) |
 | `STDB_ORG` | Your org. With `STDB_TOKEN` it names the org's databases (`{org}-org`, `{org}-mp`, `{org}-agents`, `{org}-assets`) |
 | `STDB_PROJECT` | Your project: the server connects its databases at startup, `{org}-{project}-core` and the `-telemetry`, `-simulator` and `-connector` databases the project has deployed. Without it (a service with no project leaves it empty), pick one with `switch_project` |
-| `STDB_CORE_MODULE`, `STDB_TELEMETRY_MODULE`, `STDB_MEMORY_MODULE`, `STDB_MULTIPLAYER_MODULE`, `STDB_ORG_MODULE`, `STDB_SIMULATOR_MODULE`, `STDB_CONNECTOR_MODULE` | Database names, instead of `STDB_ORG` and `STDB_PROJECT` (core and telemetry at least). See the [database naming convention](../getting-access.md#database-naming-convention) |
+| `STDB_CORE_MODULE`, `STDB_TELEMETRY_MODULE`, `STDB_MEMORY_MODULE`, `STDB_MULTIPLAYER_MODULE`, `STDB_ORG_MODULE`, `STDB_SIMULATOR_MODULE`, `STDB_CONNECTOR_MODULE` | Set `STDB_CORE_MODULE` for an explicit connection. Add other database names only if you need them. This takes precedence over `STDB_ORG` and `STDB_PROJECT`. See the [database naming convention](../getting-access.md#database-naming-convention) |
 
 With a login instead of `STDB_TOKEN`, `TT_PROFILE=<name>` pins the server to one saved login profile.
 

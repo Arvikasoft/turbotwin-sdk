@@ -37,6 +37,7 @@ test('the server starts over stdio and lists the connection tools', async () => 
   // (handshake() reads each guide).
   assert.ok(instructions.length <= 2048, `the instructions are ${instructions.length} characters`);
   assert.match(instructions, /read_guide/);
+  assert.ok(instructions.includes('https://www.turbotwin.cloud/docs/'));
   assert.ok(guides.includes('build-app') && guides.includes('telemetry-patterns'), `guides: ${guides}`);
 
   // A client decides "run or ask" from readOnlyHint (Codex runs a hinted tool unasked), so each tool states it.

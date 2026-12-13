@@ -1,6 +1,6 @@
 # TurboTwin Unreal Engine Integration Guide
 
-Build the plugin from source to use Cesium, load LiDAR point clouds or customize an Unreal client. If you already have the [Fab build](limits.md), go straight to [connecting the editor](#connect-the-editor-to-your-instance).
+The plugin comes as source and is compiled with your project. [Install the Plugin](install.md) is the short path from a clone to your first twins. This guide covers the other ways to install, the optional Cesium and LiDAR support, and how to customize an Unreal client.
 
 To check your setup, start with the plugin’s [built-in levels](levels.md). Once the twins appear, you can [add a model, customize a level or package the app](#after-the-first-run).
 
@@ -22,7 +22,7 @@ To compile support for Cesium or LiDAR, enable the corresponding plugin in your 
 
 ## Plugin Installation
 
-For the prebuilt version, follow [Install the Plugin from Fab](install.md) and check the [limits of the Fab build](limits.md). For a source build, choose one of the three methods below.
+For a blank project, [start with TwinLab](first-project.md). [Install the Plugin](install.md) uses Method 2. Choose one of the three methods below.
 
 ### Method 1: Git Submodule (Recommended)
 
@@ -76,11 +76,11 @@ git submodule update --init SDK/TurboTwin-SDK
 git -C SDK/TurboTwin-SDK sparse-checkout set --cone unreal-plugin unreal-spacetimedb-sdk
 ```
 
-**Choose a release.** Each SDK release tag includes the corresponding Unreal plugin. Replace `v0.12.0` below with your chosen tag, then commit the pin. Use the same steps to upgrade.
+**Choose a release.** Each SDK release tag includes the corresponding Unreal plugin. Replace `TAG` with the exact [release tag](https://github.com/Arvikasoft/TurboTwin-SDK/tags), including the leading `v`, then commit the pin. Use the same steps to upgrade.
 
 ```bash
 git -C SDK/TurboTwin-SDK fetch --tags
-git -C SDK/TurboTwin-SDK checkout v0.12.0   # the release you move to
+git -C SDK/TurboTwin-SDK checkout TAG
 git add SDK/TurboTwin-SDK
 git commit -m "Update the TurboTwin SDK"
 ```
@@ -91,21 +91,21 @@ After pulling a changed pin, run `git submodule update SDK/TurboTwin-SDK` and re
 
 ### Method 2: Clone Without a Submodule
 
-Run these commands in the directory containing your `.uproject` file. Replace `v0.12.0` with the release you want.
+Run these commands in the directory containing your `.uproject` file. This gets the latest public release.
 
 ```bash
 git lfs install
-git clone --filter=blob:none --sparse --branch v0.12.0 https://github.com/Arvikasoft/TurboTwin-SDK.git SDK/TurboTwin-SDK
+git clone --filter=blob:none --sparse https://github.com/Arvikasoft/TurboTwin-SDK.git SDK/TurboTwin-SDK
 git -C SDK/TurboTwin-SDK sparse-checkout set --cone unreal-plugin unreal-spacetimedb-sdk
 ```
 
 Add `AdditionalPluginDirectories` to your `.uproject` file, as in step 3 of Method 1, with the value `"SDK/TurboTwin-SDK"`.
 
-To update, move the clone to a newer release tag and rebuild:
+To update, replace `TAG` with the newer release tag and rebuild.
 
 ```bash
 git -C SDK/TurboTwin-SDK fetch --tags
-git -C SDK/TurboTwin-SDK checkout v0.12.0   # the release you move to
+git -C SDK/TurboTwin-SDK checkout TAG
 ```
 
 ### Method 3: Manual Copy
@@ -250,12 +250,12 @@ See [camera controls](keybindings.md) and [programmatic flights](camera-system.m
 ### 2. Give the twins a model
 
 1. In the web console, open **Assets > New Asset** and add a file. Start with `glb` or `gltf`. A cooked `pak` is a good choice for heavy models.
-2. In **Visual Asset**, select the asset on the model to apply it to all its twins, or on one twin to override that default.
+2. In **Visual Config → Visual Asset**, select the asset on the model to apply it to all its twins, or on one twin to override that default.
 3. Check the result in Unreal. If the expected model is missing, look for a skipped format in the log. Check [format support](asset-formats.md) and [asset scope](../dtdl/turbotwin-extension.md#visual-assets).
 
 ### 3. Use your own actor for a twin
 
-Twins spawn as `TTwinActor`. To spawn your own Blueprint or C++ class for a model or for one twin, set its class path as the `ueClass` of that model or twin. The class must derive from `ATwinActor`. This is stored with the project, so every Unreal app that opens the project spawns the same class: the class must exist in that app. See [UE Class Override](../dtdl/turbotwin-extension.md#ue-class-override).
+Twins spawn as `TTwinActor`. For a single twin, use **Digital Twins → select the twin → Visual Config → Advanced → UE Actor Class**. Try the [thermostat Blueprint](first-project.md#4-make-a-blueprint-respond). To spawn your own Blueprint or C++ class for a model or for one twin, set its class path as the `ueClass` of that model or twin. The class must derive from `ATwinActor`. This is stored with the project, so every Unreal app that opens the project spawns the same class: the class must exist in that app. See [UE Class Override](../dtdl/turbotwin-extension.md#ue-class-override).
 
 To change the class for every twin that has no `ueClass`, set the two defaults under **Project Settings > Plugins > TurboTwin > Spawning**.
 

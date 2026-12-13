@@ -12,7 +12,7 @@ hide built-ins, add context-menu entries, and restyle everything through a MUI
 ## Install
 
 Use it at the same version as `@turbotwin/sdk`.
-[Install the SDK Packages](https://app.dev.turbotwin.cloud/docs/typescript/packages/)
+[Install the SDK Packages](https://www.turbotwin.cloud/docs/typescript/packages/)
 says where the package comes from and which version to use.
 
 The package ships TypeScript sources (`types: src/index.ts`) like the rest of the
@@ -357,8 +357,8 @@ the placed points, degrees x 1e7 and orthometric millimetres. An `idle` message
 with `armed: true` is a clear, with `armed: false` a disarm. A `requestId` on
 `measure` completes when a measurement finishes and is interrupted on disarm,
 including when the host arms `pickPoint` or `drawPath`. The full contract is
-the Viewer PostMessage Protocol page of the SDK docs
-(`docs/public/typescript/viewer-protocol.md`); the types are `MeasureMessage`
+the [viewer protocol guide](https://www.turbotwin.cloud/docs/typescript/viewer-protocol/).
+The types are `MeasureMessage`
 and `MeasureChangedMessage` from `@turbotwin/sdk/viewer-protocol`.
 
 **Size mode (level 35).** On a viewer at level 35 or higher the strip starts
@@ -617,7 +617,7 @@ Without it the right-click does nothing.
 
 ### A host-owned relationship type filter (0.6.0)
 
-The Visibility panel's Relationships section (All, None and the type picker)
+The Display panel's Relationships section (All, None and the type picker)
 filters which relationship types draw lines. A host whose other views draw the
 same types (a map next to the viewer) can own that filter. Pass
 `relationshipTypeFilter`:
@@ -645,6 +645,28 @@ Omit the prop and the page keeps the filter itself, as before.
 > the one way to add tools. Move a `toolbarStart`/`toolbarEnd` node into
 > `hostRail` and swap its hand-rolled `Tooltip`/`IconButton` for
 > `ToolRailButton`.
+
+### The Display panel
+
+The rail's "Display" tool (the `hidePanels` id stays `'visibility'`) opens
+`ViewerVisibilityPanel`: what the scene draws over the twins, one section per
+layer. Markers (Name labels, Hidden behind, Fade distance), Geospatial shapes,
+Relationships and Ground grid. Each section header shows the layer's icon,
+name, a one-line summary of its state and its on/off switch; the chevron folds
+its settings open. The header's Reset puts every section but Relationships back
+to its defaults and forgets the stored values. `ViewerPage` wires all of it;
+a host that renders the panel itself passes `onReset` (no Reset without it) and
+may keep the fold state with `openSections` / `onOpenSectionsChange`, since a
+flyout that unmounts on close would fold every section again.
+
+A host with its own Display panel (the twin map) builds it from the same
+parts: `DisplayHeader` (title and Reset), `DisplaySection` (icon, title,
+summary, optional switch, controlled fold), `DisplaySwitchRow` (a label with a
+switch), `DisplayOption` (a caption over a control), and the summary functions
+`markersSummary`, `geospatialSummary` and `relationshipsSummary`.
+`RelationshipFilter` is the body of a Relationships section: All / None and
+the type picker, then the per-twin filters. It no longer draws an icon or
+"Relationships" title of its own; wrap it in a `DisplaySection` for those.
 
 ## Import-boundary map
 

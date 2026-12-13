@@ -18,6 +18,10 @@ import { DbConnection as MultiplayerDbConnection } from './generated/multiplayer
 // From the module entries, so their declarations stay in dist/generated/<module>/index.d.ts.
 import { DbConnection as OrgDbConnection } from './modules/org.js';
 import { DbConnection as SimulatorDbConnection } from './modules/simulator.js';
+import type { DbConnection as AssetDbConnection } from './modules/asset.js';
+import type { DbConnection as BugReportDbConnection } from './modules/bugReport.js';
+import type { DbConnection as LauncherDbConnection } from './modules/launcher.js';
+import type { DbConnection as ConnectorDbConnection } from './modules/connector.js';
 
 // Import table schemas to derive row types
 import DigitalTwinSchema from './generated/core/digital_twin_table.js';
@@ -95,19 +99,18 @@ export type ChatMessageRow = Infer<typeof ChatMessageSchema>;
  * Typed connections interface for Spacetime modules
  */
 export interface SpacetimeConnections {
-  core: CoreDbConnection;
-  telemetry: TelemetryDbConnection;
-  memory: MemoryDbConnection;
-  multiplayer: MultiplayerDbConnection;
-  // Built-in keys are always present; a skipped built-in holds null at runtime.
-  // Optional modules: present only once connected (their generated bindings exist,
-  // these keys are untyped).
-  org?: any;
-  simulator?: any;
-  connector?: any;
-  launcher?: any;
-  asset?: any;
-  bugReport?: any;
+  // The key exists even if the database was skipped (null), or if a
+  // connection failed or was cleared during a switch (undefined).
+  core: CoreDbConnection | null | undefined;
+  telemetry: TelemetryDbConnection | null | undefined;
+  memory: MemoryDbConnection | null | undefined;
+  multiplayer: MultiplayerDbConnection | null | undefined;
+  org?: OrgDbConnection;
+  simulator?: SimulatorDbConnection;
+  connector?: ConnectorDbConnection;
+  launcher?: LauncherDbConnection;
+  asset?: AssetDbConnection;
+  bugReport?: BugReportDbConnection;
   // Externally-registered customer modules (see ConnectionManager.registerExternalModule).
   // Builtin/optional members above keep their strong types; arbitrary external
   // module names resolve to `any` and the consumer casts to its own generated type.
@@ -148,8 +151,13 @@ export type ModuleKey = AllModuleName | (string & {});
 /**
  * Get typed db accessor for a module
  */
-export function getModuleDb<T extends ModuleName>(connections: SpacetimeConnections, module: T): SpacetimeConnections[T]['db'] {
-  return connections[module].db;
+export function getModuleDb<T extends ModuleName>(
+  connections: SpacetimeConnections,
+  module: T,
+): NonNullable<SpacetimeConnections[T]>['db'] {
+  const connection = connections[module];
+  if (!connection) throw new Error(`Module "${module}" is not connected`);
+  return connection.db;
 }
 
 /**

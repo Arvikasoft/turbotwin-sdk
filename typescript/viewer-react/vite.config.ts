@@ -15,14 +15,21 @@ export default defineConfig({
     target: 'es2020',
     outDir: 'dist',
     clean: true,
-    // The peer dependencies stay imports (tsdown externalizes every peer,
-    // subpaths included; these are the ones the build names explicitly).
+    // MUI 6's ESM icons import createSvgIcon from the directory
+    // @mui/material/utils, which Node cannot load. Include just the icons
+    // we use and point their helper import at the public Material entry.
+    // The host still supplies Material, its theme and React.
+    tsconfig: 'tsconfig.pack.json',
+    // Move the icons' repeated client directives to the one entry using them.
+    checks: { moduleLevelDirective: false },
+    copy: [{ from: 'node_modules/@mui/icons-material/LICENSE', rename: 'LICENSE-mui-icons' }],
     deps: {
+      alwaysBundle: [/^@mui\/icons-material\//],
+      onlyBundle: ['@mui/icons-material'],
       neverBundle: [
         'react',
         'react-dom',
         '@mui/material',
-        '@mui/icons-material',
         'leaflet',
         'leaflet.markercluster',
         'react-leaflet',
@@ -34,7 +41,11 @@ export default defineConfig({
     // read the TypeScript sources.
     dts: false,
     // Drop JSDoc from dist, as tsup did; legal and annotation comments stay.
-    outputOptions: { comments: { jsdoc: false } },
+    outputOptions: {
+      banner: (chunk) => (chunk.name === 'index' ? '"use client";' : ''),
+      comments: { jsdoc: false },
+      paths: { '@mui/material/utils': '@mui/material' },
+    },
   },
   // `vp fmt` (Oxfmt); `npm run lint` is `vp check`, which includes the format
   // check. The options are the ones that changed the fewest files of the
